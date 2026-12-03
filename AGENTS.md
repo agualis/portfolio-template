@@ -226,6 +226,26 @@ Un ticket que no se cierra con el merge —porque su *Hecho cuando* delega una
 casilla en otro ticket, por ejemplo— se cierra a mano con `gh issue close <n>
 -c "…"` dejando dicho por qué.
 
+### El merge también borra la rama, pero solo la de GitHub
+
+El repo tiene `delete_branch_on_merge` activado, así que al fusionar la PR
+GitHub borra su rama *head*. **No se deduce leyendo el repo** —es un ajuste del
+lado de GitHub— y por eso está escrito aquí: sin esta línea, lo normal es dejar
+las ramas sin tocar (así se juntaron diecisiete de tickets ya fusionados) o
+correr un `git push origin --delete` que ya no hace nada.
+
+Lo que el ajuste **no** cubre, que es la parte que hay que saber:
+
+- **No borra nada de tu máquina.** Borra la rama en GitHub, no la copia local ni
+  el worktree, así que el `ExitWorktree` con `remove` del final del ticket sigue
+  haciendo falta. Lo que se ahorra es el borrado de la rama remota, no la
+  limpieza local.
+- **Deja la rama local apuntando a una remota que ya no existe.** Lo que
+  mantiene limpio el `git branch -r` es `git fetch --prune`, o ponerlo de serie
+  con `git config fetch.prune true`.
+- **Una PR cerrada sin fusionar conserva su rama.** Descartar trabajo no es lo
+  mismo que terminarlo, y ahí el borrado es decisión de quien lo descarta.
+
 ---
 
 ## Qué espera el repo de los skills
