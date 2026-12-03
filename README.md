@@ -17,6 +17,15 @@ aquí que en la tercera hora de uso.
   Trae una portada y las páginas legales; el resto de la estructura la define
   cada web. Si necesitas fichas, catálogo o entradas, eso es trabajo tuyo desde
   cero —con la ventaja de que la puerta de calidad ya las vigilará.
+- **No trae CMS, y eso decide quién puede editar la web.** El contenido vive en
+  el repo y se publica con un commit, así que el modelo de edición es **«el
+  cliente escribe, el desarrollador aplica»**. Es la decisión más silenciosa de
+  esta plantilla y la que la hace inservible para algunos encargos: si tu
+  cliente quiere publicar él, o el contenido cambia cada semana, esto no es lo
+  que necesita. Los cuatro casos en que esta plantilla es la herramienta
+  equivocada están en
+  [ADR-0005](docs/adr/0005-sin-cms-el-contenido-vive-en-git.md), y conviene
+  leerlos **antes** de aceptar el trabajo.
 - **No trae diseño ni paleta.** Solo un layout mínimo y legible, sin
   tipografías propias, sin componentes de UI y sin sistema de tokens. Una web
   recién estrenada se ve sobria y sosa, y eso es lo esperado.
@@ -34,19 +43,24 @@ aquí que en la tercera hora de uso.
 
 ## Qué sí trae
 
-- Astro 7 estático sobre pnpm, con `trailingSlash` y `canonical` coherentes de
-  punta a punta ([ADR-0001](docs/adr/0001-una-forma-canonica-por-url.md)).
+- Astro 7 estático sobre pnpm ([ADR-0006](docs/adr/0006-astro-7-como-version-de-partida.md)),
+  con `trailingSlash` y `canonical` coherentes de punta a punta
+  ([ADR-0001](docs/adr/0001-una-forma-canonica-por-url.md)).
 - Dos puertas de calidad deterministas —**`pnpm check`** antes de cada commit y
   `pnpm check:release` antes de publicar— que atrapan los fallos de una web
   estática que no rompen nada y solo se ven en producción. Qué exige cada una
   se mantiene en un solo sitio, y no es este: la tabla está en
   [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad) y el porqué en
   [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
-- Despliegue en Cloudflare con un push a `main`, con la puerta delante.
+- Despliegue en Cloudflare con un push a `main`, con la puerta delante
+  ([ADR-0004](docs/adr/0004-hosting-cloudflare-workers-static-assets.md), que
+  incluye lo que **no** hay que tocar al mover un dominio con correo).
 - `src/config.ts` como fuente única de verdad: navegación, pie, legales,
   JSON-LD y formulario salen de ahí.
-- Aviso legal, privacidad, cookies, formulario de contacto sin backend y
-  consentimiento RGPD.
+- Aviso legal, privacidad, cookies, formulario de contacto **sin backend**
+  ([ADR-0009](docs/adr/0009-el-formulario-lo-entrega-un-servicio-externo.md)) y
+  consentimiento RGPD. Sin cookies y por tanto **sin banner**
+  ([ADR-0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md)).
 - SEO base: sitemap, `robots.txt`, `canonical`, Open Graph y JSON-LD.
 - La capa de orientación para agentes de IA ([`AGENTS.md`](AGENTS.md),
   [`CONTEXT.md`](CONTEXT.md) + [`docs/contexto/`](docs/contexto/),
@@ -324,15 +338,14 @@ sobrevive para siempre.
       `wrangler.jsonc`:
 
       ```sh
-      grep -rnE '#[0-9]{1,2}\b' src astro.config.mjs wrangler.jsonc   # 16, en el código
-      grep -rnE '#[0-9]{1,2}\b' CONTEXT.md AGENTS.md docs             # unas 90, en la documentación
+      grep -rnE '#[0-9]{1,2}\b' src astro.config.mjs wrangler.jsonc   # 15, en el código
+      grep -rnE '#[0-9]{1,2}\b' CONTEXT.md AGENTS.md docs             # unas 85, en la documentación
       ```
 
       El `{1,2}` es lo que deja fuera los colores hex de `global.css`, que si
-      no salen todos. El comentario se queda; lo que se borra es el número. En
-      la documentación hay además una frase que queda directamente **falsa** en
-      un repo derivado: `CONTEXT.md` dice que los ADR que faltan «los escribe el
-      issue #12», y en tu repo no los escribe nadie.
+      no salen todos. El comentario se queda; lo que se borra es el número.
+      Los enlaces a **ADR** no son esto y no se tocan: apuntan a ficheros de
+      `docs/adr/` que viajan contigo.
 - [ ] **Este README.** El tuyo es otro documento: qué es la web, cómo se corre
       en local y cómo se publica. De aquí conviene llevarse, eso sí, el aviso de
       que los legales no son asesoramiento jurídico y los dos `curl` de

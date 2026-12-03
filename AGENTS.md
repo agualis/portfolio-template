@@ -259,9 +259,11 @@ ficheros que necesita cualquier agente para orientarse.
 - **El comentario explica el *porqué*, no repite la línea.** Es el estilo de
   pasito y es la razón de que su configuración se entienda un año después. Si un
   comentario se limita a narrar lo que el código ya dice, sobra.
-- **Decisiones estructurales → `docs/adr/`** (issue #12), con el formato de
-  pasito: `Status` con fecha, `Owner`, Contexto, Decisión, Consecuencias. Un ADR
-  posterior **revisa** a otro, no lo borra.
+- **Decisiones estructurales → [`docs/adr/`](docs/adr/)**, con el formato de
+  pasito: `Status` con fecha, `Owner`, Contexto, Decisión, Consecuencias, y
+  **cuándo deja de valer**. Un ADR posterior **revisa** a otro, no lo borra. Los
+  diez que la plantilla trae tomados están listados al final de
+  [`CONTEXT.md`](CONTEXT.md#las-decisiones-están-en-docsadr).
 - **Ningún dato del sitio duplicado**: dominio, contacto, navegación y titular
   salen de `src/config.ts` (issue #4). Si un dato aparece dos veces, es un bug.
 - **Al implementar un ticket se trabaja en un git worktree** — ver

@@ -91,6 +91,19 @@ propio ADR, no una edición del config.
 No dice nada sobre `www` ni sobre el dominio canónico: eso sale de `SITE_URL`,
 en `src/config.ts`. Son decisiones ortogonales que se toman por sitio.
 
+## Cuándo deja de valer
+
+- **Mientras ninguna web haya publicado**, cambiarlo es gratis: son dos líneas.
+  En cuanto un sitio publique URLs, deja de serlo —cambiar la forma canónica
+  obliga a redirecciones 301 de todo lo indexado—, y entonces esto no se revisa:
+  se hereda. Para una web ya publicada, cambiarlo merece su propio ADR.
+- **Si algún día el sitio tuviera que servir las dos formas** —por una
+  integración de un tercero que exija URLs sin barra, por ejemplo—, lo que se
+  cae no es solo esta decisión: es el seam de la puerta. Verificar mirando
+  ficheros en `dist/` depende de que el disco tenga la misma forma que las URLs.
+- **Y no deja de valer** porque Astro cambie su valor por defecto. El defecto
+  (`"ignore"`) ya es distinto del nuestro y esa es precisamente la decisión.
+
 ## Desbloquea
 
 - [#3] — la forma canónica es la regla con la que normaliza rutas.

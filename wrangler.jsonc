@@ -8,7 +8,7 @@
 // («Delegating to the latest version of Cloudflare Pages, now part of
 // Cloudflare Workers»)— y solo el flag `--force` sigue ejecutando el Pages
 // clásico. Así que se entra directamente por el camino nuevo y no se usa
-// `--force`. El razonamiento completo va al ADR de hosting (#12).
+// `--force`. El razonamiento completo está en el ADR-0004, en docs/adr/.
 //
 // Lo que hacía dudar de ese camino, resuelto: **`public/_redirects` y
 // `public/_headers` funcionan de forma nativa en Workers static assets**, los

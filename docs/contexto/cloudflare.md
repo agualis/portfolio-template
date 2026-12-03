@@ -1,7 +1,8 @@
 # Cloudflare: lo que se midió al montar el despliegue
 
-La decisión —**Workers static assets y no Pages**— es estructural y su sitio es
-el ADR de hosting que escribe el #12; el resumen vive en la cabecera de
+La decisión —**Workers static assets y no Pages**— es estructural y vive en el
+**[ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md)**; el
+resumen operativo está en la cabecera de
 [`wrangler.jsonc`](../../wrangler.jsonc), junto a la config que describe. Aquí quedan
 las comprobaciones, y sobre todo **qué está documentado y qué no**: tres de las
 afirmaciones que sostienen esta config se escribieron primero de memoria, y al
@@ -84,7 +85,8 @@ De la segunda fila vive la regla de `noindex`. De la primera sale el error
 habitual: la 301 de `ejemplo.com` al canónico escrita en `_redirects` **no
 falla, no hace nada**, y el dominio viejo sigue sirviendo una copia del sitio.
 Se resuelve con una *Redirect Rule* de zona en el panel, que no está versionada
-en ningún fichero y por eso se documenta en el ADR (#12).
+en ningún fichero y por eso se documenta en el
+[ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md).
 
 ### El cutover de dominio: lo que no se toca
 

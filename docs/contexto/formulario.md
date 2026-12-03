@@ -22,11 +22,13 @@ propósito: la URL del `action` y los campos ocultos de `contacto.astro`, y el
 nombre del encargado del tratamiento en `privacidad.astro`. Si se quiere un
 backend propio, eso reabre la decisión y se reabre con un ADR.
 
-Como la de «sin cookies» en [`legales.md`](legales.md), **esta decisión todavía
-no tiene ADR propio**: es una de las semilla que escribe el
-[issue #12](https://github.com/agualis/portfolio-template/issues/12), y hasta
-entonces el porqué está aquí. Así que lo de «se reabre con un ADR» es literal y
-va en los dos sentidos: el primer ADR que toque esto es el que la escribe.
+→ La decisión vive en el
+**[ADR-0009](../adr/0009-el-formulario-lo-entrega-un-servicio-externo.md)**, que
+es el único sitio donde se razona. Lleva dentro una distinción que conviene
+tener clara antes de tocar nada: **cambiar de servicio** no reabre la decisión
+—son tres sitios acotados—, pero **montar un backend propio** sí, y reabre con
+ella la del hosting ([ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md)),
+que se sostiene en que no hay nada que se ejecute por petición.
 
 ## La clave es pública por diseño. No es un secreto filtrado
 
