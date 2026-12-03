@@ -27,20 +27,20 @@ aquí que en la tercera hora de uso.
   actualizaciones: lo que te llevas es una copia, y a partir del primer commit
   es tu repo. Las mejoras que se hagan aquí después **no bajan** a tu web.
 - **El arranque es manual, y es una decisión.** No hay un `scripts/init.mjs`
-  que pregunte y sustituya; hay una checklist que lee un humano. Un script de
-  arranque se desincroniza en silencio en cuanto alguien añade un campo a
-  `config.ts`, y una checklist no puede desincronizarse porque la lee alguien
-  que ve lo que hay. Si al estrenar la tercera web esta lista se nota
-  repetitiva, entonces sí toca escribir el script.
+  que pregunte y sustituya; hay una checklist que lee un humano, así que
+  estrenar la plantilla cuesta una sesión de trabajo y no un comando. El porqué
+  —y el disparador que haría escribir el script— está en
+  [ADR-0003](docs/adr/0003-el-arranque-es-una-checklist-y-no-un-script.md).
 
 ## Qué sí trae
 
 - Astro 7 estático sobre pnpm, con `trailingSlash` y `canonical` coherentes de
   punta a punta ([ADR-0001](docs/adr/0001-una-forma-canonica-por-url.md)).
-- Una puerta de calidad, **`pnpm check`**, que falla ante enlaces internos
-  rotos, rutas de navegación sin página, URLs a otro host, `og:image`
-  inexistente y sitemap o `robots.txt` ausentes. Qué exige cada una de las dos
-  puertas está en [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad) y el porqué en
+- Dos puertas de calidad deterministas —**`pnpm check`** antes de cada commit y
+  `pnpm check:release` antes de publicar— que atrapan los fallos de una web
+  estática que no rompen nada y solo se ven en producción. Qué exige cada una
+  se mantiene en un solo sitio, y no es este: la tabla está en
+  [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad) y el porqué en
   [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 - Despliegue en Cloudflare con un push a `main`, con la puerta delante.
 - `src/config.ts` como fuente única de verdad: navegación, pie, legales,
@@ -69,7 +69,7 @@ hasta que la web está publicada**.
 | 5 | Leer los tres legales y comprobar que dicen la verdad de tu actividad | [La capa legal](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento) |
 | 6 | Dar de alta Web3Forms y pegar la clave | [El formulario de contacto](#el-formulario-de-contacto) |
 | 7 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
-| 8 | Borrar lo que la plantilla trae de andamio y de ejemplo | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
+| 8 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
 | 9 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
 | 10 | Dar de alta los dos secretos del CI y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
 | 11 | Las cuatro comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
@@ -82,9 +82,18 @@ es un estado válido y no un error.
 
 ## Antes de empezar
 
-Lo que hace falta tener:
+Lo primero es tener el repo delante. **«Use this template» crea tu repo en
+GitHub, pero no te lo baja**: hay que clonar el que te acaba de crear —el tuyo,
+no este.
 
-- **Node 24** — la versión exacta está en [`.nvmrc`](.nvmrc), así que con `nvm`
+```sh
+git clone git@github.com:tu-usuario/tu-repo.git
+cd tu-repo
+```
+
+Y lo que hace falta tener instalado:
+
+- **Node 24** — el *major* está fijado en [`.nvmrc`](.nvmrc), así que con `nvm`
   basta `nvm use`. El suelo que acepta el repo es Node 22.23.4 (`engines` de
   [`package.json`](package.json)).
 - **pnpm**, que lo fija `packageManager`. Con Corepack activado
@@ -104,9 +113,9 @@ tu entorno —versión de Node, instalación a medias— y no tu trabajo. Averig
 ahora cuesta un minuto; averiguarlo después de tres horas de cambios cuesta la
 tarde.
 
-`pnpm check` es el único comando que hay que recordar: encadena lint, formato,
-tipos, build y un chequeo sobre `dist/`. Va antes de cada commit, y es lo que
-corre en cada pull request.
+`pnpm check` es el único comando que hay que recordar: va antes de cada commit
+y es lo que corre en cada pull request. Lo que encadena y lo que exige está en
+[`AGENTS.md`](AGENTS.md#la-puerta-de-calidad), que es donde se mantiene.
 
 ```sh
 pnpm dev       # servidor local en http://localhost:4321
@@ -175,8 +184,13 @@ dejar por defecto son dos cosas de [`src/config.ts`](src/config.ts) y
 2. **La imagen de compartir.** La plantilla trae el cableado y no la imagen,
    a propósito: sin ella la tarjeta sale con título y descripción, que se ve
    bien, y una de relleno que nadie sustituye se publica justo donde más se ve.
-   Para ponerla, deja el fichero en `src/assets/` y descomenta las dos líneas de
-   `src/imagen-og.ts`.
+   Para ponerla: crea `src/assets/` —en `src/` y no en `public/`, que es lo que
+   mete la imagen en el pipeline de Astro— deja ahí el fichero, y cambia las dos
+   líneas del final de [`src/imagen-og.ts`](src/imagen-og.ts): se descomenta el
+   `import` **y** se sustituye el `undefined` de `IMAGEN_OG` por el nombre
+   importado, dejando la anotación de tipo. Las dos, no solo la primera: con el
+   import descomentado y la constante en `undefined` no hay imagen y sí un
+   import sin usar. El fichero lo explica en su cabecera, medidas incluidas.
 
 Si hay local a la calle, además: `CONTACTO.direccion`, `cp`, `coords`,
 `mapsUrl` y `HORARIO`. Todos opcionales, y lo que falte simplemente no se
@@ -272,16 +286,15 @@ la forma —título por prop, ningún dato del sitio escrito a mano en la págin
 
 Para añadir una página: créala en `src/pages/` y **declárala en `NAV` o en
 `RUTAS_EXTRA`** de `config.ts`. No hay ninguna otra lista de rutas que
-mantener; la puerta lee esas dos. El reparto entre las dos puertas está pensado
-para que puedas declarar la navegación antes de escribir las páginas: una ruta
-declarada y sin construir **avisa** en `pnpm check` y **frena**
-`pnpm check:release`, o sea que deja pasar la pull request y no deja publicar.
+mantener; la puerta lee esas dos. Y puedes declarar la navegación **antes** de
+escribir las páginas: la asimetría entre las dos puertas está pensada
+justamente para eso, y la cuenta exacta está en la tabla de
+[`AGENTS.md`](AGENTS.md#la-puerta-de-calidad).
 
 Y una advertencia que importa más aquí que en otros sitios: **nada de la puerta
 de calidad revisa el marcado de tus `.astro`**. Ni a11y, ni `<img>` sin `alt`,
-ni botones sin nombre accesible. La tabla de lo que revisa cada capa, y de lo
-que no revisa nadie, está en [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad). Eso
-lo miras tú.
+ni botones sin nombre accesible — la misma tabla tiene las filas de «nadie».
+Eso lo miras tú.
 
 ## Qué borrar de la plantilla
 
@@ -301,8 +314,8 @@ sobrevive para siempre.
 - [ ] **El resto de `AGENTS.md` y de `CLAUDE.md`, releídos como si fueran
       tuyos.** Lo que habla de la puerta de calidad y de las convenciones te
       vale tal cual; lo que dice «esto es una plantilla en construcción» y
-      remite a los issues #1 a #13 de *este* repo, no. En `CLAUDE.md`, la
-      sección del proyecto de referencia se va con el andamio.
+      remite a los issues de *este* repo, no. En `CLAUDE.md`, la sección del
+      proyecto de referencia se va con el andamio.
 - [ ] **Las referencias a issues en los comentarios del código** (`(#3)`,
       `(#9)`, `#10`…). Son del tracker de esta plantilla: en tu repo apuntan a
       números que no existen o, peor, a issues tuyos sin ninguna relación. Son
@@ -311,11 +324,15 @@ sobrevive para siempre.
       `wrangler.jsonc`:
 
       ```sh
-      grep -rnE '#[0-9]{1,2}\b' src astro.config.mjs wrangler.jsonc
+      grep -rnE '#[0-9]{1,2}\b' src astro.config.mjs wrangler.jsonc   # 16, en el código
+      grep -rnE '#[0-9]{1,2}\b' CONTEXT.md AGENTS.md docs             # unas 90, en la documentación
       ```
 
       El `{1,2}` es lo que deja fuera los colores hex de `global.css`, que si
-      no salen todos. El comentario se queda; lo que se borra es el número.
+      no salen todos. El comentario se queda; lo que se borra es el número. En
+      la documentación hay además una frase que queda directamente **falsa** en
+      un repo derivado: `CONTEXT.md` dice que los ADR que faltan «los escribe el
+      issue #12», y en tu repo no los escribe nadie.
 - [ ] **Este README.** El tuyo es otro documento: qué es la web, cómo se corre
       en local y cómo se publica. De aquí conviene llevarse, eso sí, el aviso de
       que los legales no son asesoramiento jurídico y los dos `curl` de
@@ -343,12 +360,28 @@ Y dos cosas que **no** hay que borrar, por si la tentación aparece:
   pero lo que hay dentro es el porqué de *tu* stack: lo que muerde al subir
   Astro, lo que la puerta no puede ver, lo que Cloudflare hace con las barras
   finales, lo que se midió con `curl` contra el runtime de Workers. Eso sigue
-  siendo verdad en tu web, y volver a averiguarlo cuesta días. Lo que se limpia
-  son las referencias a los issues de aquí; lo que se añade, los temas de tu
-  dominio. Igual con los dos ADR de [`docs/adr/`](docs/adr/): son decisiones del
-  stack que tu web hereda, y un ADR posterior **revisa** a otro, no lo borra.
+  siendo verdad en tu web, y volver a averiguarlo cuesta días. **Se releen y se
+  limpian**, eso sí, igual que `AGENTS.md`: fuera las referencias a los issues
+  de aquí y las frases que hablan de la extracción. Igual con los dos ADR de
+  [`docs/adr/`](docs/adr/): son decisiones del stack que tu web hereda, y un ADR
+  posterior **revisa** a otro, no lo borra.
 - **El `.github/workflows/` entero.** Los dos workflows son el despliegue y la
   puerta en cada pull request, no ejemplos.
+
+### Y lo que hay que escribir
+
+Borrar el andamio deja un hueco, y es el único trabajo de documentación que la
+plantilla no puede hacer por ti: **el vocabulario de tu proyecto**. La plantilla
+trae el porqué del *stack* y ni una palabra de tu dominio — no sabe si lo que
+publicas son fichas, obras, servicios o sesiones, ni qué significan esos
+nombres cuando los usáis tú y tus agentes.
+
+Añade a `CONTEXT.md` una fila por cada tema nuevo que nazca —el índice está
+hecho para crecer así, con una fila y no con una sección— y, si el proyecto
+tiene media docena de términos con significado propio, escríbelos en un
+glosario. No hace falta antes del primer `pnpm check`: hace falta antes de la
+segunda persona —o el segundo agente— que toque el repo, que es cuando dos
+nombres para la misma cosa empiezan a costar dinero.
 
 ## Publicar: los dos secretos del CI
 

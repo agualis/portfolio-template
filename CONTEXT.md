@@ -35,8 +35,10 @@ que en la documentación.
 
 Si lo que buscas es **la decisión** y no el cómo se midió, está en un ADR:
 [ADR-0001](docs/adr/0001-una-forma-canonica-por-url.md) (una forma canónica por
-URL) y [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md) (la puerta estática
-sobre oxc).
+URL), [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md) (la puerta estática
+sobre oxc) y
+[ADR-0003](docs/adr/0003-el-arranque-es-una-checklist-y-no-un-script.md) (el
+arranque es una checklist y no un script).
 
 ---
 
