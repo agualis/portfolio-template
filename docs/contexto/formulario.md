@@ -130,16 +130,25 @@ Dos salidas, y la primera es la buena:
    paso en un ticket de formulario.
 
 Para cazarlo hay que mirar el texto **visible**: quitar los `sr-only` y colapsar
-los blancos como hace el navegador. El guion está abajo.
+los blancos como hace el navegador.
 
-El freno mecánico sigue siendo el
-[issue #25](https://github.com/agualis/portfolio-template/issues/25); cuando se
-implemente, esta es la variante que conviene portar, no la de `legales.md`.
+**Eso es lo que hace la puerta desde el #25**, así que esto ya no se comprueba a
+mano: `scripts/check.mjs` lo mira en todas las páginas de `dist/` y rompe
+`pnpm check`. El detalle está en
+[`legales.md`](legales.md#desde-el-25-esto-lo-comprueba-la-puerta); aquí queda
+la medición de por qué la variante buena es esta y no la del grep.
+
+Un matiz que salió al implementarlo: el caso concreto de `EnlaceExterno` se caza
+**con el aviso `sr-only` dentro o fuera**, porque su salto de línea va *después*
+del aviso y deja el blanco de todas formas. Quitar el `sr-only` hace falta para
+la forma hermana —`Visible <span class="sr-only">aviso</span>, coma`—, que en
+pantalla se lee `Visible , coma` y con el aviso dentro parece correcta.
 
 ## Cómo se revisa
 
-La puerta no ve nada de esto: no construye la rama del formulario, no opina
-sobre marcado y no sabe de espaciado en la prosa. Es manual.
+La puerta no construye la rama del formulario ni opina sobre marcado, así que
+esta parte es manual. Del espaciado de la prosa sí sabe desde el #25 — pero solo
+del texto que el build emite, y el build por defecto no emite este.
 
 ```sh
 # 1. Rama sin clave (la de serie): la invitación al correo, no un formulario.
@@ -149,21 +158,14 @@ pnpm build && grep -c "<form" dist/contacto/index.html   # → 0
 pnpm build && grep -c "<form" dist/contacto/index.html   # → 1
 ```
 
-Y el espaciado de la prosa sobre el texto visible, que es la variante que caza
-el caso de `EnlaceExterno`. Vale la pena correrla con los campos opcionales de
-`CONTACTO` rellenos y vacíos, y con clave y sin ella: son cuatro textos y cada
-build solo enseña uno.
+El espaciado de la prosa ya no lleva guion: lo comprueba `pnpm check`. Lo que
+hay que recordar es **reconstruir con cada combinación**, porque son cuatro
+textos —opcionales de `CONTACTO` rellenos y vacíos × clave puesta y sin
+poner— y cada build solo enseña uno.
 
 ```sh
-python3 - dist/privacidad/index.html dist/contacto/index.html <<'PY'
-import html, re, sys
-for ruta in sys.argv[1:]:
-    cuerpo = open(ruta).read().split("<main", 1)[1].split("</main>")[0]
-    visible = re.sub(r'<span class="sr-only".*?</span>', "", cuerpo, flags=re.DOTALL)
-    texto = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", visible)))
-    for m in re.finditer(r".{0,50}\s[,.;:](?![0-9])", texto):
-        print(ruta, repr(m.group(0)))
-PY
+# Con la clave puesta en config.ts, y luego otra vez con los opcionales:
+pnpm check
 ```
 
 ## Lo que no se automatiza: el envío real

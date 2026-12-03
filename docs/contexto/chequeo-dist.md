@@ -81,6 +81,40 @@ propio— resultó ser el **único** de los chequeos que lo caza: es justo el ag
 que la heurística de hosts deja abierto, y es donde sale más caro, porque un
 canonical a otro dominio le dice a Google que indexe el otro.
 
+### La única comprobación que lee el texto y no el marcado (#25)
+
+Todo lo demás de este script mira atributos y etiquetas. El espaciado de la
+puntuación mira **el texto que se ve**, y eso le impone un extractor propio: se
+quitan los comentarios, los `<script>` —el JSON-LD de los metadatos viaja en
+uno— y los `<style>`, se borran las etiquetas con sus atributos, y se colapsan
+los blancos como los colapsa el navegador. El defecto que persigue lo cuenta
+[`legales.md`](legales.md): en Astro el salto de línea entre una etiqueta y lo
+que sigue se emite como espacio de verdad, así que `</a>` y una coma en la línea
+siguiente publican `hola@ejemplo.com ,`.
+
+Tres decisiones que se tomaron al implementarlo:
+
+- **Va en regresión, no solo en `--release`.** Es un fallo de publicación, sí,
+  pero es determinista y cuesta nada: ya se estaba recorriendo cada página.
+  Dejarlo para la puerta de publicación sería enterarse del defecto cuando ya no
+  se puede arreglar sin otro despliegue.
+- **El texto `sr-only` se quita**, y eso no es cosmética. Medido en los dos
+  sentidos: el caso real de `EnlaceExterno` se caza con el aviso dentro o fuera
+  —su salto va después del aviso—, pero la forma hermana
+  `Visible <span class="sr-only">aviso</span>, coma` **solo** se caza
+  quitándolo, y en pantalla se lee `Visible , coma`.
+- **Las cifras se descartan por el dígito de la derecha**, que es lo que hacía
+  la comprobación manual del #8, y deja un residuo que se decidió **no** tapar:
+  `1 . 2`, con blanco a los dos lados, se marca. El issue lo mencionaba como
+  caso a excluir y aquí se marca a propósito — en pantalla está igual de roto, y
+  la forma de que aparezca es exactamente el gotcha de Astro, no una cifra bien
+  escrita.
+
+Y el punto ciego, que es el mismo que tiene todo este script: solo ve el texto
+que el build **emite**. `privacidad.astro` y `contacto.astro` son condicionales,
+así que una pasada de la puerta cubre un texto de los cuatro
+([`formulario.md`](formulario.md)).
+
 ### Las rutas legales y el mapa de 301 salieron del script
 
 Dos cosas que la referencia lleva cableadas y aquí no:
@@ -106,7 +140,11 @@ Cada comprobación del script se verificó a mano sembrando su fallo sobre
 `dist/`: enlace interno roto, ruta declarada sin construir (en los dos modos),
 los cuatro hosts de la tabla de arriba, puerto explícito, `canonical` ajeno,
 sitemap ausente, `dist/` ausente, `SITE_URL` sin esquema, la válvula de
-permitidos, y un `data-href` que **no** debe contar como enlace. No se añadió
+permitidos, y un `data-href` que **no** debe contar como enlace. El #25 añadió
+el espaciado de la puntuación, sembrado con una página de usar y tirar que
+reproducía las dos formas del defecto —una coma detrás de un `</a>` y otra
+detrás de un `EnlaceExterno`—: puerta en rojo con la página, verde sin ella, y
+verde también en las cuatro combinaciones de texto condicional. No se añadió
 Vitest por lo que ya dice la sección del empaquetador:
 este repo no tiene ni un test, y traer un ejecutor para estrenarlo con uno es la
 clase de configuración con aspecto de activa que este fichero persigue. Cuando

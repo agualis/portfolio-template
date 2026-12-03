@@ -75,9 +75,11 @@ publica `Nombre Apellido , que opera…`, con un espacio antes de la coma. Y el
 salto de línea no lo pones tú: lo pone `oxfmt` al partir una línea larga, así
 que aparece *después* de escribir la frase, al formatear.
 
-Nada lo caza. La puerta **no revisa marcado** (la tabla está en
+Leyendo el código no lo caza nada: la puerta **no revisa marcado** (la tabla
+está en
 [AGENTS.md](../../AGENTS.md#qué-revisa-cada-capa--y-qué-no-revisa-nadie)) y el
-fichero fuente se lee perfecto.
+fichero fuente se lee perfecto. Lo que lo caza, desde el #25, es la puerta
+mirando el HTML emitido — abajo.
 
 De ahí la regla de estas tres páginas:
 
@@ -95,40 +97,38 @@ En la práctica:
   medio: «ante la autoridad de control, que en España es la *AEPD*, y atiende
   reclamaciones…» en vez de «… ante la *AEPD*.».
 
-Y la comprobación, que es de treinta segundos: construir y buscar un espacio
-delante de un signo de puntuación en el HTML servido.
+### Desde el #25 esto lo comprueba la puerta
+
+**No hay que correr nada a mano: `pnpm check` falla** si en el texto de
+cualquier página de `dist/` hay un blanco delante de `,`, `.`, `;` o `:`. Vive
+en `scripts/check.mjs`, cuyo seam ya era `dist/`, y rompe en los dos modos
+—regresión incluida— porque es un defecto determinista y baratísimo de medir.
+
+Dos cosas de la implementación que importan al editar estos textos:
+
+- **Mira el texto visible, no el marcado.** Se quitan `<script>`, `<style>` y
+  los atributos (se van con su etiqueta), y también el texto `sr-only`, que en
+  pantalla no ocupa nada. Y **los blancos se colapsan antes de buscar**, que es
+  lo que la receta manual de aquí no hacía: su regex usaba `.`, que no casa
+  saltos de línea — justo el carácter del gotcha—, y por eso daba 0 avisos ante
+  el defecto que hay medido en [`formulario.md`](formulario.md).
+- **Las cifras se descartan por el dígito de la derecha**, así que un `3 .5`
+  partido no molesta. `1 . 2`, con blanco a los dos lados, sí se marca — está
+  roto en pantalla igual.
+
+Lo que la puerta **no** puede hacer por ti es construir los cuatro textos: estos
+ficheros son condicionales y cada build enseña uno. Siguen haciendo falta las
+dos pasadas de siempre, ahora como builds y no como grep: con los campos
+opcionales de `CONTACTO` **rellenos** y **vacíos**, y con
+`WEB3FORMS_ACCESS_KEY` puesta y sin poner, que es lo que decide las cláusulas
+del formulario en privacidad (ver [`formulario.md`](formulario.md)).
 
 ```sh
-pnpm build
-python3 -c "
-import re
-for f in ['dist/aviso-legal/index.html','dist/privacidad/index.html','dist/cookies/index.html']:
-    cuerpo = open(f).read().split('<main',1)[1].split('</main>')[0]
-    for m in re.finditer(r'.{40}\s[,.;:](?![0-9])', cuerpo):
-        print(f, repr(m.group(0)))
-"
+pnpm check   # y otra vez tras cambiar los opcionales y la clave en config.ts
 ```
 
-Vale la pena correrla con los campos opcionales de `CONTACTO` **rellenos** y
-**vacíos**: son dos textos distintos y solo uno de los dos se ve al construir.
-Y desde el #9, también con `WEB3FORMS_ACCESS_KEY` puesta y sin poner, que es lo
-que decide las cláusulas del formulario en privacidad (ver
-[`formulario.md`](formulario.md)).
-
-> **Esta receta tiene un punto ciego, medido en el #9: no caza el espacio
-> cuando lo pone un salto de línea.** El regex usa `.`, y `.` no casa saltos
-> —justo el caso del gotcha—. Con el defecto presente delante de un
-> `EnlaceExterno`, da 0 avisos. La variante que sí lo caza mira el texto
-> **visible** (quita los `sr-only` y colapsa los blancos como el navegador) y
-> está en [`formulario.md`](formulario.md); es la que conviene portar al #25.
-
-Y una pega que conviene no disimular: una regla que depende de que alguien se
-acuerde de correr un comando es, a plazo, una regla que no existe —el mismo
-argumento con el que `AGENTS.md` justifica el hook de la referencia—. El freno
-mecánico es el
-[issue #25](https://github.com/agualis/portfolio-template/issues/25): esta misma
-comprobación dentro de `scripts/check.mjs`, cuyo seam ya es `dist/`. Mientras no
-esté, esto es manual.
+Las cuatro combinaciones se comprobaron en verde al implementar el #25, así que
+lo que caza una segunda pasada es lo que *tú* acabas de escribir.
 
 ## Las rutas están declaradas, y eso las hace obligatorias
 
