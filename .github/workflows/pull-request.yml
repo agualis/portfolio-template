@@ -1,0 +1,76 @@
+# La puerta de regresión en cada pull request, antes de que el trabajo entre en
+# `main`.
+#
+# Por qué existe, cuando pasito no lo tiene: pasito es un proyecto con un solo
+# autor empujando a `main`. Aquí se trabaja por ramas y worktrees, y sin este
+# workflow la primera señal de que algo se rompió llega cuando ya está
+# fusionado y el deploy la encuentra. Esta es la puerta de **regresión**
+# (`pnpm check`), no la de publicación (`pnpm check:release`, en deploy.yml):
+# la tabla de qué exige cada una está en AGENTS.md.
+name: Pull request
+
+on:
+  pull_request:
+    # Los tipos por defecto son [opened, synchronize, reopened]. `edited` va
+    # añadido por el guard de más abajo, que lee el cuerpo de la PR: sin él,
+    # editar el cuerpo para añadir la referencia al ticket NO vuelve a lanzar
+    # el check, y se queda en rojo con el problema ya arreglado — o, al revés,
+    # en verde con el cuerpo ya roto.
+    #
+    # El precio —que editar el título relance también `pnpm check`— se acepta a
+    # sabiendas; el porqué de no partirlo en dos jobs, en docs/contexto/ci.md.
+    types: [opened, edited, synchronize, reopened]
+
+# Un push nuevo cancela la revisión de la versión anterior de la misma PR. Aquí
+# el grupo SÍ lleva la referencia: varias PRs se revisan en paralelo sin
+# cancelarse entre ellas.
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  puerta:
+    runs-on: ubuntu-latest
+    steps:
+      # Va primero y no necesita el checkout: cuesta un segundo y evita gastar
+      # dos minutos de runner cuando lo que falla es una línea del cuerpo.
+      #
+      # Tapa un agujero real: el #5 se quedó abierto con su PR ya fusionada
+      # porque el cuerpo decía «Cierra #5», y GitHub solo reconoce el juego de
+      # palabras clave en inglés. Es un guard de **forma, no de verdad**: casa
+      # la línea, no comprueba que el número sea el ticket correcto.
+      #
+      # El regex admite las nueve palabras clave de GitHub, los dos puntos
+      # opcionales (`Closes: #6`) y la forma `owner/repo#6`, y exige frontera de
+      # palabra para que `discloses #6` no cuele. Las 34 formas con las que se
+      # comprobó, y la salida si algún día molesta, en docs/contexto/ci.md.
+      - name: La PR referencia un ticket de forma que GitHub lo cierre
+        env:
+          # Por `env` y no interpolado en el `run`. Es texto que escribe quien
+          # abre la PR: interpolarlo directo en el script sería inyección de
+          # shell. Como variable de entorno es un dato y no código.
+          CUERPO: ${{ github.event.pull_request.body }}
+        run: |
+          grep -qiE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +([[:alnum:]._-]+/[[:alnum:]._-]+)?#[0-9]+' <<< "$CUERPO" \
+            || { echo "::error::El cuerpo de la PR no cierra ningún ticket. Se escribe 'Closes #<n>', en inglés — ver AGENTS.md."; exit 1; }
+
+      - uses: actions/checkout@v7
+
+      # El orden y el porqué de cada línea de estos tres pasos están explicados
+      # en deploy.yml, que es el fichero que manda: aquí son los mismos.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # La puerta de regresión. Una ruta declarada pero aún sin construir avisa
+      # y NO rompe aquí: así se puede declarar la navegación antes de escribir
+      # las páginas sin tener la rama en rojo. Eso lo exige `check:release`.
+      - run: pnpm check

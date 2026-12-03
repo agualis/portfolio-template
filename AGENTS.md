@@ -27,8 +27,8 @@ Lo que se averiguó trabajando —y que no se deduce leyendo el código— vive 
 [`CONTEXT.md`](CONTEXT.md) es el índice: una tabla de «si vas a tocar esto, lee
 aquello».
 
-**Abre el índice y de ahí el tema que te toque; no los seis.** Juntos son unos
-8.000 tokens y ningún ticket necesita más de uno o dos. Si estás tocando código,
+**Abre el índice y de ahí el tema que te toque; no los siete.** Juntos son unos
+9.500 tokens y ningún ticket necesita más de uno o dos. Si estás tocando código,
 el camino corto suele ser el comentario del propio fichero, que ya enlaza al
 tema concreto.
 
@@ -119,10 +119,16 @@ recordar: encadena lint, formato, tipos, build y el chequeo sobre `dist/`, y
 falla con el primero que falle. Lo que corre cada pieza y por qué está elegida
 así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
-| Comando | Cuándo | Qué exige |
-|---|---|---|
-| `pnpm check` | antes de cada commit | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, sitemap ausente. Una ruta declarada pero sin construir **avisa, no rompe** |
-| `pnpm check:release` | antes de publicar; lo corre el CI | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos |
+| Comando | Cuándo | Dónde corre | Qué exige |
+|---|---|---|---|
+| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, sitemap ausente. Una ruta declarada pero sin construir **avisa, no rompe** |
+| `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`) | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos |
+
+La asimetría de la columna de la derecha es el reparto entero: una ruta
+declarada en `config.ts` que aún no tiene página **deja pasar la PR** y **frena
+la publicación**. Es deliberado — así se puede declarar la navegación antes de
+escribir las páginas sin tener la rama en rojo— y está comprobado sembrando esa
+ruta: `pnpm check` sale con 0 y un aviso, `pnpm check:release` con 1.
 
 Las dos comparten un tercer script, `pnpm check:previo` (lint, formato, tipos y
 build), que no se corre a mano: está para que las dos puertas no puedan
@@ -145,6 +151,7 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | `scripts/check.mjs` | enlaces internos, cobertura de rutas y coherencia de dominio sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
 | **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar |
+| **nadie** | **el YAML de `.github/workflows/`**. `oxfmt` no entra en `.yml` y la puerta no lo abre: un workflow mal indentado pasa `pnpm check` y falla en GitHub. Y la puerta **no puede** cubrirlo, porque quien la corre es el propio workflow (ver [`docs/contexto/ci.md`](docs/contexto/ci.md)) |
 
 Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
 `<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú. Lo
