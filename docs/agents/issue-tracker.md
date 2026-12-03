@@ -75,11 +75,10 @@ paraguas. El cuerpo va por `-F fichero.md` o `-F -` (desde la entrada estándar)
 nunca por `-b` con un texto largo: escapar un cuerpo multilínea en la shell es
 una fuente de ruido que no paga.
 
-Etiqueta el ticket al crearlo, con `--label`. Las etiquetas de este repo son dos
-ejes, y se usan los dos: el **área** (`infra`, `calidad`, `harness`,
-`contenido`, `seo`, `legal`) y la **procedencia** (`extraccion` si sale de
-`pasito-web`, `nuevo` si es trabajo que allí no existe). `gh label list` las
-lista con su descripción.
+Etiqueta el ticket al crearlo, con `--label`, usando las etiquetas que el repo
+ya tenga: **`gh label list` las lista con su descripción**, y es la consulta que
+hay que hacer en vez de inventar una etiqueta nueva o de fiarse de una lista
+escrita aquí, que envejecería.
 
 ## Cuando un skill dice «trae el ticket relevante»
 
@@ -114,9 +113,9 @@ GitHub así, sin crear ningún fichero:
 |---|---|
 | **Mapa** (notas, decisiones hasta ahora, niebla) | el **issue paraguas** de la tanda: su cuerpo |
 | **Ticket hijo** | un **sub-issue** del paraguas (`gh issue create --parent <n>`) |
-| **Tipo** (`research` / `prototype` / `grilling` / `task`) | una etiqueta, o una línea `Tipo:` al principio del cuerpo si esa etiqueta no existe |
+| **Tipo** (`research` / `prototype` / `grilling` / `task`) | una línea `Tipo:` al principio del cuerpo |
 | **Bloqueos** | `gh issue edit <n> --add-blocked-by <m>` |
-| **Frontera** | `gh issue view <paraguas> --json subIssues` y quedarse con los abiertos, sin asignar y sin `blockedBy`; gana el número más bajo |
+| **Frontera** | `gh issue view <paraguas> --json subIssues` da los hijos y su estado; de cada candidato abierto, sus asignados y sus bloqueos salen de su propio `gh issue view <hijo>`. Gana el número más bajo que esté abierto, libre y desbloqueado |
 | **Coger** | `gh issue edit <n> --add-assignee @me`, **antes** de empezar |
 | **Resolver** | la respuesta como comentario (`gh issue comment <n>`), y luego `gh issue close <n>` |
 | **Puntero de contexto** | un comentario en el **paraguas**: el resumen en una línea y el enlace al hijo |

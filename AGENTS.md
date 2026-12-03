@@ -181,16 +181,11 @@ gh issue view <n>             # leer un ticket entero
 gh issue comment <n> -b "…"   # dejar constancia de una decisión
 ```
 
-La especificación larga de una tanda de trabajo **es el cuerpo de un issue
-paraguas**, y sus tickets cuelgan de él como sub-issues. El resto de operaciones
-—cómo se marca el estado, dónde se comenta, qué no va en un ticket— está en
+El resto —dónde va la especificación larga de una tanda, cómo se marca el
+estado, dónde se comenta, qué **no** va en un ticket— vive en un solo sitio,
 [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), que es lo que
-leen los skills.
-
-**Ojo si vienes de pasito**: allí los issues son ficheros markdown bajo
-`.scratch/<slug>/` y su `docs/agents/issue-tracker.md` lo dice así. **Aquí no.**
-Si escribes especificaciones en `.scratch/`, los tickets de verdad envejecen en
-GitHub y acabas con dos fuentes de verdad en desacuerdo.
+leen los skills. Incluido el aviso de en qué se diferencia esto de pasito, que
+es donde muerde si vienes de allí.
 
 ### Al mergear, el ticket se cierra solo — pero la palabra clave va en inglés
 

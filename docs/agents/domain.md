@@ -5,11 +5,11 @@ repo al explorar el código.
 
 ## Antes de explorar, lee esto
 
-- **[`CONTEXT.md`](../../CONTEXT.md)** en la raíz. Aquí es un **índice**: una
-  tabla de «si vas a tocar esto, lee aquello» que apunta a un fichero por tema
-  bajo [`docs/contexto/`](../contexto/). **Abre el índice y de ahí solo el tema
-  que te toque, no todos**: enteros son bastantes miles de tokens y ningún
-  trabajo necesita más de uno o dos.
+- **[`CONTEXT.md`](../../CONTEXT.md)** en la raíz. Aquí **no** es la memoria: es
+  un **índice** que apunta a un fichero por tema bajo
+  [`docs/contexto/`](../contexto/). Abre el índice y de ahí **solo el tema que te
+  toque**; el porqué de leerlo a trozos y la cuenta de lo que cuesta entero están
+  en el propio índice.
 - **[`docs/adr/`](../adr/)**: los ADR que toquen el área en la que vas a
   trabajar. `CONTEXT.md` enlaza los que hay al final.
 
@@ -30,11 +30,9 @@ Un solo contexto (este repo):
 ├── CONTEXT.md            ← índice: tema → fichero
 ├── docs/
 │   ├── contexto/         ← la memoria técnica, un fichero por tema
-│   │   ├── esqueleto.md
-│   │   └── …
+│   │   └── <tema>.md
 │   └── adr/              ← las decisiones estructurales
-│       ├── 0001-una-forma-canonica-por-url.md
-│       └── …
+│       └── NNNN-<decisión>.md
 └── src/
 ```
 
@@ -62,16 +60,14 @@ de verdad, y entonces anótalo para `/domain-modeling`.
 Si tu salida contradice un ADR existente, dilo de forma explícita en vez de
 pasarle por encima en silencio:
 
-> _Contradice el [ADR-0002](../adr/0002-puerta-estatica-sobre-oxc.md) (la puerta
-> estática sobre oxc), pero merece la pena reabrirlo porque…_
+> _Contradice el ADR-0002 (la puerta estática sobre oxc), pero merece la pena
+> reabrirlo porque…_ — citando el ADR por su número y su título, enlazado.
 
 Un ADR posterior **revisa** a otro, no lo borra.
 
 ## Dónde escribir un hallazgo nuevo
 
-- Lo que **se averiguó trabajando** y no se deduce leyendo el código → el
-  fichero de su tema en `docs/contexto/`. `CONTEXT.md` solo crece cuando nace un
-  tema que no encaja en ninguno, y entonces se le añade una fila.
-- Lo que se convierte en una **decisión estructural** → un ADR nuevo bajo
-  `docs/adr/`, y en `docs/contexto/` queda solo el enlace. Dos copias del mismo
-  porqué es el mismo bug que un dato del sitio repetido.
+Lo averiguado trabajando va al fichero de su tema en `docs/contexto/`; una
+decisión estructural, a un ADR. Las dos reglas, con su porqué, están en
+[`CONTEXT.md`](../../CONTEXT.md#dónde-escribir-un-hallazgo-nuevo) — que es donde
+se mantienen, no aquí.
