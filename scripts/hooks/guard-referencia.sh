@@ -12,6 +12,24 @@ REF="${PORTFOLIO_REF_PATH:-/Users/cacaguate/pasito/web}"
 
 cmd=$(jq -r '.tool_input.command // empty')
 [ -n "$cmd" ] || exit 0
+
+# El texto de un heredoc no ejecuta nada: un mensaje de commit o un cuerpo de PR
+# que cite la ruta no es una escritura. Se descarta antes de mirar; la línea que
+# abre el heredoc se conserva, porque ahí van las redirecciones.
+sin_cuerpos=""
+fin=""
+while IFS= read -r linea; do
+  if [ -n "$fin" ]; then
+    case "${linea#"${linea%%[![:space:]]*}"}" in "$fin") fin="" ;; esac
+    continue
+  fi
+  sin_cuerpos+="$linea"$'\n'
+  if [[ $linea =~ \<\<-?[[:space:]]*[\'\"]?([A-Za-z_][A-Za-z0-9_]*) ]]; then
+    fin="${BASH_REMATCH[1]}"
+  fi
+done <<< "$cmd"
+cmd="$sin_cuerpos"
+
 case "$cmd" in *"$REF"*) ;; *) exit 0 ;; esac
 
 motivo=""
