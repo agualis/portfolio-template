@@ -6,5 +6,6 @@ dist/
 # Worktrees de los tickets (ver CLAUDE.md)
 .claude/worktrees/
 
-# Ajustes locales de Claude Code (rutas absolutas de la máquina)
+# Los ajustes compartidos de Claude Code sí se commitean (.claude/settings.json);
+# este fichero es el sobrescrito personal de cada dev.
 .claude/settings.local.json
