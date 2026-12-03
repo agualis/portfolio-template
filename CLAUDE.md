@@ -21,8 +21,8 @@ nace de `origin/main` (baseRef `fresh`) en su propia rama, bajo
 
 Al terminar el ticket: deja la puerta de calidad verde, commitea en la rama del
 worktree y sal con `ExitWorktree` (`remove` una vez fusionado, `keep` si queda
-trabajo). Mientras los issues #1–#3 no estén cerrados, la puerta es `pnpm build`;
-después, `pnpm check`.
+trabajo). La puerta es **`pnpm check`** desde que el #2 la montó —lint, formato,
+tipos y build—; el #3 le añadirá los enlaces internos sin cambiar el comando.
 
 Esto **no** aplica a preguntas rápidas, revisiones ni ediciones sueltas: solo al
 trabajo de implementación de un ticket.

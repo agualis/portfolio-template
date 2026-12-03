@@ -64,15 +64,13 @@ const ogImagen = imagen ? new URL(imagen, SITE_URL).href : undefined;
     <meta property="og:description" content={descripcion} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="es_ES" />
-    {
-      ogImagen && (
-        <>
-          <meta property="og:image" content={ogImagen} />
-          <meta property="og:image:alt" content={tituloCompleto} />
-          <meta name="twitter:card" content="summary_large_image" />
-        </>
-      )
-    }
+    {ogImagen && (
+      <>
+        <meta property="og:image" content={ogImagen} />
+        <meta property="og:image:alt" content={tituloCompleto} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
 
     {/* Hueco para lo que solo necesita una página: un JSON-LD concreto, un
         `noindex`, una hoja de estilo suelta. Evita tener que añadir una prop al
@@ -82,7 +80,9 @@ const ogImagen = imagen ? new URL(imagen, SITE_URL).href : undefined;
   <body>
     {/* Primer elemento enfocable de la página: quien navega con teclado se
         salta el menú entero sin tabular enlace por enlace en cada página. */}
-    <a href="#contenido" class="sr-only">Saltar al contenido</a>
+    <a href="#contenido" class="sr-only">
+      Saltar al contenido
+    </a>
     <Header />
     <main id="contenido" class="contenedor">
       <slot />

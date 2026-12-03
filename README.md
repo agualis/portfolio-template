@@ -68,3 +68,9 @@ Las dependencias están dentro de cada uno; este es el camino corto:
 
 `#2`, `#11` y `#13` son trabajo nuevo: no existen en `pasito-web`. El resto es
 extracción, y cada issue dice de qué fichero sale.
+
+El `#2` está **hecho**: `pnpm check` ya existe y encadena lint, formato, tipos y
+build sobre oxlint, oxfmt y `astro check` —el reparto, con el hueco que deja,
+está en [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad) y el porqué en
+[ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md)—. Lo que le falta por
+enchufar es el chequeo sobre `dist/`, que trae el `#3`.

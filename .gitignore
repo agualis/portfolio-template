@@ -1,4 +1,8 @@
-node_modules/
+# Sin barra final a propósito: en los worktrees de los tickets `node_modules` no
+# es un directorio, es un enlace simbólico al del repo principal
+# (`worktree.symlinkDirectories` en .claude/settings.json), y `node_modules/`
+# no casa con un enlace. Con barra, cada worktree lo veía como sin seguir.
+node_modules
 dist/
 .astro/
 .DS_Store

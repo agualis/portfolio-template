@@ -59,10 +59,7 @@
       "ArtifactData",
       "Edit(//Users/cacaguate/pasito/web/**)"
     ],
-    "additionalDirectories": [
-      "/Users/cacaguate/pasito/web",
-      "/private/tmp"
-    ]
+    "additionalDirectories": ["/Users/cacaguate/pasito/web", "/private/tmp"]
   },
   "worktree": {
     "symlinkDirectories": ["node_modules"],
