@@ -1,8 +1,19 @@
 # CLAUDE.md
 
-La documentación de agentes de este proyecto vive en [`AGENTS.md`](AGENTS.md) —
-**léela**. Este fichero solo añade las directivas que el harness carga como
-*memory*.
+Este fichero solo trae las directivas que el harness carga como *memory*, y por
+eso se queda corto a propósito: todo lo que entra aquí se paga en cada sesión,
+incluso en las que no van a tocar el código.
+
+El resto de la documentación de agentes se lee **cuando hace falta**:
+
+| Si vas a… | Lee |
+|---|---|
+| implementar un ticket, extraer algo de pasito, o tocar la puerta de calidad | [`AGENTS.md`](AGENTS.md) — cómo funciona el repo |
+| entender por qué una decisión técnica es la que es | [`CONTEXT.md`](CONTEXT.md), que es un índice: te manda al único fichero de [`docs/contexto/`](docs/contexto/) que te hace falta |
+| responder una pregunta rápida o hacer una edición suelta | nada de lo anterior |
+
+No leas `AGENTS.md` «por si acaso», y no leas `docs/contexto/` entero: son unos
+8.000 tokens y ningún trabajo necesita los seis temas a la vez.
 
 ## `pasito-web` es de solo lectura
 
@@ -21,8 +32,8 @@ nace de `origin/main` (baseRef `fresh`) en su propia rama, bajo
 
 Al terminar el ticket: deja la puerta de calidad verde, commitea en la rama del
 worktree y sal con `ExitWorktree` (`remove` una vez fusionado, `keep` si queda
-trabajo). La puerta es **`pnpm check`** desde que el #2 la montó —lint, formato,
-tipos y build—; el #3 le añadirá los enlaces internos sin cambiar el comando.
+trabajo). La puerta es **`pnpm check`**: lint, formato, tipos, build y el
+chequeo sobre `dist/`.
 
 Esto **no** aplica a preguntas rápidas, revisiones ni ediciones sueltas: solo al
 trabajo de implementación de un ticket.

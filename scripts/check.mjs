@@ -37,7 +37,8 @@
  *
  * La lista de rutas declaradas tampoco se mantiene aquí: sale de
  * `src/config.ts`, que se **importa de verdad** (Node le quita los tipos al
- * vuelo; medido en CONTEXT.md). Eso impone una condición a `config.ts`: solo
+ * vuelo; medido en docs/contexto/chequeo-dist.md). Eso impone una condición a
+ * `config.ts`: solo
  * sintaxis **borrable**. Valen las anotaciones de tipo, `interface` y
  * `export type`; no valen `enum`, `namespace` ni las propiedades declaradas en
  * el constructor. Si se cuela una, Node para con
@@ -150,7 +151,7 @@ const rutasDeclaradas = [
  * El efecto secundario es el que interesa: los endpoints con extensión
  * (`/robots.txt`), que en Astro 7 se sirven **sin** barra final aunque el resto
  * del sitio vaya con ella, quedan igual y no hay que tratarlos aparte. Esa
- * excepción de Astro no es un fallo (ver CONTEXT.md).
+ * excepción de Astro no es un fallo (ver docs/contexto/astro-7.md).
  *
  * @param {string} url
  */
@@ -389,7 +390,8 @@ for (const pagina of paginas) {
 // --- 5. Sitemap: emitido y apuntando a nuestro dominio ---------------------
 // Siempre obligatorio: sin sitemap el sitio sigue funcionando, y por eso nadie
 // se da cuenta de que se rompió. El nombre es `sitemap-index.xml` y no
-// `sitemap.xml` porque es el que emite `@astrojs/sitemap` (CONTEXT.md).
+// `sitemap.xml` porque es el que emite `@astrojs/sitemap`
+// (docs/contexto/astro-7.md).
 if (existsSync(join(DIST, "sitemap-index.xml"))) {
   for (const fichero of xmls) {
     const xml = readFileSync(fichero, "utf8");

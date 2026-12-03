@@ -3,7 +3,8 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { SITE_URL } from "./src/config.ts";
 
-// El razonamiento largo de estas decisiones está en CONTEXT.md, con las
+// El razonamiento largo de estas decisiones está en
+// docs/contexto/esqueleto.md, con las
 // comprobaciones que las respaldan. Aquí queda solo lo que hay que saber para
 // no deshacerlas por error.
 // https://docs.astro.build/en/reference/configuration-reference/

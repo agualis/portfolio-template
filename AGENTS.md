@@ -20,6 +20,24 @@ diseño o paleta (solo un layout mínimo y legible).
 
 ---
 
+## La memoria técnica se lee a trozos
+
+Lo que se averiguó trabajando —y que no se deduce leyendo el código— vive en
+[`docs/contexto/`](docs/contexto/), un fichero por tema.
+[`CONTEXT.md`](CONTEXT.md) es el índice: una tabla de «si vas a tocar esto, lee
+aquello».
+
+**Abre el índice y de ahí el tema que te toque; no los seis.** Juntos son unos
+8.000 tokens y ningún ticket necesita más de uno o dos. Si estás tocando código,
+el camino corto suele ser el comentario del propio fichero, que ya enlaza al
+tema concreto.
+
+Un hallazgo nuevo se escribe en el fichero de su tema. Si se convierte en
+decisión estructural, su sitio es un ADR bajo [`docs/adr/`](docs/adr/) y en
+`docs/contexto/` queda solo el enlace.
+
+---
+
 ## ANDAMIO TEMPORAL · El proyecto de referencia
 
 > **Esta sección se borra al estrenar la plantilla** (issue #11): contiene una
@@ -77,7 +95,7 @@ Rutas relativas a `/Users/cacaguate/pasito/web`:
 | `src/layouts/BaseLayout.astro`, `src/components/{Header,Footer}.astro` | #4 layout mínimo |
 | `wrangler.jsonc`, `public/_headers`, `public/_redirects` | #5 Cloudflare |
 | `.github/workflows/deploy.yml` | #6 CI |
-| `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `docs/agents/` | #7 harness |
+| `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `docs/contexto/`, `docs/agents/` | #7 harness |
 | `src/pages/{aviso-legal,privacidad,cookies}.astro` | #8 legales |
 | `src/pages/contacto.astro` | #9 formulario |
 | `src/pages/robots.txt.ts` | #10 SEO |
@@ -126,7 +144,7 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
 | `scripts/check.mjs` | enlaces internos, cobertura de rutas y coherencia de dominio sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
-| **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en CONTEXT.md). Los errores los reporta Cloudflare al desplegar |
+| **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar |
 
 Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
 `<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú. Lo

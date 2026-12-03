@@ -101,7 +101,7 @@ en `src/config.ts`. Son decisiones ortogonales que se toman por sitio.
 Comprobado en el esqueleto: con `SITE_URL = "https://ejemplo.com"`, el sitemap
 generado contiene `https://ejemplo.com/` —con barra final— y la página de inicio
 sale como `dist/index.html`. El detalle y el resto de comprobaciones del
-esqueleto están en [`CONTEXT.md`](../../CONTEXT.md).
+esqueleto están en [`docs/contexto/esqueleto.md`](../contexto/esqueleto.md).
 
 [#3]: https://github.com/agualis/portfolio-template/issues/3
 [#5]: https://github.com/agualis/portfolio-template/issues/5
