@@ -61,7 +61,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
  │                          └─ #10 SEO        │
  ├─ #2 puerta estática ── hecho: pnpm check ─┤
  └─ #5 Cloudflare ── hecho: wrangler.jsonc ─┬┘
-                                            └─ #6 CI
+                                            └─ #6 CI ── hecho: deploy + PR
 #7 harness IA      → en paralelo, desde el principio
 #12 ADRs semilla   → al final de #1 y #5
 #11 ritual de arranque → el último
@@ -75,3 +75,47 @@ de publicar, más exigente. Qué exige cada una se mantiene en un solo sitio, y 
 es este: la tabla está en
 [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad) y el porqué en
 [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
+
+## Publicar: los dos secretos del CI
+
+El sitio se publica solo, con cada push a `main`
+([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)), y antes de
+publicar corre `pnpm check:release`: si la puerta falla, no se despliega nada.
+
+Para que eso funcione hay que dar de alta **dos secretos** en el repositorio,
+en *Settings › Secrets and variables › Actions › New repository secret*. Es el
+único paso del arranque que no se deduce del código, y el que más fricción da:
+
+### `CLOUDFLARE_API_TOKEN`
+
+1. En el panel de Cloudflare, entra en **Manage Account › API Tokens** (la
+   documentación de Workers la llama *Account API tokens*; es la misma página).
+2. **Create Token**.
+3. En **Permission policies**, abre el desplegable **Custom** y elige **Edit
+   Cloudflare Workers**. Es la entrada que Cloudflare prescribe en su propia
+   página de Workers con GitHub Actions.
+4. **Acota el token a la cuenta** desde la que se despliega, y solo a esa.
+5. Cópialo al crearlo. No se vuelve a mostrar.
+
+Dos límites de lo anterior, porque conviene saber qué es documentación y qué no:
+Cloudflare **no publica** en esas páginas qué permisos individuales concede esa
+entrada —así que se selecciona por su nombre y no reconstruyendo la lista a
+mano—, y **no dice nada** sobre permisos adicionales para la subida de *static
+assets*. No se ha necesitado ninguno; si algún día un despliegue falla por
+permisos, este es el párrafo que hay que corregir.
+
+### `CLOUDFLARE_ACCOUNT_ID`
+
+En el panel: **Account home**, abre la búsqueda (`⌘K` / `Ctrl+K`), escribe
+`Copy account ID` y elige el resultado. También está en **Workers & Pages**, en
+la tarjeta **Account Details**, con un botón de copiar al lado de **Account
+ID**.
+
+La documentación de wrangler marca esta variable como *opcional*. Se da de alta
+igualmente: sin ella, un token que alcanza más de una cuenta deja a wrangler sin
+saber en cuál publicar, y el fallo aparece en el CI y no en local.
+
+> Falta el tercer paso, que no es un secreto: **renombrar el Worker** en
+> [`wrangler.jsonc`](wrangler.jsonc). Viene como `plantilla-sin-renombrar` a
+> propósito, para que se vea en la primera línea de la salida del despliegue si
+> nadie lo ha tocado. El ritual de arranque completo lo monta el issue #11.

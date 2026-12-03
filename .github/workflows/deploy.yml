@@ -1,0 +1,81 @@
+# Publica el sitio en Cloudflare con cada push a `main`.
+#
+# La idea entera del fichero es una: **`pnpm check:release` es la puerta**. Si
+# falla, el job muere ahí y no se publica nada. Corre la variante `--release`
+# —cobertura completa de rutas, avisos convertidos en fallos— y no `pnpm check`,
+# porque esta es la puerta de publicación y no la del commit; la tabla de qué
+# exige cada una está en AGENTS.md.
+#
+# Los dos secretos que necesita (`CLOUDFLARE_API_TOKEN` y
+# `CLOUDFLARE_ACCOUNT_ID`), con los permisos exactos del token y de dónde se
+# saca cada uno, están documentados en el README. Es el paso que más fricción da
+# al estrenar la plantilla y no se deduce de este YAML.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Para republicar sin tener que inventar un commit: un cambio en el panel de
+  # Cloudflare, o un despliegue que se canceló a medias.
+  workflow_dispatch:
+
+# Dos pushes seguidos no se pisan desplegando a la vez. El grupo es fijo y no
+# lleva `github.ref` a propósito: solo hay una rama que despliega, y lo que se
+# quiere es que el deploy en vuelo se cancele cuando llega uno más nuevo.
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+# Mínimo privilegio explícito. El job no escribe nada en el repo: solo lee el
+# código y habla con Cloudflare. Sin esta línea hereda lo que tenga configurado
+# el repositorio, que por defecto puede ser de escritura.
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm va ANTES de setup-node y no es cosmético: el `cache: pnpm` del paso
+      # siguiente necesita el binario en el PATH para preguntarle dónde está el
+      # store. Al revés, el cacheo falla.
+      #
+      # Sin `version:` a propósito: la versión sale del campo `packageManager`
+      # de package.json, que es la misma que usa cualquiera en local. Fijarla
+      # aquí además crea dos fuentes de verdad, y la acción aborta si discrepan.
+      - uses: pnpm/action-setup@v6
+
+      # `cache: pnpm` va explícito porque desde setup-node v6 el cacheo
+      # automático solo cubre npm. Sin esta línea no hay error: se pierde la
+      # caché de pnpm **en silencio** y el CI sigue en verde, solo más lento.
+      # Un fallo que no avisa es la peor clase.
+      #
+      # La versión de Node sale de `.nvmrc` y no se escribe aquí, por lo mismo
+      # que la de pnpm: una sola fuente de verdad.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # La puerta. Lint, formato, tipos, build y el chequeo sobre `dist/` en
+      # modo cobertura: toda ruta declarada en `NAV` y `RUTAS_EXTRA` tiene que
+      # existir de verdad en la salida del build.
+      - run: pnpm check:release
+
+      # Sitio estático sobre "Workers static assets", no sobre Pages. El
+      # comando no lleva ninguna opción a propósito: el destino, el 404 y el
+      # tratamiento de la barra final viven en `wrangler.jsonc`, que es el
+      # único sitio donde hay que mirar para saber qué se publica y cómo.
+      #
+      # La primera línea de la salida de este paso dice el nombre del Worker:
+      # si sigue siendo `plantilla-sin-renombrar`, es que nadie hizo el ritual
+      # de arranque y el sitio acaba de publicarse con ese nombre.
+      - name: Publicar en Cloudflare
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
