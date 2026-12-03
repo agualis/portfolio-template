@@ -1,0 +1,194 @@
+---
+/*
+ * Pie: contacto, redes, rutas secundarias y aviso de copyright.
+ *
+ * Todo sale de config.ts, y todo es condicional. Esa es la parte que importa:
+ * la plantilla no sabe si el sitio tiene teléfono, local físico o Instagram, y
+ * un pie que imprime el rótulo «Dirección» sobre un hueco vacío queda peor que
+ * uno que simplemente no lo trae. La regla aquí es que un dato que falta no
+ * deja rastro.
+ */
+import { CONTACTO, NAV, REDES, RUTAS_EXTRA, SITE, hrefTelefono } from "../config";
+
+const anio = new Date().getFullYear();
+const telefono = hrefTelefono();
+
+// Las redes se recorren en vez de escribirse una a una, para que añadir una sea
+// una línea en config.ts y no un bloque de HTML aquí. Se filtran las que están
+// declaradas pero sin URL (comentadas o a medio rellenar).
+const redes = Object.entries(REDES).filter(
+  (entrada): entrada is [string, string] => Boolean(entrada[1]),
+);
+
+// El CP sin calle no dice nada útil, y la ciudad sola tampoco es una dirección
+// postal: la segunda línea solo tiene sentido si hay una primera.
+const hayDireccion = Boolean(CONTACTO.direccion);
+const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
+---
+
+<footer class="pie">
+  <div class="contenedor pie__inner">
+    <div class="pie__bloque">
+      <h2 class="pie__titulo">Contacto</h2>
+      <address class="pie__contacto">
+        <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>
+        {telefono && <a href={telefono}>{CONTACTO.telefono}</a>}
+        {
+          hayDireccion && (
+            <span>
+              {CONTACTO.direccion}
+              {lineaLocalidad && (
+                <>
+                  <br />
+                  {lineaLocalidad}
+                </>
+              )}
+            </span>
+          )
+        }
+        {
+          CONTACTO.mapsUrl && (
+            <a href={CONTACTO.mapsUrl} target="_blank" rel="noopener">
+              Cómo llegar
+              {/* El aviso va en texto oculto y no en el `title`: los lectores
+                  de pantalla no anuncian de forma fiable que un enlace abre
+                  otra pestaña, y perder el contexto del sitio sin avisar
+                  desorienta. */}
+              <span class="sr-only"> (se abre en otra pestaña)</span>
+            </a>
+          )
+        }
+      </address>
+    </div>
+
+    {
+      redes.length > 0 && (
+        <div class="pie__bloque">
+          <h2 class="pie__titulo">Redes</h2>
+          <ul class="pie__lista">
+            {redes.map(([nombre, url]) => (
+              <li>
+                <a href={url} target="_blank" rel="noopener">
+                  {/* La clave de config.ts en minúsculas es la etiqueta; el CSS
+                      le pone la mayúscula para no duplicar el nombre de la red
+                      como dato escrito dos veces. */}
+                  <span class="pie__red">{nombre}</span>
+                  <span class="sr-only"> (se abre en otra pestaña)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <nav class="pie__bloque" aria-label="Mapa del sitio">
+      <h2 class="pie__titulo">{SITE.nombreCorto}</h2>
+      <ul class="pie__lista">
+        {
+          /* El pie repite la navegación principal en plano, sin jerarquía: es
+             la última oportunidad de encontrar una página para quien ha bajado
+             hasta el final sin dar con ella. */
+          NAV.map((item) => (
+            <li>
+              <a href={item.href}>{item.texto}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+
+  <div class="pie__abajo">
+    <div class="contenedor pie__abajo-inner">
+      <p>© {anio} {SITE.nombre}</p>
+      {
+        RUTAS_EXTRA.length > 0 && (
+          <ul class="pie__legal">
+            {RUTAS_EXTRA.map((ruta) => (
+              <li>
+                <a href={ruta.href}>{ruta.texto}</a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </div>
+</footer>
+
+<style>
+  .pie {
+    margin-top: 3rem;
+    border-top: 1px solid var(--linea);
+    font-size: 0.9375rem;
+  }
+  /* Las columnas se acomodan solas al número de bloques que haya: con redes
+     sin declarar son dos, no un hueco. */
+  .pie__inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 2rem;
+    padding-block: 2.5rem 2rem;
+  }
+  .pie__titulo {
+    font-size: 1rem;
+    margin-block: 0 0.75rem;
+  }
+
+  .pie__contacto,
+  .pie__lista {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+  }
+  .pie__contacto {
+    font-style: normal;
+  }
+  .pie__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pie__lista li {
+    max-width: none;
+  }
+  /* Altura de pulsación cómoda en los enlaces apilados del pie, que es donde
+     más se falla al tocar con el pulgar. */
+  .pie__contacto > *,
+  .pie__lista a {
+    display: inline-block;
+    padding-block: 0.25rem;
+  }
+  .pie__red {
+    text-transform: capitalize;
+  }
+
+  .pie__abajo {
+    border-top: 1px solid var(--linea);
+    font-size: 0.875rem;
+    color: var(--tinta-suave);
+  }
+  .pie__abajo-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-block: 1rem;
+  }
+  .pie__abajo p {
+    margin: 0;
+  }
+  .pie__legal {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+  }
+  .pie__legal li {
+    max-width: none;
+  }
+</style>

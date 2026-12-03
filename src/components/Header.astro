@@ -1,0 +1,142 @@
+---
+/*
+ * Cabecera: nombre del sitio y navegación principal, leída de NAV.
+ *
+ * Sin JavaScript, y eso es la decisión de diseño, no una carencia. La
+ * referencia traía hamburguesa, submenús al hover y cierre con Escape: ~70
+ * líneas de script atadas a un breakpoint calculado para seis enlaces
+ * concretos. Una plantilla no sabe cuántos enlaces va a tener, así que aquí la
+ * navegación es una lista anidada que se reparte en varias líneas cuando no
+ * cabe. Funciona con teclado, con lector de pantalla y sin JS, y la primera web
+ * que necesite un menú plegable lo añade sabiendo ya su menú de verdad.
+ */
+import { NAV, SITE } from "../config";
+
+const path = Astro.url.pathname;
+
+// La página actual se marca de dos maneras distintas y no es redundancia:
+// `aria-current="page"` es la página exacta en la que estás, y la sección
+// ancestro solo se resalta en color. Marcar las dos como "page" le diría al
+// lector de pantalla que hay dos páginas actuales.
+const esPaginaActual = (href: string) => path === href;
+const enSeccion = (href: string) =>
+  href === "/" ? path === "/" : path.startsWith(href);
+---
+
+<header class="cabecera">
+  <div class="contenedor cabecera__inner">
+    {/* La marca es texto, no un logo: la plantilla no trae imágenes. Cuando la
+        web tenga logo, se sustituye aquí y el `aria-label` deja de hacer falta
+        porque el texto alternativo de la imagen ya lo dice. */}
+    <a href="/" class="cabecera__marca" aria-label={`Inicio — ${SITE.nombre}`}>
+      {SITE.nombre}
+    </a>
+
+    <nav aria-label="Navegación principal">
+      <ul class="menu">
+        {
+          NAV.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={["menu__enlace", { "es-activo": enSeccion(item.href) }]}
+                aria-current={esPaginaActual(item.href) ? "page" : undefined}
+              >
+                {item.texto}
+              </a>
+              {item.hijos && item.hijos.length > 0 && (
+                <ul class="submenu">
+                  {item.hijos.map((hijo) => (
+                    <li>
+                      <a
+                        href={hijo.href}
+                        class:list={[
+                          "menu__enlace",
+                          "menu__enlace--hijo",
+                          { "es-activo": esPaginaActual(hijo.href) },
+                        ]}
+                        aria-current={esPaginaActual(hijo.href) ? "page" : undefined}
+                      >
+                        {hijo.texto}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .cabecera {
+    border-bottom: 1px solid var(--linea);
+  }
+  .cabecera__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-block: 1rem;
+  }
+  .cabecera__marca {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--tinta);
+    text-decoration: none;
+  }
+
+  .menu,
+  .submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* Los enlaces se reparten en varias líneas cuando no caben, en vez de
+     depender de un breakpoint atado a un número de enlaces que la plantilla
+     no conoce. */
+  .menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+  }
+  .menu > li {
+    max-width: none;
+  }
+
+  .menu__enlace {
+    /* Área de pulsación cómoda en táctil sin inflar la altura de la banda. */
+    display: inline-block;
+    padding-block: 0.4rem;
+    color: var(--tinta);
+    text-decoration: none;
+  }
+  .menu__enlace:hover {
+    text-decoration: underline;
+  }
+  /* El activo no se distingue solo por color (WCAG 1.4.1): también por peso y
+     por un trazo bajo el texto. */
+  .menu__enlace.es-activo {
+    font-weight: 700;
+    color: var(--accion);
+    box-shadow: inset 0 -3px 0 0 currentColor;
+  }
+
+  /* Los hijos van sangrados bajo su padre, sin desplegable: es lo que se lee
+     igual en un móvil y en un lector de pantalla. */
+  .submenu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding-left: 1rem;
+  }
+  .menu__enlace--hijo {
+    font-size: 0.9375rem;
+    color: var(--tinta-suave);
+  }
+</style>

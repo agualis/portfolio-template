@@ -1,0 +1,147 @@
+/*
+ * Estilos base, deliberadamente sin identidad visual.
+ *
+ * La plantilla NO trae paleta, ni fuentes propias, ni componentes decorados: si
+ * el layout naciera con opiniones visuales, la primera web se las tendría que
+ * pelear en vez de heredarlas, y eso es más trabajo que empezar en blanco.
+ *
+ * Lo que sí trae es lo que no es cuestión de gusto y se olvida siempre: tamaños
+ * de texto legibles, una medida de línea que no cansa, foco visible al tabular
+ * y el cajón de la clase .sr-only. Quien estrene la plantilla añade su diseño
+ * encima (o sustituye este fichero) sin tener que redescubrir esto.
+ *
+ * Los colores son grises del sistema a propósito. No son una paleta: son el
+ * mínimo para que haya contraste suficiente mientras no haya una.
+ */
+
+/* Las medidas de ritmo y color viven en variables para que un diseño encima
+   pueda redefinirlas sin reescribir cada regla. */
+:root {
+  --medida: 68ch;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --ancho-max: 72rem;
+  --tinta: #1a1a1a;
+  --tinta-suave: #4a4a4a;
+  --fondo: #fff;
+  --linea: #dcdcdc;
+  --accion: #0b5ca8; /* Azul enlace: 6.3:1 sobre blanco, por encima del AA de texto. */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Compensa el salto al navegar a un #ancla cuando haya cabecera fija. */
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  /* Pila del sistema: ni una petición a terceros para pintar el primer texto.
+     Las fuentes de marca las elige cada web. */
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.6;
+  color: var(--tinta);
+  background: var(--fondo);
+  /* El pie se queda abajo aunque la página tenga dos párrafos. */
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  text-wrap: balance;
+  margin-block: 0 0.5em;
+}
+
+p,
+li {
+  /* Un párrafo a todo el ancho de un monitor no se lee: el ojo pierde la línea. */
+  max-width: var(--medida);
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--accion);
+  text-underline-offset: 0.2em;
+}
+
+/* Foco siempre visible y con hueco alrededor: es la única forma de navegar con
+   teclado, y los reset de CSS lo quitan sin reponerlo. */
+:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Carril central compartido por cabecera, contenido y pie, para que las tres
+   bandas alineen su contenido aunque sus fondos lleguen a los bordes. */
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Visible solo para lectores de pantalla. Lo usa el enlace «saltar al
+   contenido» y las etiquetas que dan contexto a un icono. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Excepción: el salto al contenido tiene que poder verse cuando recibe el foco,
+   o no sirve a quien navega con teclado. */
+.sr-only:focus-visible {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  clip-path: none;
+  background: var(--fondo);
+  border: 1px solid var(--linea);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
