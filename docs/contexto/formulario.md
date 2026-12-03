@@ -129,20 +129,15 @@ Dos salidas, y la primera es la buena:
    interior a `EnlaceExterno`. Afecta a todos sus usos, así que no se hace de
    paso en un ticket de formulario.
 
-Para cazarlo hay que mirar el texto **visible**: quitar los `sr-only` y colapsar
-los blancos como hace el navegador.
+Para cazarlo hay que mirar el texto **visible**, y **eso es lo que hace la
+puerta desde el #25**: `scripts/check.mjs` lo comprueba en todas las páginas de
+`dist/`, así que esto ya no se mira a mano. Cómo lo mira, y qué forma del
+defecto depende de cada pieza del extractor, en
+[`chequeo-dist.md`](chequeo-dist.md#la-única-comprobación-que-lee-el-texto-y-no-el-marcado-25).
 
-**Eso es lo que hace la puerta desde el #25**, así que esto ya no se comprueba a
-mano: `scripts/check.mjs` lo mira en todas las páginas de `dist/` y rompe
-`pnpm check`. El detalle está en
-[`legales.md`](legales.md#desde-el-25-esto-lo-comprueba-la-puerta); aquí queda
-la medición de por qué la variante buena es esta y no la del grep.
-
-Un matiz que salió al implementarlo: el caso concreto de `EnlaceExterno` se caza
-**con el aviso `sr-only` dentro o fuera**, porque su salto de línea va *después*
-del aviso y deja el blanco de todas formas. Quitar el `sr-only` hace falta para
-la forma hermana —`Visible <span class="sr-only">aviso</span>, coma`—, que en
-pantalla se lee `Visible , coma` y con el aviso dentro parece correcta.
+De las dos salidas de arriba, la buena sigue siendo la primera: **no pegues
+puntuación a un `EnlaceExterno`.** Que la puerta lo cace no lo convierte en una
+forma correcta de escribirlo, solo en una que no se publica.
 
 ## Cómo se revisa
 

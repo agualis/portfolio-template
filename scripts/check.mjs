@@ -436,20 +436,24 @@ const revisaImagenDeCompartir = (html, donde) => {
  * pinta, y con los blancos colapsados como los colapsa el navegador.
  *
  * Mirar el texto y no el marcado es lo que hace utilizable la comprobación de
- * espaciado, y cada exclusión tapa un falso positivo concreto:
+ * espaciado, y lo que se quita se quita por algo:
  *
- * - `<style>` y `<script>`: el primer `url( … )` de un CSS en línea lleva un
- *   blanco delante de un `.` de un nombre de fichero, y el JSON-LD de los
- *   metadatos viaja dentro de un `<script>`.
+ * - **los atributos** se van con su etiqueta, y con ellos las rutas y las URLs,
+ *   que están llenas de puntos y de dos puntos.
  * - **el texto `sr-only`**: ocupa sitio en el HTML y ninguno en la pantalla, así
  *   que dejarlo dentro daría por «lo que precede a la coma» algo que nadie ve.
- *   Medido: el caso real de `EnlaceExterno` —el salto que lleva dentro del `<a>`
- *   (docs/contexto/formulario.md)— se caza con el aviso dentro o fuera, pero
- *   `Visible <span class="sr-only">aviso</span>, coma` **solo** se caza
- *   quitándolo: en pantalla eso es `Visible , coma` y con el aviso dentro
- *   parece que el blanco lo gasta él.
- * - los atributos se van con su etiqueta, y con ellos las rutas y las URLs, que
- *   están llenas de puntos y de dos puntos.
+ *   Qué forma del defecto depende de esto y cuál no, medido, en
+ *   docs/contexto/chequeo-dist.md. Solo se quita el aviso **sin marcado
+ *   dentro** (`[^<]*`): uno con una etiqueta anidada se queda, y entonces esta
+ *   comprobación deja de ver *su* caso. Es deliberado — el patrón que admitía
+ *   anidamiento cerraba en el `</span>` equivocado y se comía texto de
+ *   alrededor, y un chequeo que se calla es mejor que uno que miente.
+ * - **`<script>` y `<style>`**, de forma preventiva y conviene decirlo así: hoy
+ *   no cambian el veredicto de este sitio —medido; el único script en línea es
+ *   el JSON-LD y Astro empaqueta los demás a un `.js` aparte—, pero su
+ *   contenido no es prosa y el patrón sí le dispararía. Una cadena de métodos
+ *   partida por el formateador (`fetch(x)` y `.then(…)` en la línea siguiente)
+ *   es exactamente un blanco delante de un punto.
  *
  * Que la etiqueta se borre **sin dejar un espacio en su sitio** es lo que mide
  * esto y no otra cosa: el blanco que interesa es el que hay *entre* etiquetas,
@@ -461,12 +465,12 @@ const textoVisible = (html) =>
   html
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<(\w+)\b[^>]*\bclass\s*=\s*["'][^"']*\bsr-only\b[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<span\b[^>]*\bclass\s*=\s*["'][^"']*\bsr-only\b[^"']*["'][^>]*>[^<]*<\/span>/gi, "")
     .replace(/<[^>]*>/g, "")
-    // La única entidad que hace falta deshacer: `&nbsp;` es un blanco, y un
-    // blanco delante de una coma cuenta igual que si lo hubiera puesto el
-    // formateador. El resto no cambia el veredicto.
-    .replace(/&nbsp;|&#(?:160|xa0);/gi, " ")
+    // `&nbsp;` se deshace porque es un blanco, y un blanco delante de una coma
+    // cuenta igual que si lo hubiera puesto el formateador. Las demás entidades
+    // no cambian el veredicto, así que no hay aquí medio descodificador de HTML.
+    .replace(/&nbsp;/gi, " ")
     .replace(/\s+/g, " ");
 
 /**
@@ -495,17 +499,23 @@ const textoVisible = (html) =>
  * @param {string} donde
  */
 const revisaEspaciadoDePuntuacion = (html, donde) => {
-  // Los 40 caracteres previos no son adorno: lo accionable es la frase, no el
-  // signo. Con el fragmento se busca el sitio en el `.astro` de una pasada.
-  for (const [fragmento] of textoVisible(html).matchAll(/.{0,40}\s[,.;:](?![0-9])/g)) {
-    falla(`Espacio delante de un signo de puntuación: «…${fragmento.trim()}» (en ${donde})`);
+  const texto = textoVisible(html);
+  // Se busca solo el defecto y el contexto se recorta aparte, por `index`. Con
+  // los 40 caracteres metidos en el patrón, dos defectos a menos de 40 se
+  // solapaban y `matchAll` reportaba uno: el contexto se comía el siguiente.
+  // Y el contexto no es adorno — lo accionable es la frase, no el signo: con
+  // ella se encuentra el sitio en el `.astro` de una pasada.
+  for (const defecto of texto.matchAll(/\s[,.;:](?![0-9])/g)) {
+    const desde = Math.max(0, defecto.index - 40);
+    const fragmento = texto.slice(desde, defecto.index + 2).trim();
+    falla(`Espacio delante de un signo de puntuación: «…${fragmento}» (en ${donde})`);
   }
 };
 
 // --- 2, 3, 4, 5 y 6: una sola pasada por las páginas -----------------------
 // Cada fichero se lee una vez. Cuatro bucles con su propio `readFileSync` eran
-// el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto —
-// que llegó en el #25, y entró aquí sin tocar nada más que esta lista.
+// el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto,
+// que llegó en el #25.
 for (const pagina of paginas) {
   const html = readFileSync(pagina, "utf8");
   const donde = relativaADist(pagina);
@@ -632,5 +642,5 @@ if (fallos.length) {
 }
 const puerta = RELEASE ? "release: cobertura completa" : "regresión";
 console.log(
-  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces, dominio, imagen de compartir, espaciado de la prosa, sitemap y robots.txt correctos.`,
+  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces, dominio, imagen de compartir, espaciado de la puntuación, sitemap y robots.txt correctos.`,
 );

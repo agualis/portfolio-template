@@ -85,14 +85,20 @@ canonical a otro dominio le dice a Google que indexe el otro.
 
 Todo lo demás de este script mira atributos y etiquetas. El espaciado de la
 puntuación mira **el texto que se ve**, y eso le impone un extractor propio: se
-quitan los comentarios, los `<script>` —el JSON-LD de los metadatos viaja en
-uno— y los `<style>`, se borran las etiquetas con sus atributos, y se colapsan
-los blancos como los colapsa el navegador. El defecto que persigue lo cuenta
+quitan los comentarios, los `<script>` y los `<style>`, se borran las etiquetas
+con sus atributos, se deshace `&nbsp;` y se colapsan los blancos como los
+colapsa el navegador. El defecto que persigue lo cuenta
 [`legales.md`](legales.md): en Astro el salto de línea entre una etiqueta y lo
 que sigue se emite como espacio de verdad, así que `</a>` y una coma en la línea
 siguiente publican `hola@ejemplo.com ,`.
 
-Tres decisiones que se tomaron al implementarlo:
+**Colapsar los blancos es la pieza que hace que esto funcione**, y es justo lo
+que las recetas manuales que había antes no hacían: su regex era `.{40}\s[,.;:]`
+sobre el HTML crudo, y `.` no casa saltos de línea — o sea, no podía ver el
+único carácter del que va el defecto. Comprobado en los dos sentidos: con el
+defecto presente delante de un `EnlaceExterno`, la receta vieja daba 0 avisos.
+
+Cuatro decisiones que se tomaron al implementarlo:
 
 - **Va en regresión, no solo en `--release`.** Es un fallo de publicación, sí,
   pero es determinista y cuesta nada: ya se estaba recorriendo cada página.
@@ -103,6 +109,20 @@ Tres decisiones que se tomaron al implementarlo:
   —su salto va después del aviso—, pero la forma hermana
   `Visible <span class="sr-only">aviso</span>, coma` **solo** se caza
   quitándolo, y en pantalla se lee `Visible , coma`.
+
+  El patrón solo quita el aviso **sin marcado dentro**. El que admitía
+  anidamiento cerraba en el `</span>` equivocado y se comía texto de alrededor,
+  que es un chequeo mintiendo; así, un aviso con una etiqueta dentro se queda y
+  lo único que se pierde es *su* caso.
+- **`<script>` y `<style>` se quitan de forma preventiva, y conviene decirlo
+  así.** Medido: hoy no cambian el veredicto de este sitio —el único script en
+  línea es el JSON-LD y Astro empaqueta los demás a un `.js` aparte, y no hay
+  ningún `url(` en el CSS—. Se quitan porque su contenido no es prosa y el
+  patrón sí le dispararía: una cadena de métodos partida por el formateador
+  (`fetch(x)` y `.then(…)` en la línea siguiente) es exactamente un blanco
+  delante de un punto. Lo que **no** hace falta blindar es el `>` dentro de un
+  valor de atributo: Astro lo emite como `&gt;` (comprobado sembrándolo), así
+  que el borrado de etiquetas no se descuadra.
 - **Las cifras se descartan por el dígito de la derecha**, que es lo que hacía
   la comprobación manual del #8, y deja un residuo que se decidió **no** tapar:
   `1 . 2`, con blanco a los dos lados, se marca. El issue lo mencionaba como

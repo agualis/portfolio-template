@@ -99,36 +99,22 @@ En la práctica:
 
 ### Desde el #25 esto lo comprueba la puerta
 
-**No hay que correr nada a mano: `pnpm check` falla** si en el texto de
-cualquier página de `dist/` hay un blanco delante de `,`, `.`, `;` o `:`. Vive
-en `scripts/check.mjs`, cuyo seam ya era `dist/`, y rompe en los dos modos
-—regresión incluida— porque es un defecto determinista y baratísimo de medir.
-
-Dos cosas de la implementación que importan al editar estos textos:
-
-- **Mira el texto visible, no el marcado.** Se quitan `<script>`, `<style>` y
-  los atributos (se van con su etiqueta), y también el texto `sr-only`, que en
-  pantalla no ocupa nada. Y **los blancos se colapsan antes de buscar**, que es
-  lo que la receta manual de aquí no hacía: su regex usaba `.`, que no casa
-  saltos de línea — justo el carácter del gotcha—, y por eso daba 0 avisos ante
-  el defecto que hay medido en [`formulario.md`](formulario.md).
-- **Las cifras se descartan por el dígito de la derecha**, así que un `3 .5`
-  partido no molesta. `1 . 2`, con blanco a los dos lados, sí se marca — está
-  roto en pantalla igual.
+**No hay que correr ningún comando a mano: `pnpm check` falla** si en el texto
+de cualquier página de `dist/` hay un blanco delante de `,`, `.`, `;` o `:`.
+Está en `scripts/check.mjs`, cuyo seam ya era `dist/`, y rompe también en
+regresión. Cómo mira el texto y qué descarta —las cifras, entre otras cosas— es
+tema del chequeo y vive en
+[`chequeo-dist.md`](chequeo-dist.md#la-única-comprobación-que-lee-el-texto-y-no-el-marcado-25).
 
 Lo que la puerta **no** puede hacer por ti es construir los cuatro textos: estos
-ficheros son condicionales y cada build enseña uno. Siguen haciendo falta las
-dos pasadas de siempre, ahora como builds y no como grep: con los campos
+ficheros son condicionales y cada build enseña uno. Así que la pasada sigue
+siendo doble, solo que ahora es un `pnpm check` y no un grep: con los campos
 opcionales de `CONTACTO` **rellenos** y **vacíos**, y con
 `WEB3FORMS_ACCESS_KEY` puesta y sin poner, que es lo que decide las cláusulas
 del formulario en privacidad (ver [`formulario.md`](formulario.md)).
 
-```sh
-pnpm check   # y otra vez tras cambiar los opcionales y la clave en config.ts
-```
-
-Las cuatro combinaciones se comprobaron en verde al implementar el #25, así que
-lo que caza una segunda pasada es lo que *tú* acabas de escribir.
+Las cuatro combinaciones salieron en verde al implementar el #25, así que lo que
+caza una segunda pasada es lo que *tú* acabas de escribir.
 
 ## Las rutas están declaradas, y eso las hace obligatorias
 
