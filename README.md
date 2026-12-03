@@ -40,3 +40,25 @@ El **espinazo de infraestructura** de una web estática, no un tema ni un diseñ
 
 El *por qué* de cada decisión estructural irá quedando en `docs/adr/` a medida
 que se implemente.
+
+## Orden de trabajo
+
+Los tickets viven en los [issues](https://github.com/agualis/portfolio-template/issues).
+Las dependencias están dentro de cada uno; este es el camino corto:
+
+```
+#1 esqueleto Astro 7
+ ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐
+ │                          ├─ #8 legales     │
+ │                          ├─ #9 formulario  │
+ │                          └─ #10 SEO        │
+ ├─ #2 oxlint + tipos ───────────────────────┤
+ └─ #5 Cloudflare ──────────────────────────┬┘
+                                            └─ #6 CI
+#7 harness IA      → en paralelo, desde el principio
+#12 ADRs semilla   → al final de #1 y #5
+#11 ritual de arranque → el último
+```
+
+`#2` y `#11` son trabajo nuevo: no existen en `pasito-web`. El resto es
+extracción, y cada issue dice de qué fichero sale.
