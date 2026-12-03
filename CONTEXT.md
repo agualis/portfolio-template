@@ -1,0 +1,184 @@
+# CONTEXT.md
+
+Memoria técnica del repo: lo que se averiguó trabajando y que no se deduce
+leyendo el código. Si algo de aquí se convierte en una decisión estructural,
+su sitio es un ADR bajo `docs/adr/` (issue #12) y aquí queda el enlace.
+
+---
+
+## Astro: de la referencia (5.18.2) a la plantilla (7.4.14)
+
+`pasito-web` va en **Astro 5.18.2** y esta plantilla nace en **7.4.14**. Son dos
+*majors* de diferencia, así que **lo que se extrae de pasito se adapta, no se
+copia literal**. Verificado contra las guías oficiales de
+[v6](https://docs.astro.build/en/guides/upgrade-to/v6/) y
+[v7](https://docs.astro.build/en/guides/upgrade-to/v7/) y, donde se indica,
+reproducido a mano en este repo.
+
+### Lo que ya está resuelto en el esqueleto
+
+| Cambio | Cómo queda aquí |
+|---|---|
+| **Suelo de Node**: la guía de v6 pide ≥22.12.0; el `engines` de `astro@7.4.14` publicado en npm lo sube a **`>=22.23.4`** (comprobado con `npm view astro@latest engines`, que es la única fuente que lo dice con exactitud: las guías de actualización no citan el suelo de 7) | `.nvmrc` fija el *major* `24` y `engines.node` declara `>=22.23.4`. El techo no lo pone Astro, que no tiene: lo pone Cloudflare. Ver [«Por qué Node 24»](#por-qué-node-24-y-no-la-lts-del-día). **Restricción para el #6**: el CI tiene que leer `.nvmrc` en vez de repetir el número a mano, porque son dos sitios editables por separado y hoy nada impide que divergan. Mientras el #6 no exista, la coherencia es una intención escrita aquí, no algo que el repo garantice. |
+| **`compressHTML` pasa de `true` a `'jsx'`** | Fijado explícitamente en `true`. Ver más abajo: es la única decisión en la que nos salimos del valor por defecto del framework. |
+| **`image.responsiveStyles`** — había que comprobar si seguía existiendo en 7 o se había vuelto el comportamiento por defecto | **Sigue existiendo y sigue viniendo en `false`.** Lo que cambió en v6 es *cómo* se emiten esos estilos (antes se calculaban en runtime y se inyectaban en un atributo `style`; ahora se generan en un módulo virtual en tiempo de compilación), no la opción. Se mantiene encendida, **y acompañada de `image.layout`**: ver más abajo, porque sola no hace nada. |
+
+### Lo que muerde cuando se porten los tickets siguientes
+
+- **Zod sale de `astro/zod`**, no de `astro:content` ni de `astro:schema`: v6 los
+  deprecó. Astro 7 trae **Zod 4**. Afecta a cualquier web que defina colecciones
+  (la plantilla no trae ninguna, a propósito).
+- **Desaparecidos en v6**: `Astro.glob()`, `emitESMImage()`,
+  `<ViewTransitions />` y las colecciones de contenido *legacy*.
+- **El servicio de imágenes ya no amplía** nunca, y recorta por defecto sin
+  necesidad de `fit`.
+- **Endpoints con extensión en el nombre** se sirven **solo sin barra final**, y
+  eso es así *independientemente* de `trailingSlash`. Con
+  `trailingSlash: "always"` en el resto del sitio queda una excepción que hay que
+  tener presente en el SEO (#10) y en la normalización de rutas del chequeo (#3):
+  `/robots.txt` no lleva `/` al final y **no es un fallo**. Afecta también a los
+  ficheros que emite `@astrojs/sitemap` (`sitemap-index.xml` y `sitemap-0.xml`,
+  no `sitemap.xml`), por si el chequeo acaba comprobándolos.
+- **Compilador en Rust** por defecto en 7, más estricto: una etiqueta sin cerrar
+  es error y el anidamiento inválido ya no se autocorrige. Al portar plantillas
+  de pasito, lo que allí pasaba en silencio aquí rompe el build. Es una mejora:
+  rompe en CI en vez de en producción.
+- **Markdown por defecto es Sätteri**, no remark/rehype, y
+  `@astrojs/markdown-remark` **ya no se instala solo**. Para usar plugins de
+  remark/rehype hay que instalarlo e indicar `markdown: { processor: unified() }`.
+  Las opciones `markdown.remarkPlugins` y `markdown.rehypePlugins` siguen
+  funcionando y ahora exigen también ese paquete, pero **están marcadas como
+  deprecadas** en los tipos de la propia 7.4.14 («will be removed in a future
+  major version. Pass plugins to the configured `markdown.processor` instead»).
+  O sea: si una web necesita plugins, la vía es `markdown.processor`, no esas dos
+  opciones, aunque los ejemplos que se encuentren por ahí usen las viejas.
+- **`src/fetch.ts` es un nombre reservado** en 7 (el enrutado avanzado viene
+  activado). No crear ese fichero.
+- **`@astrojs/db` ya no existe** y por debajo va **Vite 8**.
+
+---
+
+## Por qué `compressHTML: true` y no el `'jsx'` de serie
+
+Astro 7 cambió el valor por defecto a `'jsx'`, que aplica las reglas de espacios
+en blanco de JSX. Reproducido en este repo con una página de prueba, mismo
+fuente, solo cambiando la opción:
+
+```astro
+<p>
+  <em>uno</em>
+  <em>dos</em>
+</p>
+```
+
+| `compressHTML` | Sale |
+|---|---|
+| `'jsx'` (por defecto en 7) | `<p><em>uno</em><em>dos</em></p>` → **«unodos»** |
+| `true` (lo que usamos) | `<p> <em>uno</em> <em>dos</em> </p>` → «uno dos» |
+
+`'jsx'` solo conserva el espacio si los dos elementos están en la **misma
+línea**; si el separador es un salto de línea, se lo come. En prosa castellana
+con enlaces y negritas, el formateador parte esas líneas por su cuenta, así que
+el fallo se introduce solo, sin que nadie lo escriba.
+
+Lo decisivo es el modo de fallar: **no rompe el build**. Sale como un error
+visual que alguien tiene que cazar leyendo la página, y en una plantilla pensada
+para que la use gente que no ha leído este fichero, eso es una trampa. `true`
+comprime sin pérdida y el precio es no poder usar las reglas de JSX, que aquí no
+hacen falta. La alternativa — dejar `'jsx'` y sembrar `{" "}` a mano — exige
+acordarse en cada párrafo.
+
+Si alguna web que nazca de aquí quiere el comportamiento de JSX, es un cambio de
+una línea en `astro.config.mjs`.
+
+---
+
+## Por qué Node 24 y no la LTS del día
+
+El criterio es «lo más actual que soporten todos los sitios», y los sitios son
+tres: Astro, GitHub Actions y Cloudflare. **El que manda es Cloudflare**, y no
+va por donde va Node.
+
+A fecha de esta nota (diciembre de 2026), la LTS activa de Node es la **26**
+(Lithium, v26.14.0). Pero la imagen de compilación de Workers Builds
+[dice](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/):
+
+> The build image preinstalls Node.js 22.23.4 and 24.22.1.
+
+Su valor por defecto es **24.22.1** y **no menciona ninguna versión por encima
+de 24**. Honra `.nvmrc`, `.node-version` y `NODE_VERSION`, pero la página **no
+dice qué pasa si pides una versión que no viene preinstalada**: ni que se baje
+al vuelo ni que falle. Así que con `.nvmrc: 26` el despliegue entra en terreno
+no documentado, y eso en la pieza que publica la web es un riesgo que no paga
+la pena por un *major*.
+
+Y hay una razón para no esperar que eso cambie pronto: Cloudflare avisa de que
+los saltos de *major* van «to the next stable long-term support (LTS) version
+with 3 months' notice». Es decir, **Cloudflare va una LTS por detrás a
+propósito**. La plantilla hace lo mismo y por el mismo motivo.
+
+Coincidencia que conviene saber: las dos versiones que Cloudflare preinstala
+—22.23.4 y 24.22.1— **satisfacen las dos el `engines` del proyecto**, porque el
+suelo de Astro es exactamente `>=22.23.4`. La 22 está justo en la raya: un
+parche menos y no serviría. De ahí el reparto, que no es redundancia:
+
+- **`.nvmrc` = `24`** → la versión en la que se desarrolla, se compila en CI y
+  se despliega. Una sola, la misma en los tres sitios.
+- **`engines.node` = `>=22.23.4`** → el mínimo que de verdad funciona. No es el
+  número que usamos, es la frontera por debajo de la cual el build rompe.
+
+**Cuándo revisar esto**: cuando Cloudflare anuncie en su *changelog* el salto a
+la siguiente LTS. Entonces se sube `.nvmrc` y nada más, porque `engines` solo
+cambia si Astro sube su suelo.
+
+Otro dato de la misma página que muerde al #5 y al #6: la imagen trae **pnpm
+9.10.0** por defecto, y este repo va en 10.28.1. Lo que gana es el campo
+`packageManager` de `package.json` (Corepack lo mira antes que a la imagen), así
+que ese campo no es decorativo: es lo que evita que Cloudflare compile con un
+pnpm distinto del local.
+
+---
+
+## `image.responsiveStyles` no hace nada sin `image.layout`
+
+Pasito lleva `image: { responsiveStyles: true }` y nada más. Al verificar la
+opción en 7 salió la letra pequeña, en los tipos de la propia Astro
+(`astro/dist/types/public/config.d.ts`):
+
+> This option is only used when `layout` is set to `constrained`, `full-width`,
+> or `fixed` using the configuration or the `layout` prop on the image
+> component.
+
+Sin `layout` —ni en la configuración ni en la prop de cada `<Image />`— la
+opción está **inerte**. Es decir: el ajuste que se extrajo de la referencia
+porque «optimiza las imágenes» no estaba optimizando nada por sí solo allí
+tampoco. Es el peor tipo de configuración: la que parece activa y no lo está, y
+que nadie revisa porque ya está puesta.
+
+Aquí las dos van juntas, con `layout: "constrained"`: la imagen se adapta a su
+hueco manteniendo la proporción, sin pasar de su tamaño original. Es el valor
+que corresponde a un sitio de escaparate y es el que evita el problema real,
+servir imágenes enormes a pantallas pequeñas. Se puede sobrescribir imagen a
+imagen con la prop `layout`.
+
+Dos notas para después: `image.objectFit` también exige `layout`, y la web que
+estrene la plantilla (#11) es la primera que tendrá imágenes de verdad con las
+que comprobar que esto se ve como se espera. Hasta entonces, la decisión está
+verificada en la documentación pero no a ojo.
+
+---
+
+## `trailingSlash: "always"` + `build.format: "directory"`
+
+No son dos ajustes independientes: es **una** decisión. Juntos dejan una sola
+forma canónica de cada URL, la que acaba en `/`, y hacen que el disco tenga la
+misma forma que las URLs (`/sobre-mi/` ↔ `dist/sobre-mi/index.html`).
+
+Eso es lo que permite que el chequeo determinista (#3) verifique el sitio
+mirando ficheros en `dist/` en vez de levantar un servidor, y es lo que después
+hay que replicar en el `html_handling` de Cloudflare (#5) para que el CDN no
+sirva una segunda forma de cada URL. Si se cambia una de las dos piezas, hay que
+revisar las tres.
+
+Verificado en el esqueleto: con `SITE_URL = "https://ejemplo.com"`, el sitemap
+generado contiene `https://ejemplo.com/`, con barra final.

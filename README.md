@@ -53,7 +53,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
 ```
 #13 AGENTS.md + CLAUDE.md ── hecho: el repo ya se explica a sí mismo
  │
-#1 esqueleto Astro 7
+#1 esqueleto Astro 7 ── hecho: Astro 7.4.14 sobre Node 24
  ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐
  │                          ├─ #8 legales     │
  │                          ├─ #9 formulario  │
