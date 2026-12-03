@@ -49,5 +49,11 @@ compartir. La plantilla no trae imágenes, y un `og:image` apuntando a un ficher
 que no existe es **peor** que no ponerlo: las redes sociales pintan un hueco
 roto en vez de ignorar la etiqueta. Sin la prop `imagen`, `BaseLayout` no emite
 ni `og:image` ni `twitter:card`. Quien estrene la plantilla (#11) es quien tiene
-una imagen de verdad que poner, y el #10 quien decide si se genera por defecto.
+una imagen de verdad que poner.
+
+**El #10 tenía que decidir si se genera una por defecto, y decidió que no**: se
+entrega el cableado —`src/imagen-og.ts`, una línea que apunta a un fichero de
+`src/assets/`— y no la imagen. Una de relleno que alguien se olvida de sustituir
+se publica justo donde más se ve, que es la tarjeta de WhatsApp. El razonamiento
+entero y lo que se midió al cablearla están en [`seo.md`](seo.md).
 

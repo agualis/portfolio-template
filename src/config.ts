@@ -79,6 +79,35 @@ export const SITE: {
 };
 
 /**
+ * Qué es este sitio para Google: el `@type` del JSON-LD que emite `BaseLayout`.
+ *
+ * Es el único campo de SEO que hay que **elegir**, y se elige mal por inercia:
+ * casi todos los ejemplos que se encuentran por ahí usan `LocalBusiness`,
+ * porque casi todos los tutoriales hablan de un bar o de una clínica. Para un
+ * autónomo sin local es la etiqueta equivocada, y la consecuencia no es
+ * cosmética: `LocalBusiness` es un negocio **en un sitio**, así que Google
+ * espera de él dirección postal y horario — publicar el domicilio es justo lo
+ * que quien trabaja desde casa no quiere.
+ *
+ * - `Person` — alguien que se ofrece a sí mismo: ilustradora, fotógrafo,
+ *   redactora. El nombre del sitio es su nombre.
+ * - `ProfessionalService` — un servicio profesional con nombre propio, con
+ *   local a la calle o sin él: un estudio, una gestoría, una consulta.
+ * - `LocalBusiness` — un negocio al que la gente **va**: tienda, centro,
+ *   taller. Es el único de los tres que busca salir en el mapa.
+ *
+ * Viene en `ProfessionalService` porque es el que menos supone: encaja con casi
+ * cualquier autónomo y no promete un local que quizá no exista.
+ *
+ * Los dos últimos son lugares a ojos de schema.org, y por eso son los únicos
+ * que admiten coordenadas, mapa y horario. Con `Person` esos campos **no se
+ * emiten aunque estén rellenos** en `CONTACTO` y `HORARIO`: el porqué, en
+ * `src/datos-estructurados.ts`.
+ */
+export type TipoEntidad = "Person" | "ProfessionalService" | "LocalBusiness";
+export const TIPO_ENTIDAD: TipoEntidad = "ProfessionalService";
+
+/**
  * Cómo contactar. Solo `email` es obligatorio.
  *
  * El resto va comentado a propósito, no vacío: un marcador de posición que se
@@ -104,18 +133,18 @@ export const CONTACTO: {
   cp?: string;
   /** Enlace a un mapa. Opcional y aparte de `direccion`: hay quien da ciudad pero no portal. */
   mapsUrl?: string;
-  /*
-   * NO están, a propósito: `horario` y `coords`.
+  /**
+   * Coordenadas del local, para el `geo` del JSON-LD.
    *
-   * El #4 pedía que dejaran de ser obligatorios, y su único consumidor es el
-   * JSON-LD de `LocalBusiness` (`openingHoursSpecification` y `geo`), que
-   * **vuelve parametrizado en el #10**. Declararlos ahora sería un campo que
-   * nadie lee: el peor tipo de configuración, la que parece activa y no lo está
-   * (el mismo caso que `image.responsiveStyles`, en CONTEXT.md).
+   * Solo sirven si hay un sitio al que ir: son lo que pone el negocio en el
+   * mapa. Sin `TIPO_ENTIDAD` de lugar no se emiten ni rellenas, porque una
+   * `Person` no tiene coordenadas (ver `datos-estructurados.ts`).
    *
-   * Los añade el #10 cuando tenga quien los use, y con la misma regla que el
-   * resto de este bloque: opcionales, y que su ausencia no imprima nada.
+   * El orden de los dos números es el que se ve en la URL de Google Maps
+   * (`.../@41.6488,-0.8891,17z`): primero la latitud. Invertirlos no da ningún
+   * error — planta el negocio en otro continente.
    */
+  coords?: { lat: number; lng: number };
 } = {
   email: "hola@ejemplo.com",
   // telefono: "600 000 000",
@@ -123,6 +152,54 @@ export const CONTACTO: {
   // direccion: "Calle de ejemplo, 1",
   // cp: "50001",
   // mapsUrl: "https://maps.app.goo.gl/...",
+  // coords: { lat: 41.6488, lng: -0.8891 },
+};
+
+/**
+ * Horario de apertura, para el `openingHoursSpecification` del JSON-LD.
+ *
+ * **Vacío a propósito**, que es el equivalente para una lista de dejar un
+ * opcional comentado: sin tramos no se emite nada. Solo lo rellena una web con
+ * un local al que se va en un horario; para el resto —quien atiende con cita o
+ * trabaja a distancia— un horario publicado es una promesa que nadie pidió.
+ *
+ * Es una lista y no un único tramo porque el caso corriente ya no cabe en uno:
+ * la referencia tenía un `HORARIO` plano con `dias`, `abre` y `cierra`, y con
+ * eso no se puede decir «de lunes a viernes de 9 a 14 y los sábados por la
+ * mañana». Dos tramos del mismo día también valen (mañana y tarde, con el
+ * mediodía cerrado), que es media España.
+ *
+ * ```ts
+ * export const HORARIO: TramoHorario[] = [
+ *   { dias: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], abre: "09:00", cierra: "14:00" },
+ *   { dias: ["Saturday"], abre: "10:00", cierra: "13:30" },
+ * ];
+ * ```
+ */
+export const HORARIO: TramoHorario[] = [];
+
+/** Día de la semana **en inglés**, que es como lo nombra schema.org. */
+export type DiaSemana =
+  | "Monday"
+  | "Tuesday"
+  | "Wednesday"
+  | "Thursday"
+  | "Friday"
+  | "Saturday"
+  | "Sunday";
+
+/** Un tramo de apertura: qué días y entre qué horas. */
+export type TramoHorario = {
+  /**
+   * Los días del tramo. El tipo está acotado a los nombres ingleses porque es
+   * el error que de verdad ocurre: escribir «Lunes» no rompe nada, y Google
+   * descarta el horario entero en silencio.
+   */
+  dias: DiaSemana[];
+  /** Hora de apertura en 24 h, `HH:MM`. */
+  abre: string;
+  /** Hora de cierre en 24 h, `HH:MM`. */
+  cierra: string;
 };
 
 /**

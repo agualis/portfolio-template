@@ -13,8 +13,11 @@
  *
  *       Falla solo ante lo que nunca debe pasar: un enlace interno a una ruta
  *       que nadie ha declarado (o sea, un typo), una URL que apunta a un host
- *       que debería ser el nuestro y no lo es, el sitemap ausente. Una ruta
- *       declarada pero aún sin construir **avisa, no rompe**.
+ *       que debería ser el nuestro y no lo es, un `og:image` que señala un
+ *       fichero inexistente, y las tres formas de romper el SEO en silencio
+ *       —sitemap ausente, `robots.txt` ausente o apuntando a un sitemap que no
+ *       está, y un sitemap que publica URLs en una forma que el sitio no
+ *       sirve—. Una ruta declarada pero aún sin construir **avisa, no rompe**.
  *
  *   node scripts/check.mjs --release  → COBERTURA (puerta de publicación)
  *
@@ -61,6 +64,10 @@
  *   segundos exigirían red, y entonces el chequeo deja de ser determinista.
  * - **Nada de la plantilla**: a11y, `<img>` sin `alt`. Ver la tabla de
  *   AGENTS.md, que es donde se mantiene el reparto por capas.
+ * - **Si el CDN sirve de verdad lo que hay en `dist/`.** El seam es el disco, y
+ *   `/robots.txt` es el caso donde eso no basta: existe como fichero y aun así
+ *   podría llegar redirigido a `/robots.txt/`. Eso se mide con `curl` contra
+ *   Workers, y la receta está en docs/contexto/seo.md.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -295,7 +302,7 @@ const motivoSospechoso = (host) => {
   return null;
 };
 
-// --- Las tres comprobaciones que leen una página ---------------------------
+// --- Las cuatro comprobaciones que leen una página ------------------------
 
 /**
  * Enlaces internos: un typo rompe, una ruta declarada se calla.
@@ -376,18 +383,48 @@ const revisaAutorreferencias = (html, donde) => {
   }
 };
 
-// --- 2, 3 y 4: una sola pasada por las páginas -----------------------------
-// Cada fichero se lee una vez. Tres bucles con su propio `readFileSync` eran el
-// mismo recorrido escrito tres veces, y la tentación de añadir un cuarto.
+/**
+ * La imagen de compartir existe de verdad.
+ *
+ * Un `og:image` que apunta a un fichero que no está es **peor** que no ponerlo:
+ * las redes sociales pintan un hueco roto en vez de ignorar la etiqueta
+ * (docs/contexto/seo.md). Y no lo caza ninguna de las otras comprobaciones: no
+ * es un `href` ni un `src`, así que los enlaces internos no lo miran, y el host
+ * es el correcto, así que la coherencia de dominio lo deja pasar.
+ *
+ * Solo se exige para las imágenes **del sitio**: una alojada en otro dominio es
+ * una decisión de quien la pone, y comprobarla necesitaría red.
+ *
+ * @param {string} html
+ * @param {string} donde
+ */
+const revisaImagenDeCompartir = (html, donde) => {
+  for (const etiqueta of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!/\b(?:property|name)\s*=\s*["']og:image["']/i.test(etiqueta)) continue;
+    const [valor] = valoresDeAtributos(etiqueta, ["content"]);
+    if (!valor) continue;
+    const esDelSitio = esRutaDelSitio(valor) || hostYPuerto(valor)?.host === hostDelSitio;
+    if (!esDelSitio) continue;
+    const ruta = valor.startsWith("/") ? valor : new URL(valor).pathname;
+    if (!ficheroDeRuta(ruta)) {
+      falla(`og:image apunta a un fichero que no existe en dist: ${valor} (en ${donde})`);
+    }
+  }
+};
+
+// --- 2, 3, 4 y 5: una sola pasada por las páginas --------------------------
+// Cada fichero se lee una vez. Cuatro bucles con su propio `readFileSync` eran
+// el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto.
 for (const pagina of paginas) {
   const html = readFileSync(pagina, "utf8");
   const donde = relativaADist(pagina);
   revisaEnlacesInternos(html, donde);
   revisaHostsAbsolutos(html, donde);
   revisaAutorreferencias(html, donde);
+  revisaImagenDeCompartir(html, donde);
 }
 
-// --- 5. Sitemap: emitido y apuntando a nuestro dominio ---------------------
+// --- 6. Sitemap: emitido y apuntando a nuestro dominio ---------------------
 // Siempre obligatorio: sin sitemap el sitio sigue funcionando, y por eso nadie
 // se da cuenta de que se rompió. El nombre es `sitemap-index.xml` y no
 // `sitemap.xml` porque es el que emite `@astrojs/sitemap`
@@ -408,6 +445,86 @@ if (existsSync(join(DIST, "sitemap-index.xml"))) {
   falla("Falta sitemap-index.xml en dist");
 }
 
+// --- 7. robots.txt: emitido, y su `Sitemap:` apunta a algo que existe ------
+// El fallo que esto caza es el peor de los silenciosos: no rompe el build, no
+// rompe ninguna página y nadie lo nota navegando — simplemente Google no
+// encuentra el sitemap. Y tiene dos formas, las dos vistas en proyectos reales:
+// el endpoint que se borró o se renombró, y el `Sitemap:` que quedó apuntando a
+// `/sitemap.xml` cuando `@astrojs/sitemap` emite `sitemap-index.xml`.
+//
+// No se comprueba la barra final de `/robots.txt`: el endpoint se sirve **sin**
+// ella aunque el sitio vaya en `trailingSlash: "always"`, y eso no es un fallo
+// (docs/contexto/astro-7.md). Lo que hay que verificar de esa excepción es que
+// el CDN tampoco la fuerce, y eso no se ve en `dist/`: se mide con `curl`
+// contra Workers (docs/contexto/seo.md).
+const ROBOTS = join(DIST, "robots.txt");
+if (existsSync(ROBOTS)) {
+  const sitemapsDeclarados = [
+    ...readFileSync(ROBOTS, "utf8").matchAll(/^[ \t]*Sitemap:[ \t]*(\S+)/gim),
+  ].map(([, url]) => url);
+  if (sitemapsDeclarados.length === 0) {
+    falla("robots.txt no declara ningún `Sitemap:`, que es para lo que existe el fichero");
+  }
+  for (const url of sitemapsDeclarados) {
+    const host = hostYPuerto(url)?.host;
+    if (host !== hostDelSitio) {
+      falla(
+        `robots.txt declara un sitemap de otro host (${host} en vez de ${hostDelSitio}): ${url}`,
+      );
+    } else if (!ficheroDeRuta(new URL(url).pathname)) {
+      falla(`robots.txt declara un sitemap que no existe en dist: ${url}`);
+    }
+  }
+} else {
+  falla("Falta robots.txt en dist");
+}
+
+/**
+ * Si una ruta está escrita **en la forma en que el sitio la sirve**, y no solo
+ * en una que resuelva.
+ *
+ * Es más estricta que `ficheroDeRuta` a propósito, y es justo la diferencia que
+ * importa en un sitemap: `ficheroDeRuta` normaliza la barra final —tiene que
+ * hacerlo, porque compara rutas escritas a mano— y por eso da por bueno
+ * `/contacto` cuando lo que existe es `dist/contacto/index.html`. Para un
+ * enlace eso es correcto: el CDN redirige y el visitante llega. Para un sitemap
+ * no, porque lo que se le entrega a Google es una lista de 307 en vez de
+ * páginas, y es la segunda mitad de ADR-0001: una sola forma canónica por URL.
+ *
+ * Las dos formas legítimas son las mismas de siempre, pero sin intercambiarlas:
+ * una página va con barra final (`/contacto/`) y un endpoint con extensión va
+ * sin ella (`/sitemap-0.xml`).
+ *
+ * @param {string} pathname
+ */
+const esFormaCanonica = (pathname) => {
+  if (/\.[a-z0-9]+$/i.test(pathname)) {
+    const fichero = join(DIST, pathname.replace(/^\/+/, ""));
+    return existsSync(fichero) && statSync(fichero).isFile();
+  }
+  return (
+    pathname.endsWith("/") && existsSync(join(DIST, pathname.replace(/^\/+/, ""), "index.html"))
+  );
+};
+
+// --- 8. El sitemap publica cada URL en su forma canónica -------------------
+// Que la URL exista no basta: si está escrita sin la barra final que lleva el
+// sitio (`trailingSlash: "always"`), el sitemap manda a Google a coleccionar
+// las redirecciones 307 de Workers (wrangler.jsonc) en vez de páginas. No lo
+// caza nada más: la comprobación de enlaces internos no mira dentro del XML, y
+// la de dominio solo mira el host.
+for (const fichero of xmls) {
+  const xml = readFileSync(fichero, "utf8");
+  for (const [, url] of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
+    if (hostYPuerto(url)?.host !== hostDelSitio) continue;
+    if (!esFormaCanonica(new URL(url).pathname)) {
+      falla(
+        `El sitemap publica una URL que dist/ no sirve en esa forma: ${url} (en ${relativaADist(fichero)})`,
+      );
+    }
+  }
+}
+
 // --- Informe ---------------------------------------------------------------
 if (avisos.length) {
   console.log(
@@ -423,5 +540,5 @@ if (fallos.length) {
 }
 const puerta = RELEASE ? "release: cobertura completa" : "regresión";
 console.log(
-  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces internos, dominio y sitemap correctos.`,
+  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces, dominio, imagen de compartir, sitemap y robots.txt correctos.`,
 );

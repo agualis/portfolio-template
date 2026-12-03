@@ -121,7 +121,7 @@ así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
 | Comando | Cuándo | Dónde corre | Qué exige |
 |---|---|---|---|
-| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, sitemap ausente. Una ruta declarada pero sin construir **avisa, no rompe** |
+| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve y URLs del sitemap fuera de su forma canónica. Una ruta declarada pero sin construir **avisa, no rompe** |
 | `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`) | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos |
 
 La asimetría de la columna de la derecha es el reparto entero: una ruta
@@ -148,9 +148,10 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.jsonc` (conserva los comentarios), `.css`. El markdown queda fuera a propósito |
 | `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
-| `scripts/check.mjs` | enlaces internos, cobertura de rutas y coherencia de dominio sobre `dist/` |
+| `scripts/check.mjs` | enlaces internos, cobertura de rutas, coherencia de dominio y el SEO que falla en silencio (sitemap, `robots.txt`, `og:image`) sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
-| **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar |
+| **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar. Su **comportamiento** sí se puede observar en local, que es otra cosa: `wrangler dev` + `curl`, receta en [`docs/contexto/seo.md`](docs/contexto/seo.md) |
+| **nadie** | **si el CDN sirve de verdad lo que hay en `dist/`**. El seam de la puerta es el disco, y `/robots.txt` es el caso donde no basta: existe como fichero y aun así podría llegar redirigido a `/robots.txt/`. Se mide con `curl` (misma receta) |
 | **nadie** | **el YAML de `.github/workflows/`**. `oxfmt` no entra en `.yml` y la puerta no lo abre: un workflow mal indentado pasa `pnpm check` y falla en GitHub. Y la puerta **no puede** cubrirlo, porque quien la corre es el propio workflow (ver [`docs/contexto/ci.md`](docs/contexto/ci.md)) |
 
 Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
