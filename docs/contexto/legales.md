@@ -107,6 +107,16 @@ for f in ['dist/aviso-legal/index.html','dist/privacidad/index.html','dist/cooki
 
 Vale la pena correrla con los campos opcionales de `CONTACTO` **rellenos** y
 **vacíos**: son dos textos distintos y solo uno de los dos se ve al construir.
+Y desde el #9, también con `WEB3FORMS_ACCESS_KEY` puesta y sin poner, que es lo
+que decide las cláusulas del formulario en privacidad (ver
+[`formulario.md`](formulario.md)).
+
+> **Esta receta tiene un punto ciego, medido en el #9: no caza el espacio
+> cuando lo pone un salto de línea.** El regex usa `.`, y `.` no casa saltos
+> —justo el caso del gotcha—. Con el defecto presente delante de un
+> `EnlaceExterno`, da 0 avisos. La variante que sí lo caza mira el texto
+> **visible** (quita los `sr-only` y colapsa los blancos como el navegador) y
+> está en [`formulario.md`](formulario.md); es la que conviene portar al #25.
 
 Y una pega que conviene no disimular: una regla que depende de que alguien se
 acuerde de correr un comando es, a plazo, una regla que no existe —el mismo
@@ -130,14 +140,20 @@ enlace interno a una ruta no declarada. Que cueste es el punto.
 - **No imprimen ninguna advertencia al visitante.** Decirle que el texto «puede
   no ser válido» sería peor que no tenerlo; la advertencia es para quien estrena
   la plantilla y vive en el README.
-- **No hablan del formulario que todavía no existe.** Esto es lo que más fácil
-  se hace mal. La privacidad describe el único tratamiento que la plantilla
-  tiene hoy —quien escribe al correo de contacto— y **no** menciona el
-  formulario, ni un «encargado del tratamiento», ni una política «enlazada junto
-  al botón de envío». Un texto así no sería una plantilla rellenable: sería una
-  declaración falsa publicada, y el ticket pedía justo lo contrario, que digan la
-  verdad sobre el tratamiento real.
+- **No hablan de un formulario que el sitio no tenga.** Esto es lo que más fácil
+  se hace mal, y desde el #9 la regla se cumple de una forma que hay que
+  conocer antes de editar `privacidad.astro`: **las cláusulas del formulario son
+  condicionales**. La finalidad con sus campos (apartado 2), la casilla de
+  consentimiento (3) y el encargado del tratamiento (4) cuelgan de
+  `WEB3FORMS_ACCESS_KEY`, que es lo que de verdad decide si `/contacto/` pinta un
+  formulario.
 
-  Los dos apartados que el formulario (#9) tiene que ampliar van marcados en el
-  fichero con un comentario `AMPLÍA EL #9`: la finalidad (los campos que se
-  recogen) y los destinatarios (el servicio que entrega el mensaje).
+  Sin clave no hay formulario, así que el texto vuelve a describir un solo
+  tratamiento —quien escribe al correo— y no menciona encargado alguno. Es la
+  misma disciplina que el domicilio opcional: la cláusula desaparece entera en
+  vez de imprimir una media verdad. Un texto que describiera un formulario
+  inexistente no sería una plantilla rellenable: sería una declaración falsa
+  publicada.
+
+  Consecuencia al revisar: **ese fichero son dos textos y al construir solo se
+  ve uno.** El detalle, en [`formulario.md`](formulario.md).

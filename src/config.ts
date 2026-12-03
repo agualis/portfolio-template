@@ -181,6 +181,42 @@ export function domicilioPostal(): string | undefined {
 }
 
 /**
+ * Transporte del formulario de contacto: Web3Forms (gratis, sin backend).
+ *
+ * La *access key* **es pública por diseño**: va en el HTML que sirve el
+ * navegador, así que no hay forma de esconderla. Lo que la protege es que
+ * **solo puede entregar en la cuenta con la que se dio de alta**.
+ *
+ * Ese párrafo no es una nota al margen: sin él, el primero que vea una clave
+ * en el HTML la va a tratar como un secreto filtrado y la va a mover a un
+ * secreto de CI, donde no sirve de nada — el build la inlinearía igual, solo
+ * que ahora además hay que mantener un secreto. Si llega a estorbar, lo que se
+ * revoca es la clave en el panel de Web3Forms, no se esconde.
+ *
+ * Nace **sin clave**, y eso decide lo que hace `/contacto/`: pinta la
+ * invitación a escribir al correo en vez de un formulario que fallaría en cada
+ * envío. Un formulario roto que *parece* funcionar es peor que no tener
+ * formulario, porque quien escribe se cree atendido y nadie recibe nada.
+ *
+ * Aquí no se puede usar el truco del resto de los opcionales de este fichero
+ * —dejar la línea comentada— porque esta constante la importan dos páginas y
+ * comentarla rompería sus imports. El equivalente es `undefined`.
+ *
+ * Para activarla: sustituye `undefined` por la clave entre comillas, con la
+ * forma `"00000000-0000-0000-0000-000000000000"`, y **deja la anotación de
+ * tipo**. Sin ella el tipo de esta constante cambia según haya clave o no
+ * (`undefined` o `string`), y una de las dos ramas de `/contacto/` pasa a ser
+ * código muerto. Nada falla al construir —medido: `astro check` da 0 errores
+ * sin la anotación—, y por eso la razón se escribe aquí: no hay nada que vaya
+ * a avisar de que se ha quitado.
+ *
+ * El alta —crear la cuenta, verificar el buzón de destino y **probar un envío
+ * real** comprobando que no cae en spam— está en el README, sección «El
+ * formulario de contacto».
+ */
+export const WEB3FORMS_ACCESS_KEY: string | undefined = undefined;
+
+/**
  * Titular del sitio a efectos legales: quién responde, con nombre y NIF.
  *
  * Esto es lo que exige la LSSI y lo que rellena el aviso legal y la política de
@@ -229,7 +265,13 @@ export const REDES: Record<string, string | undefined> = {
  * }
  * ```
  */
-export const NAV: ItemNav[] = [{ texto: "Inicio", href: "/" }];
+export const NAV: ItemNav[] = [
+  { texto: "Inicio", href: "/" },
+  // Va en el menú y no en `RUTAS_EXTRA` porque el contacto se busca, no se
+  // encuentra por casualidad en el pie. Declararla aquí es además lo que hace
+  // que `pnpm check:release` exija que la página exista.
+  { texto: "Contacto", href: "/contacto/" },
+];
 
 /**
  * Rutas que el sitio sirve pero que no van en el menú principal.

@@ -1,0 +1,287 @@
+---
+/*
+ * Página de contacto: formulario sin backend, con consentimiento RGPD.
+ *
+ * El transporte es **Web3Forms**: el navegador hace POST a su endpoint y la
+ * ficha llega al correo con el que se dio de alta la clave. La decisión de
+ * fondo —*nunca un servidor propio para el formulario*— y lo que cuesta
+ * sostenerla están en `docs/contexto/formulario.md`; aquí basta con saber que
+ * una web de escaparate no justifica mantener, vigilar y pagar un backend.
+ *
+ * Tres cosas de esta página no son evidentes leyéndola:
+ *
+ * - **Sin clave no hay formulario.** `WEB3FORMS_ACCESS_KEY` viene sin rellenar
+ *   en `config.ts`, así que la plantilla recién estrenada pinta la invitación a
+ *   escribir al correo. Es deliberado: un formulario que acepta el envío y
+ *   falla en silencio deja a quien escribe creyéndose atendido.
+ * - **El formulario envía aunque no haya JS.** Lleva `action` y `method` de
+ *   verdad; el `<script>` solo intercepta para dar el estado sin recargar. Si
+ *   el script no llega, el POST lo hace el navegador y Web3Forms responde con
+ *   su propia página de gracias. Se pierde el acabado, no el mensaje.
+ * - **Y por eso no lleva `novalidate`.** Con la validación nativa puesta, el
+ *   navegador bloquea el envío con el consentimiento sin marcar **también sin
+ *   JS**. Es lo que convierte «obligatorio» en obligatorio de verdad, en vez
+ *   de en una comprobación que se va con el script.
+ *
+ * No se ha extraído a un componente a propósito: tiene un solo consumidor, y
+ * un componente con un consumidor es una indirección que hay que leer dos
+ * veces para entender una. Cuando una web necesite el formulario en dos
+ * sitios, ese es el momento de partirlo.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CONTACTO, SITE, WEB3FORMS_ACCESS_KEY, hrefTelefono } from "../config";
+
+const telefonoHref = hrefTelefono();
+
+// Lo que se lee en el correo que llega, compuesto desde `SITE` para que el
+// nombre del sitio no quede escrito a mano en un `value`.
+const asunto = `Nuevo mensaje desde la web de ${SITE.nombre}`;
+const remitente = `Formulario web — ${SITE.nombre}`;
+---
+
+<BaseLayout
+  titulo="Contacto"
+  descripcion={`Formas de contactar con ${SITE.nombre}: formulario, correo electrónico y teléfono.`}
+>
+  <h1>Contacto</h1>
+
+  <p>
+    Cuéntanos qué necesitas y te responderemos a la mayor brevedad al correo o al teléfono que nos
+    indiques.
+  </p>
+
+  <h2>Nuestros datos</h2>
+  <ul class="datos">
+    <li>
+      Correo: <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>
+    </li>
+    {telefonoHref && (
+      <li>
+        Teléfono: <a href={telefonoHref}>{CONTACTO.telefono}</a>
+      </li>
+    )}
+    {CONTACTO.mapsUrl && (
+      <li>
+        <a href={CONTACTO.mapsUrl}>Cómo llegar</a>
+      </li>
+    )}
+  </ul>
+
+  <h2>Escríbenos</h2>
+
+  {WEB3FORMS_ACCESS_KEY ? (
+    <form
+      id="formulario-contacto"
+      class="formulario"
+      method="POST"
+      action="https://api.web3forms.com/submit"
+      data-email={CONTACTO.email}
+    >
+      {/* Los tres campos son `required` y la casilla también, así que se dice
+          una vez arriba en vez de marcar cuatro controles con un asterisco que
+          nadie explica. Si algún día hay campos opcionales, el que se marca es
+          el opcional. */}
+      <p class="formulario__nota">Todos los campos son obligatorios.</p>
+
+      <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
+      <input type="hidden" name="subject" value={asunto} />
+      <input type="hidden" name="from_name" value={remitente} />
+
+      {/* Honeypot de Web3Forms: un campo que una persona no ve y un bot
+          rellena. Si llega marcado, el envío se descarta en su extremo. Fuera
+          del orden de tabulación y oculto a los lectores de pantalla, que si no
+          es un control misterioso en medio del formulario. */}
+      <input
+        type="checkbox"
+        name="botcheck"
+        class="anti-spam"
+        tabindex="-1"
+        autocomplete="off"
+        aria-hidden="true"
+      />
+
+      <p class="formulario__campo">
+        <label for="campo-nombre">Nombre</label>
+        <input id="campo-nombre" name="name" type="text" autocomplete="name" required />
+      </p>
+
+      <p class="formulario__campo">
+        <label for="campo-email">Correo electrónico</label>
+        <input id="campo-email" name="email" type="email" autocomplete="email" required />
+      </p>
+
+      <p class="formulario__campo">
+        <label for="campo-mensaje">Mensaje</label>
+        <textarea id="campo-mensaje" name="message" rows="6" required></textarea>
+      </p>
+
+      {/* El consentimiento. Es `required`, así que el navegador no deja enviar
+          sin marcarlo, y viaja en la ficha —`name="consentimiento"`— para que
+          en el correo quede constancia de que se marcó.
+
+          El enlace va en medio de la frase y no al final por el gotcha de
+          espaciado de Astro (docs/contexto/legales.md): un salto de línea antes
+          de un punto se publica como espacio de verdad. */}
+      <p class="formulario__consentimiento">
+        <input
+          id="campo-consentimiento"
+          name="consentimiento"
+          type="checkbox"
+          value="sí"
+          required
+        />
+        <label for="campo-consentimiento">
+          He leído la <a href="/privacidad/">política de privacidad</a> y acepto que mis datos se
+          traten para responder a este mensaje.
+        </label>
+      </p>
+
+      <p>
+        <button type="submit">Enviar mensaje</button>
+      </p>
+
+      {/* Vacío y ya en el DOM: un `aria-live` que se inserta al terminar el
+          envío no se anuncia. */}
+      <p class="formulario__estado" role="status" aria-live="polite"></p>
+    </form>
+  ) : (
+    <p>
+      El formulario está sin configurar: falta dar de alta la clave de Web3Forms en{" "}
+      <code>src/config.ts</code> —el README lo explica, en «El formulario de contacto»—. Mientras
+      tanto, el correo de arriba funciona igual de bien.
+    </p>
+  )}
+</BaseLayout>
+
+<style>
+  .datos {
+    list-style: none;
+    padding: 0;
+  }
+
+  /* Fuera de la pantalla, no `display: none`: un campo oculto así lo siguen
+     rellenando los bots, que es justo lo que el honeypot necesita que hagan. */
+  .anti-spam {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .formulario {
+    max-width: var(--medida);
+    display: grid;
+    gap: 1.25rem;
+  }
+  /* Los campos son `<p>` para que el formulario siga siendo legible sin CSS; el
+     margen de párrafo estorba cuando el `gap` ya separa. */
+  .formulario p {
+    margin: 0;
+  }
+  .formulario__nota {
+    color: var(--tinta-suave);
+  }
+  .formulario__campo {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .formulario__campo label {
+    font-weight: 600;
+  }
+  .formulario input[type="text"],
+  .formulario input[type="email"],
+  .formulario textarea {
+    font: inherit;
+    width: 100%;
+    padding: 0.5em 0.6em;
+    color: var(--tinta);
+    background: var(--fondo);
+    border: 1px solid var(--tinta-suave);
+    border-radius: 2px;
+  }
+  .formulario textarea {
+    resize: vertical;
+  }
+
+  .formulario__consentimiento {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.6rem;
+    align-items: start;
+  }
+  /* La casilla crece con el texto y se alinea con su primera línea: a tamaño
+     por defecto es un objetivo de pulsación demasiado pequeño. */
+  .formulario__consentimiento input {
+    width: 1.15em;
+    height: 1.15em;
+    margin: 0;
+    margin-top: 0.22em;
+  }
+
+  .formulario button {
+    font: inherit;
+    padding: 0.6em 1.2em;
+    color: var(--fondo);
+    background: var(--accion);
+    border: 1px solid var(--accion);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .formulario__estado {
+    min-height: 1.6em;
+    font-weight: 600;
+  }
+  /* El color no es el único portador del estado: el texto ya dice qué ha
+     pasado. Esto solo lo refuerza. */
+  .formulario__estado[data-tipo="error"] {
+    color: var(--error);
+  }
+</style>
+
+<script>
+  // Progresivo: si este script no llega, el formulario sigue enviando por POST
+  // (ver el comentario de cabecera). Lo que añade es el estado sin recargar.
+  const formulario = document.querySelector<HTMLFormElement>("#formulario-contacto");
+  const estado = formulario?.querySelector<HTMLParagraphElement>(".formulario__estado");
+
+  formulario?.addEventListener("submit", async (evento) => {
+    // El orden importa: si el `<p>` del estado no está, no hay dónde contar qué
+    // ha pasado, así que se deja que el navegador haga el POST de siempre. Al
+    // revés —cancelar primero y salir— el envío se perdería en silencio, que es
+    // justo lo que el camino sin JS existe para que no ocurra.
+    if (!estado) return;
+
+    // Sin `novalidate`, el navegador ya ha validado: aquí solo se llega con el
+    // formulario completo y el consentimiento marcado.
+    evento.preventDefault();
+
+    const boton = formulario.querySelector<HTMLButtonElement>('button[type="submit"]');
+    // Un segundo clic mientras vuela el primero manda la ficha dos veces.
+    if (boton) boton.disabled = true;
+    delete estado.dataset.tipo;
+    estado.textContent = "Enviando…";
+
+    try {
+      const respuesta = await fetch(formulario.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(formulario),
+      });
+      const resultado = await respuesta.json();
+
+      if (!respuesta.ok || !resultado.success) throw new Error(resultado.message ?? "Error");
+
+      estado.textContent = "¡Gracias! Hemos recibido tu mensaje y te responderemos pronto.";
+      formulario.reset();
+    } catch {
+      // El error no se detalla a quien escribe —no puede hacer nada con él— y
+      // sí se le da la salida que no depende de nosotros: el correo directo.
+      estado.dataset.tipo = "error";
+      estado.textContent = `No hemos podido enviar el mensaje. Escríbenos directamente a ${formulario.dataset.email}.`;
+    } finally {
+      if (boton) boton.disabled = false;
+    }
+  });
+</script>

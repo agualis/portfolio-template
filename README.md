@@ -79,6 +79,56 @@ retirarlo con la misma facilidad. Es un ticket, y si se reabre la decisión, se
 reabre con un ADR. El detalle está en
 [`docs/contexto/legales.md`](docs/contexto/legales.md).
 
+## El formulario de contacto
+
+`/contacto/` trae un formulario **sin backend**: el navegador hace POST a
+[Web3Forms](https://web3forms.com) y la ficha llega a tu correo. Nunca hay un
+servidor propio que mantener, vigilar y pagar — y eso es una decisión, no una
+carencia: el porqué está en
+[`docs/contexto/formulario.md`](docs/contexto/formulario.md).
+
+**De serie el formulario no se pinta.** Hasta que no haya clave, `/contacto/`
+muestra los datos de contacto y dice que está sin configurar, en vez de un
+formulario que aceptaría el envío y fallaría en cada intento.
+
+### Darlo de alta
+
+1. Crea una cuenta en [web3forms.com](https://web3forms.com) con el correo donde
+   quieras recibir las fichas —el mismo de `CONTACTO.email`, normalmente.
+2. **Verifica ese correo.** La clave solo entrega en la cuenta con la que se dio
+   de alta, así que sin verificar no llega nada.
+3. Copia la *access key* y pégala en `WEB3FORMS_ACCESS_KEY`, en
+   [`src/config.ts`](src/config.ts), sustituyendo `undefined`.
+4. Lee la política de privacidad de Web3Forms y comprueba que te sirve: es el
+   **encargado del tratamiento** de lo que te escriban, y la página de
+   privacidad lo nombra como tal. Mira en particular cuánto guarda los envíos y
+   **dónde** (si hay transferencia internacional de datos, te afecta a ti, no a
+   la plantilla).
+
+> **Esa clave es pública por diseño y no es un secreto filtrado.** Viaja en el
+> HTML que sirve el navegador, porque tiene que estar ahí para que el formulario
+> funcione. Lo que la protege es que **solo puede entregar en tu cuenta**. No la
+> muevas a un secreto de CI: ahí no sirve de nada —el build la inlinearía igual—
+> y encima hay un secreto más que mantener. Si alguna vez molesta, se **revoca**
+> en el panel de Web3Forms.
+
+### Y después, prueba un envío real
+
+Este paso no se automatiza y conviene no saltárselo:
+
+> **Manda un mensaje de verdad por el formulario ya publicado y comprueba que
+> llega — y que no cae en spam.**
+
+Que el envío responda «correcto» solo dice que Web3Forms lo aceptó. Que la ficha
+aterrice en tu bandeja de entrada y no en el correo no deseado depende de tu
+proveedor de correo, y es el fallo silencioso perfecto: todo en verde y tú sin
+recibir nada. Si cae en spam, marca el remitente como fiable antes de dar la web
+por lista.
+
+> Estos dos pasos van aquí porque el ritual de arranque todavía no existe: lo
+> monta el issue #11, y le toca **mover** esta sección a su orden —después de
+> rellenar `config.ts` y antes de publicar—, no volver a escribirla.
+
 ## Orden de trabajo
 
 Los tickets viven en los [issues](https://github.com/agualis/portfolio-template/issues).
@@ -90,7 +140,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
 #1 esqueleto Astro 7 ── hecho: Astro 7.4.14 sobre Node 24
  ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐  ── hechos los dos
  │                          ├─ #8 legales     │  ── hecho: los tres, desde config.ts
- │                          ├─ #9 formulario  │
+ │                          ├─ #9 formulario  │  ── hecho el cableado; el envío real, al publicar
  │                          └─ #10 SEO        │
  ├─ #2 puerta estática ── hecho: pnpm check ─┤
  └─ #5 Cloudflare ── hecho: wrangler.jsonc ─┬┘
