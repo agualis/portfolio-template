@@ -104,6 +104,22 @@ cada web estrenada, pidiendo a gritos que alguien lo ejecute por segunda vez.
   tocar nada); lo que no se ha hecho es sentar a alguien delante. Hasta que
   ocurra con la segunda web, esa casilla del [#11] está afirmada y no medida.
 
+## Cuándo deja de valer
+
+El disparador está en la decisión y se repite aquí porque es lo que se viene a
+buscar: **cuando al estrenar la tercera web la checklist se note repetitiva.**
+Con la tercera hay dos repeticiones y, más importante, hay constancia de **qué**
+se repitió — que es lo que un script necesita saber para no quedarse corto.
+
+Y dos disparadores que no son la cuenta de usos:
+
+- **Si la plantilla pasa a usarla alguien que no la escribió.** El argumento de
+  la checklist —que no se desincroniza en silencio porque quien la ejecuta está
+  mirando el fichero— supone un lector que entiende lo que mira.
+- **Si `src/config.ts` crece hasta que la lista no quepa de un vistazo.** Lo que
+  hace honesta a la checklist es poder compararla con el fichero; una lista de
+  cuarenta campos ya no se compara, se obedece a medias.
+
 ## Verificación
 
 - `pnpm check` en verde con la plantilla sin tocar, que es lo que el paso 1 del

@@ -126,6 +126,22 @@ este repo está escrita a 80 columnas a mano.
   y tsrs son binarios nativos y se resuelven por plataforma (`linux-x64-gnu` en
   el CI, `darwin-arm64` en local).
 
+## Cuándo deja de valer
+
+- **Cuando haya que cubrir el marcado** —a11y, un `<img>` sin `alt`—, que es la
+  fila «nadie» de la tabla. Eso significa meter ESLint y `eslint-plugin-astro`
+  en un repo que quería vivir con una sola configuración de lint: es un ticket
+  con su propia decisión, no un añadido de tapadillo aquí.
+- **Cuando oxc sepa leer el *frontmatter* de un `.astro`.** Es lo único que hoy
+  obliga a tener dos comprobadores de tipos; si tsrs llega ahí, `astro check`
+  pasa a ser el redundante y la puerta se simplifica.
+- **Si la *prerelease* de `tsrs` rompe su API** o deja de publicar binarios para
+  alguna plataforma. La salida está escrita y es barata: quitar
+  `"typeAware": true` y la dependencia; el resto de la puerta no la necesita.
+- **Y no deja de valer** porque oxlint no vea las plantillas. Eso no es un
+  defecto que se arregle esperando: es el límite conocido con el que se eligió,
+  y está declarado en la tabla de `AGENTS.md`.
+
 ## Desbloquea
 
 - [#3] — se engancha a `pnpm check` y `pnpm check:release`, que ya existen.

@@ -23,10 +23,14 @@ es un ajuste:
   implementaciones caseras se saltan,
 - y recoger el consentimiento de forma que se pueda retirar igual de fácil.
 
-O sea: es un ticket, no una línea. Si se va a reabrir, se reabre con un ADR
-bajo [`docs/adr/`](../adr/), porque cambia lo que la web promete al visitante.
-La decisión actual todavía no tiene ADR propio: es una de las semilla que
-escribe el issue #12, y hasta entonces el porqué está aquí.
+O sea: es un ticket, no una línea. Si se va a reabrir, se reabre con un ADR,
+porque cambia lo que la web promete al visitante.
+
+→ La decisión vive en el
+**[ADR-0010](../adr/0010-sin-cookies-y-por-tanto-sin-banner.md)**, que es el
+único sitio donde se razona, y lleva dentro el disparador que la reabriría —
+incluido el que muerde sin avisar: un `<iframe>` de un tercero que ponga cookies
+por su cuenta.
 
 Hay analítica que no necesita nada de esto (la que no escribe en el dispositivo
 ni crea identificadores persistentes). Esa es la que encaja con la decisión
