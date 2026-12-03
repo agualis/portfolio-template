@@ -1,0 +1,425 @@
+#!/usr/bin/env node
+// @ts-check
+/**
+ * Chequeo determinista del sitio construido.
+ *
+ * El seam es `dist/`, no el código fuente: se comprueba lo que de verdad se va
+ * a servir. Un enlace puede estar perfecto en el `.astro` y romperse por la
+ * ruta que Astro acabó emitiendo.
+ *
+ * ## Dos puertas, dos varas
+ *
+ *   node scripts/check.mjs            → REGRESIÓN (segura por commit)
+ *
+ *       Falla solo ante lo que nunca debe pasar: un enlace interno a una ruta
+ *       que nadie ha declarado (o sea, un typo), una URL que apunta a un host
+ *       que debería ser el nuestro y no lo es, el sitemap ausente. Una ruta
+ *       declarada pero aún sin construir **avisa, no rompe**.
+ *
+ *   node scripts/check.mjs --release  → COBERTURA (puerta de publicación)
+ *
+ *       Lo anterior y además exige que **todas** las rutas declaradas en `NAV`
+ *       y `RUTAS_EXTRA` existan en `dist/`. Los avisos pasan a ser fallos.
+ *
+ * La separación es el punto, no un detalle de implementación: una web en
+ * construcción no se puede medir con la vara de una web publicada. Declarar en
+ * `config.ts` las páginas que se quieren antes de escribirlas es la forma de
+ * planificar que esta plantilla propone, y con una sola puerta eso dejaría el
+ * repo en rojo desde el primer día — que es como se aprende a ignorar una
+ * puerta.
+ *
+ * Los corren `pnpm check` y `pnpm check:release`, que construyen antes.
+ *
+ * ## Sin dependencias y en un solo fichero
+ *
+ * A propósito: esto lo hereda cada web que nazca de la plantilla, y es de lo
+ * primero que alguien va a tener que leer y tocar.
+ *
+ * La lista de rutas declaradas tampoco se mantiene aquí: sale de
+ * `src/config.ts`, que se **importa de verdad** (Node le quita los tipos al
+ * vuelo; medido en CONTEXT.md). Eso impone una condición a `config.ts`: solo
+ * sintaxis **borrable**. Valen las anotaciones de tipo, `interface` y
+ * `export type`; no valen `enum`, `namespace` ni las propiedades declaradas en
+ * el constructor. Si se cuela una, Node para con
+ * `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` y la línea exacta.
+ *
+ * ## Lo que este chequeo NO puede ver
+ *
+ * Importa tanto como lo que sí ve, porque es lo que hay que revisar a mano:
+ *
+ * - **Un typo en `SITE_URL`.** Es la definición de «nuestro dominio», así que
+ *   no hay nada contra lo que contrastarlo. Lo que sí caza es que el resto del
+ *   HTML no concuerde con él, que es la forma habitual del accidente.
+ * - **Un dominio de pruebas que no se parezca al nuestro**, tipo
+ *   `otro-nombre.net`. La comprobación de hosts no puede prohibir los dominios
+ *   ajenos —una web enlaza a redes sociales— así que solo marca los que
+ *   *deberían* ser el nuestro: los parecidos, los subdominios y los de
+ *   previsualización. Uno con nombre propio pasa sin decir nada.
+ * - **Enlaces relativos** (`../algo/`) y **enlaces externos rotos**: los
+ *   primeros no se usan aquí (las rutas internas son absolutas del sitio) y los
+ *   segundos exigirían red, y entonces el chequeo deja de ser determinista.
+ * - **Nada de la plantilla**: a11y, `<img>` sin `alt`. Ver la tabla de
+ *   AGENTS.md, que es donde se mantiene el reparto por capas.
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { NAV, RUTAS_EXTRA, SITE_URL } from "../src/config.ts";
+
+/**
+ * Hosts externos que el sitio enlaza a propósito y que el chequeo marcaría por
+ * parecerse demasiado al propio: un subdominio tuyo alojado en otra parte
+ * (`tienda.ejemplo.com` en una plataforma de comercio) es, visto desde `dist/`,
+ * indistinguible de un dominio de pruebas olvidado. La diferencia está en la
+ * intención, y la intención se declara aquí.
+ *
+ * Es una válvula, no un cajón: cada host debería llevar al lado su motivo. Una
+ * lista que crece sin razones escritas no es una excepción legítima, es el
+ * chequeo apagado poco a poco.
+ */
+const HOSTS_EXTERNOS_PERMITIDOS = /** @type {string[]} */ ([]);
+
+/**
+ * Sufijos de los dominios de previsualización del stack (Cloudflare) y hosts de
+ * desarrollo. Que uno aparezca en `dist/` significa que una URL de pruebas se
+ * quedó escrita: el accidente que peor se nota, porque la web funciona para
+ * quien la escribió.
+ */
+const SUFIJOS_NO_PUBLICABLES = [".workers.dev", ".pages.dev"];
+const HOSTS_DE_DESARROLLO = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"]);
+
+/**
+ * Ediciones hasta las que dos hosts se consideran el mismo dominio mal escrito.
+ *
+ * Dos es lo que cubre los typos reales —una letra que falta, dos que bailan—
+ * sin acercarse a dominios ajenos: `ejemplo.com` e `instagram.com` están a 10.
+ *
+ * La contrapartida, por si alguien ve un falso positivo raro: cuanto **más
+ * corto** sea el dominio del sitio, más cerca le caen los demás (con `ab.co`,
+ * `ab.io` está a 1). Para eso está `HOSTS_EXTERNOS_PERMITIDOS`; bajar el umbral
+ * a 1 dejaría pasar la mitad de los typos, que es el caso que de verdad ocurre.
+ */
+const UMBRAL_TYPO = 2;
+
+const RELEASE = process.argv.includes("--release");
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = join(RAIZ, "dist");
+
+/** Rompen la puerta en los dos modos. */
+const fallos = /** @type {string[]} */ ([]);
+/** Trabajo declarado y por hacer: solo rompe en `--release`. */
+const avisos = /** @type {string[]} */ ([]);
+/** @param {string} mensaje */
+const falla = (mensaje) => fallos.push(mensaje);
+/** @param {string} mensaje */
+const anotaPendiente = (mensaje) => (RELEASE ? fallos : avisos).push(mensaje);
+
+if (!existsSync(DIST)) {
+  console.error("✗ No existe dist/. Ejecuta `pnpm build` primero (o usa `pnpm check`).");
+  process.exit(1);
+}
+
+// `SITE_URL` es el valor que más manos toca de todo el repo, así que su fallo
+// se explica en vez de salir como una excepción de `new URL`.
+if (!URL.canParse(SITE_URL)) {
+  console.error(`✗ SITE_URL no es una URL válida en src/config.ts: ${JSON.stringify(SITE_URL)}`);
+  console.error("  Se espera el dominio con esquema y sin barra final: https://ejemplo.com");
+  process.exit(1);
+}
+const hostDelSitio = new URL(SITE_URL).hostname.toLowerCase();
+const hostsPermitidos = new Set(HOSTS_EXTERNOS_PERMITIDOS.map((host) => host.toLowerCase()));
+
+// --- Rutas declaradas: las que el sitio dice que va a servir ----------------
+// No hay lista que mantener aparte de la navegación, que es el motivo de que
+// `config.ts` sea la fuente única de verdad. `NAV` puede traer un nivel de
+// hijos; `RUTAS_EXTRA` son las que el sitio sirve fuera del menú (los legales).
+const rutasDeclaradas = [
+  ...NAV.flatMap((item) => [item.href, ...(item.hijos ?? []).map((hijo) => hijo.href)]),
+  ...RUTAS_EXTRA.map((enlace) => enlace.href),
+];
+
+/**
+ * Forma canónica de una ruta para compararla: sin query ni fragmento y sin
+ * barras de más a ningún lado.
+ *
+ * Normalizar la barra final es lo que permite comparar `/sobre-mi/` con
+ * `/sobre-mi` sin decidir cuál es «la buena»: eso ya lo decidió ADR-0001 para
+ * las URLs que se publican, y aquí solo hace falta que dos escrituras de la
+ * misma ruta caigan en la misma clave.
+ *
+ * El efecto secundario es el que interesa: los endpoints con extensión
+ * (`/robots.txt`), que en Astro 7 se sirven **sin** barra final aunque el resto
+ * del sitio vaya con ella, quedan igual y no hay que tratarlos aparte. Esa
+ * excepción de Astro no es un fallo (ver CONTEXT.md).
+ *
+ * @param {string} url
+ */
+const canonica = (url) => "/" + url.split(/[?#]/)[0].replace(/^\/+/, "").replace(/\/+$/, "");
+
+const declaradas = new Set(rutasDeclaradas.map(canonica));
+
+/**
+ * Fichero que `dist/` tiene que contener para servir una ruta, o `null` si no
+ * está. Las dos formas posibles son `ruta/index.html` (páginas, por
+ * `build.format: "directory"`) y `ruta` a secas (endpoints como `robots.txt`).
+ *
+ * @param {string} href
+ * @returns {string | null}
+ */
+const ficheroDeRuta = (href) => {
+  const limpia = href.split(/[?#]/)[0];
+  if (limpia === "/" || limpia === "") return join(DIST, "index.html");
+  const relativa = limpia.replace(/^\/+/, "").replace(/\/+$/, "");
+  const comoDirectorio = join(DIST, relativa, "index.html");
+  if (existsSync(comoDirectorio)) return comoDirectorio;
+  const comoFichero = join(DIST, relativa);
+  if (existsSync(comoFichero) && statSync(comoFichero).isFile()) return comoFichero;
+  return null;
+};
+
+// --- 1. Cobertura de rutas (avisa por commit, obligatoria en --release) -----
+for (const href of rutasDeclaradas) {
+  if (!ficheroDeRuta(href)) {
+    anotaPendiente(`Ruta declarada en config.ts sin página en dist → ${href}`);
+  }
+}
+
+// --- Inventario de lo que se ha servido ------------------------------------
+const paginas = /** @type {string[]} */ ([]);
+const xmls = /** @type {string[]} */ ([]);
+(function recorre(directorio) {
+  for (const nombre of readdirSync(directorio)) {
+    const ruta = join(directorio, nombre);
+    if (statSync(ruta).isDirectory()) recorre(ruta);
+    else if (nombre.endsWith(".html")) paginas.push(ruta);
+    else if (nombre.endsWith(".xml")) xmls.push(ruta);
+  }
+})(DIST);
+
+/** @param {string} ruta */
+const relativaADist = (ruta) => ruta.slice(DIST.length + 1);
+
+/**
+ * Valores de unos atributos concretos en un HTML, sin repetidos.
+ *
+ * El `\s` del principio no es decorativo, y por eso esta extracción vive en un
+ * solo sitio: sin él la alternativa casa también a mitad de palabra, y un
+ * `data-href="/algo/"` —que no es un enlace— entraría como tal. En HTML los
+ * atributos van separados por espacios, así que exigir uno delante es
+ * exactamente la frontera que hace falta.
+ *
+ * @param {string} html
+ * @param {string[]} atributos
+ */
+const valoresDeAtributos = (html, atributos) => {
+  const patron = new RegExp(`\\s(?:${atributos.join("|")})\\s*=\\s*["']([^"']+)["']`, "g");
+  return new Set([...html.matchAll(patron)].map((coincidencia) => coincidencia[1]));
+};
+
+/**
+ * Una ruta interna: empieza por `/` y no es protocol-relative (`//host`, que es
+ * una URL a otro sitio con el esquema heredado).
+ *
+ * @param {string} url
+ */
+const esRutaDelSitio = (url) => url.startsWith("/") && !url.startsWith("//");
+
+/**
+ * Host y puerto de una URL absoluta —tolerando las protocol-relative—, o `null`
+ * si no se puede leer. El puerto sale aparte porque un puerto explícito en el
+ * HTML construido es por sí mismo una fuga del servidor de desarrollo.
+ *
+ * @param {string} url
+ */
+const hostYPuerto = (url) => {
+  try {
+    const { hostname, port } = new URL(url.startsWith("//") ? "https:" + url : url);
+    return { host: hostname.toLowerCase(), port };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Distancia de edición (Levenshtein) entre dos cadenas: cuántas inserciones,
+ * borrados o sustituciones de un carácter hacen falta para pasar de una a otra.
+ *
+ * Es lo que distingue un typo de un dominio ajeno, y son doce líneas sin
+ * ninguna dependencia, que es lo que esta plantilla puede permitirse.
+ *
+ * @param {string} a
+ * @param {string} b
+ */
+function distanciaDeEdicion(a, b) {
+  let fila = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const siguiente = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const sustituir = fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
+      siguiente[j] = Math.min(fila[j] + 1, siguiente[j - 1] + 1, sustituir);
+    }
+    fila = siguiente;
+  }
+  return fila[b.length];
+}
+
+/**
+ * Por qué un host **debería** ser el del sitio y no lo es, o `null` si es un
+ * host ajeno legítimo.
+ *
+ * Generaliza lo que la web de referencia comprobaba a mano: un typo heredado
+ * concreto de su dominio, buscado como cadena en `config.ts`. Aquí no hay
+ * ningún nombre propio; el script no sabe cuál es el dominio correcto, sabe
+ * cuál dice `SITE_URL` que es y comprueba que el HTML concuerde. El mismo
+ * mecanismo caza el typo, el dominio de pruebas y el `localhost`.
+ *
+ * @param {string} host
+ * @returns {string | null}
+ */
+const motivoSospechoso = (host) => {
+  if (host === hostDelSitio || hostsPermitidos.has(host)) return null;
+  if (HOSTS_DE_DESARROLLO.has(host)) return "es un host de desarrollo";
+  if (SUFIJOS_NO_PUBLICABLES.some((sufijo) => host.endsWith(sufijo))) {
+    return "es un dominio de previsualización del stack, no el dominio público";
+  }
+  // Subdominio nuestro, o nosotros subdominio suyo: `www.ejemplo.com` cuando el
+  // canónico es `ejemplo.com` es el caso más común, y sirve la misma web en dos
+  // sitios, que es lo que ADR-0001 existe para evitar.
+  if (host.endsWith("." + hostDelSitio) || hostDelSitio.endsWith("." + host)) {
+    return `comparte dominio con ${hostDelSitio} pero no es él`;
+  }
+  if (distanciaDeEdicion(host, hostDelSitio) <= UMBRAL_TYPO) {
+    return `se parece demasiado a ${hostDelSitio}: tiene pinta de typo`;
+  }
+  return null;
+};
+
+// --- Las tres comprobaciones que leen una página ---------------------------
+
+/**
+ * Enlaces internos: un typo rompe, una ruta declarada se calla.
+ *
+ * Un enlace interno que no resuelve es una de dos cosas, y la diferencia es
+ * justo la que separa las dos puertas:
+ *
+ * - A una ruta declarada en `config.ts`: trabajo pendiente, y ya lo ha contado
+ *   la cobertura una sola vez. Aquí se calla a propósito; repetirlo por cada
+ *   página que la enlaza convierte un pendiente en doce líneas de ruido, y el
+ *   ruido es lo que enseña a no leer la salida.
+ * - A una ruta que nadie ha declarado: un typo. Esos sí se listan por página,
+ *   porque lo accionable es dónde está escrito el enlace mal, no la ruta.
+ *
+ * @param {string} html
+ * @param {string} donde
+ */
+const revisaEnlacesInternos = (html, donde) => {
+  for (const url of valoresDeAtributos(html, ["href", "src"])) {
+    if (url.startsWith("#") || !esRutaDelSitio(url)) continue;
+    if (ficheroDeRuta(url) || declaradas.has(canonica(url))) continue;
+    falla(`Enlace a una ruta que no existe ni está declarada en config.ts: ${url} (en ${donde})`);
+  }
+};
+
+/**
+ * Coherencia de dominio en las URLs absolutas de la página.
+ *
+ * Se miran también los `content` porque ahí viven `og:url` y compañía; el texto
+ * de una `meta description` no pasa el filtro de «parece una URL».
+ *
+ * @param {string} html
+ * @param {string} donde
+ */
+const revisaHostsAbsolutos = (html, donde) => {
+  const absolutas = [...valoresDeAtributos(html, ["href", "src", "content"])].filter((url) =>
+    /^(?:https?:)?\/\//i.test(url),
+  );
+  for (const url of absolutas) {
+    const partes = hostYPuerto(url);
+    if (!partes) continue;
+    const motivo = motivoSospechoso(partes.host);
+    if (motivo) falla(`URL a un host que ${motivo}: ${url} (en ${donde})`);
+    else if (partes.port && partes.host === hostDelSitio) {
+      falla(
+        `URL del sitio con puerto explícito (fuga del servidor de desarrollo): ${url} (en ${donde})`,
+      );
+    }
+  }
+};
+
+/**
+ * Autorreferencias: tienen que ser nuestro dominio, sin excepción.
+ *
+ * `canonical` y `og:url` no son enlaces: son la página diciendo cuál es su
+ * propia dirección. Ahí un host distinto nunca es legítimo, así que no pasa por
+ * la heurística ni por `HOSTS_EXTERNOS_PERMITIDOS`. Y es donde más caro sale:
+ * un canonical a otro dominio le dice a Google que indexe el otro.
+ *
+ * @param {string} html
+ * @param {string} donde
+ */
+const revisaAutorreferencias = (html, donde) => {
+  // Por etiqueta entera y no por atributo, para no depender del orden en que se
+  // escribieron `rel`/`href` ni `property`/`content`.
+  for (const etiqueta of html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
+    const esAutorreferencia =
+      /\brel\s*=\s*["']canonical["']/i.test(etiqueta) ||
+      /\b(?:property|name)\s*=\s*["']og:url["']/i.test(etiqueta);
+    if (!esAutorreferencia) continue;
+    const [valor] = valoresDeAtributos(etiqueta, ["href", "content"]);
+    const host = valor ? hostYPuerto(valor)?.host : undefined;
+    if (host && host !== hostDelSitio) {
+      falla(
+        `Autorreferencia (canonical/og:url) a un host que no es ${hostDelSitio}: ${valor} (en ${donde})`,
+      );
+    }
+  }
+};
+
+// --- 2, 3 y 4: una sola pasada por las páginas -----------------------------
+// Cada fichero se lee una vez. Tres bucles con su propio `readFileSync` eran el
+// mismo recorrido escrito tres veces, y la tentación de añadir un cuarto.
+for (const pagina of paginas) {
+  const html = readFileSync(pagina, "utf8");
+  const donde = relativaADist(pagina);
+  revisaEnlacesInternos(html, donde);
+  revisaHostsAbsolutos(html, donde);
+  revisaAutorreferencias(html, donde);
+}
+
+// --- 5. Sitemap: emitido y apuntando a nuestro dominio ---------------------
+// Siempre obligatorio: sin sitemap el sitio sigue funcionando, y por eso nadie
+// se da cuenta de que se rompió. El nombre es `sitemap-index.xml` y no
+// `sitemap.xml` porque es el que emite `@astrojs/sitemap` (CONTEXT.md).
+if (existsSync(join(DIST, "sitemap-index.xml"))) {
+  for (const fichero of xmls) {
+    const xml = readFileSync(fichero, "utf8");
+    for (const [, url] of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
+      const host = hostYPuerto(url)?.host;
+      if (host && host !== hostDelSitio) {
+        falla(
+          `El sitemap publica una URL de otro host (${host} en vez de ${hostDelSitio}): ${url} (en ${relativaADist(fichero)})`,
+        );
+      }
+    }
+  }
+} else {
+  falla("Falta sitemap-index.xml en dist");
+}
+
+// --- Informe ---------------------------------------------------------------
+if (avisos.length) {
+  console.log(
+    `\nℹ ${avisos.length} pendiente(s) — no bloquean el commit; se exigen en \`pnpm check:release\`:`,
+  );
+  for (const aviso of avisos) console.log("  · " + aviso);
+}
+if (fallos.length) {
+  console.error(`\n✗ ${fallos.length} problema(s)${RELEASE ? " (modo release)" : ""}:\n`);
+  for (const fallo of fallos) console.error("  - " + fallo);
+  console.error("");
+  process.exit(1);
+}
+const puerta = RELEASE ? "release: cobertura completa" : "regresión";
+console.log(
+  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces internos, dominio y sitemap correctos.`,
+);

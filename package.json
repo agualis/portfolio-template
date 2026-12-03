@@ -12,8 +12,9 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "astro check --minimumFailingSeverity warning",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build",
-    "check:release": "pnpm check",
+    "check": "pnpm check:previo && node scripts/check.mjs",
+    "check:previo": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build",
+    "check:release": "pnpm check:previo && node scripts/check.mjs --release",
     "astro": "astro"
   },
   "dependencies": {

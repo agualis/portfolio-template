@@ -54,7 +54,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
 #13 AGENTS.md + CLAUDE.md ── hecho: el repo ya se explica a sí mismo
  │
 #1 esqueleto Astro 7 ── hecho: Astro 7.4.14 sobre Node 24
- ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐
+ ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐  ── hechos los dos
  │                          ├─ #8 legales     │
  │                          ├─ #9 formulario  │
  │                          └─ #10 SEO        │
@@ -69,8 +69,8 @@ Las dependencias están dentro de cada uno; este es el camino corto:
 `#2`, `#11` y `#13` son trabajo nuevo: no existen en `pasito-web`. El resto es
 extracción, y cada issue dice de qué fichero sale.
 
-`pnpm check` encadena lint, formato, tipos y build sobre oxlint, oxfmt y
-`astro check`: el reparto, con el hueco que deja, está en
+Hay dos puertas: `pnpm check` antes de cada commit y `pnpm check:release` antes
+de publicar, más exigente. Qué exige cada una se mantiene en un solo sitio, y no
+es este: la tabla está en
 [`AGENTS.md`](AGENTS.md#la-puerta-de-calidad) y el porqué en
-[ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md). Lo que le falta por
-enchufar es el chequeo sobre `dist/`, que trae el `#3`.
+[ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
