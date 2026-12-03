@@ -42,7 +42,7 @@ en silencio:
 
 | Cambio | Qué implica aquí |
 |---|---|
-| `compressHTML` pasa de `true` a `'jsx'` | se fija explícitamente en `true`; es el único desvío del valor por defecto del framework, y tiene su propio ADR ([ADR-0007](0007-compresshtml-true-contra-el-defecto-nuevo-de-astro-7.md)) |
+| `compressHTML` pasa de `true` a `'jsx'` | se fija explícitamente en `true`; es la única opción en la que Astro se movió y la plantilla se quedó, y tiene su propio ADR ([ADR-0007](0007-compresshtml-true-contra-el-defecto-nuevo-de-astro-7.md)) |
 | Zod sale de `astro/zod`, y es **Zod 4** | afecta a cualquier web que defina colecciones; la plantilla no trae ninguna |
 | **Desaparecidos** en v6: `Astro.glob()`, `emitESMImage()`, `<ViewTransitions />`, colecciones *legacy* | son los nombres que un ejemplo de internet o un agente con memoria de la 5 va a escribir |
 | Endpoints con extensión en el nombre se sirven **solo sin barra final** | es la excepción documentada del [ADR-0001](0001-una-forma-canonica-por-url.md): `/robots.txt` no lleva `/` y **no es un fallo** |
