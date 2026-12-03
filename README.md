@@ -5,8 +5,12 @@ autónomo, folletos informativos sin CMS ni backend). Extraída de
 [`pasito-web`](https://github.com/agualis/pasito-web), que es el primer sitio
 real construido con este stack.
 
-> **Estado: semilla.** Ahora mismo este repo solo tiene este README y la lista de
-> tickets en los *issues*. El espinazo se implementa ticket a ticket.
+> **Estado: semilla.** El repo tiene ya su capa de orientación para agentes
+> ([`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md)) y la lista de tickets en
+> los *issues*. El espinazo se implementa ticket a ticket.
+>
+> Si vas a trabajar aquí, **empieza por [`AGENTS.md`](AGENTS.md)**: dice dónde
+> está el proyecto del que se extrae todo y cómo abrir la sesión.
 
 ## Qué pretende ser
 
@@ -47,6 +51,8 @@ Los tickets viven en los [issues](https://github.com/agualis/portfolio-template/
 Las dependencias están dentro de cada uno; este es el camino corto:
 
 ```
+#13 AGENTS.md + CLAUDE.md ── hecho: el repo ya se explica a sí mismo
+ │
 #1 esqueleto Astro 7
  ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐
  │                          ├─ #8 legales     │
@@ -60,5 +66,5 @@ Las dependencias están dentro de cada uno; este es el camino corto:
 #11 ritual de arranque → el último
 ```
 
-`#2` y `#11` son trabajo nuevo: no existen en `pasito-web`. El resto es
+`#2`, `#11` y `#13` son trabajo nuevo: no existen en `pasito-web`. El resto es
 extracción, y cada issue dice de qué fichero sale.
