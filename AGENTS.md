@@ -101,14 +101,14 @@ recordar: encadena lint, formato, tipos y build, y falla con el primero que
 falle. Lo que corre cada pieza y por qué está elegida así, en
 [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
-| Comando | Cuándo | Qué exige |
-|---|---|---|
-| `pnpm check` | antes de cada commit | regresión: lint, formato, tipos y build. Cuando exista el #3, también enlaces internos rotos — una ruta planificada pero sin construir **avisa, no rompe**. |
-| `pnpm check:release` | antes de publicar; lo corre el CI | lo anterior **más** cobertura: todas las rutas de `NAV` existen en `dist/`. |
+| Comando | Cuándo | Qué exige HOY | Qué le añadirá el #3 |
+|---|---|---|---|
+| `pnpm check` | antes de cada commit | lint, formato, tipos y build | enlaces internos rotos; una ruta planificada pero sin construir **avisa, no rompe** |
+| `pnpm check:release` | antes de publicar; lo corre el CI | **nada más que `check`: hoy es un alias suyo** | cobertura: todas las rutas de `NAV` existen en `dist/` |
 
-**Hoy `check:release` es idéntico a `check`**: la cobertura la añade el #3 con
-`scripts/check.mjs --release`. El nombre existe ya para que el CI (#6) se
-escriba contra algo estable.
+La columna de la derecha todavía no se cumple: la añade el #3 con
+`scripts/check.mjs`. `check:release` existe ya, vacío, solo para que el CI (#6)
+se escriba contra un nombre que no va a cambiar.
 
 Si algo sale desalineado, no se arregla a mano: `pnpm format` lo formatea.
 
@@ -122,7 +122,7 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 |---|---|
 | `oxlint` | JS/TS del *frontmatter* y de `scripts/`. Las reglas con tipos (vía `tsrs`) solo alcanzan `.ts` y `.mjs` |
 | `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.css`. El markdown queda fuera a propósito |
-| `astro check` | tipos, props de componentes, imports que no resuelven, nombres que un módulo no exporta |
+| `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
 | `scripts/check.mjs` (#3) | enlaces internos y cobertura de rutas sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |

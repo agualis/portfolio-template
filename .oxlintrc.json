@@ -4,11 +4,6 @@
   // cada categoría y, sobre todo, por qué está fuera el resto.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
 
-  // Lo que oxlint NO ve: la plantilla de los `.astro`. Solo lee el bloque de
-  // script —el frontmatter entre `---`—, igual que en `.vue` y `.svelte`. El
-  // marcado no lo revisa nadie en esta puerta; el reparto completo, con el
-  // hueco escrito, está en AGENTS.md.
-
   // `plugins` SUSTITUYE al conjunto base, no lo amplía: si se quita uno de los
   // cuatro primeros se pierden las reglas que oxlint trae de serie.
   "plugins": [
@@ -76,13 +71,16 @@
     "denyWarnings": true,
 
     // Reglas que necesitan tipos (`no-floating-promises` y compañía). El motor
-    // es `tsrs-lint`, que viene en la dependencia `tsrs`.
+    // es `tsrs-lint`, que viene en la dependencia `tsrs`, y solo alcanza `.ts`
+    // y `.mjs`: el frontmatter de los `.astro` queda fuera (comprobado).
     //
-    // Dos límites que hay que saber: solo alcanza `.ts` y `.mjs` —el
-    // frontmatter de los `.astro` queda fuera, comprobado— y si la dependencia
-    // falta, oxlint avisa por consola y **sale con 0**, o sea que la puerta
-    // dejaría de comprobar esto sin que nada fallara. De ahí que `tsrs` esté
-    // declarada y fijada a una versión exacta.
+    // No se enciende `typeCheck`, que añadiría los diagnósticos del compilador:
+    // `astro check` ya cubre `.astro`, `.ts` y `.mjs` —comprobado también—, y
+    // tenerlos dos veces solo duplica el mismo error en dos salidas.
+    //
+    // Si la dependencia falta, oxlint avisa por consola y **sale con 0**: esto
+    // dejaría de comprobarse sin que la puerta se pusiera roja. Por eso
+    // `pnpm lint` arranca con `tsrs --version`, que corta la cadena si no está.
     "typeAware": true
   },
 

@@ -51,6 +51,12 @@ que necesitan tipos (`typeAware`), que sobre `.ts` y `.mjs` aportan lo que
 `astro check` no da —`no-floating-promises` y compañía son reglas de lint, no
 errores de tipos—.
 
+Y no se le pide más que eso. Oxlint sabe además servir los diagnósticos del
+compilador (`typeCheck`), pero eso sería la segunda copia de un trabajo hecho:
+`astro check` **sí** typechequea los `.ts` y los `.mjs`, incluidos los de
+`scripts/` que traerá el [#3] —comprobado—. Dos comprobadores sobre los mismos
+ficheros no dan más cobertura, solo el mismo error impreso dos veces.
+
 **2. El orden de `pnpm check` es por coste, no por importancia.** Lint y formato
 tardan milisegundos; `astro check` ronda los dos segundos; el build, algo más.
 Falla antes lo más barato.
@@ -64,17 +70,14 @@ entra a formatear, no a revisar.
 
 ### El reparto queda escrito, y con él el hueco
 
-| Capa | Qué cubre |
-|---|---|
-| `oxlint` | JS/TS del *frontmatter* y de `scripts/`. Con tipos (vía tsrs) solo en `.ts` y `.mjs` |
-| `oxfmt` | formato de `.astro` (incluida la plantilla), `.ts`, `.mjs`, `.json`, `.css` |
-| `astro check` | tipos, props de componentes, imports que no resuelven, nombres que un módulo no exporta |
-| compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
-| `scripts/check.mjs` ([#3]) | enlaces internos y cobertura de rutas sobre `dist/` |
-| **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
+Qué cubre cada capa se mantiene en un solo sitio, y no es este: la tabla viva
+está en [`AGENTS.md`](../../AGENTS.md#qué-revisa-cada-capa--y-qué-no-revisa-nadie),
+porque le crecerá una fila cuando el [#3] añada `scripts/check.mjs`. Un ADR
+registra una decisión con su fecha; no se edita cada vez que la realidad avanza.
 
-Ese último hueco es la consecuencia que hay que aceptar a ojos abiertos: **nada
-en esta puerta opina sobre el marcado**. Taparlo significa meter ESLint y
+Lo que sí es consecuencia de esta decisión, y hay que aceptar a ojos abiertos:
+la última fila de esa tabla dice **nadie**. **Nada en esta puerta opina sobre el
+marcado**: ni a11y, ni un `<img>` sin `alt`. Taparlo significa meter ESLint y
 `eslint-plugin-astro` en un repo que quería vivir con una sola configuración de
 lint, y eso es un ticket aparte con su propia decisión, no un añadido de
 tapadillo aquí.
@@ -87,7 +90,11 @@ cosas que conviene saber de ella:
 
 - Si falta la dependencia, oxlint avisa por consola de que no encuentra el
   ejecutable y **sale con código 0**. O sea que la pata de tipos del lint puede
-  desaparecer sin que la puerta se ponga roja. Por eso está declarada y fijada.
+  desaparecer sin que la puerta se ponga roja: el peor modo de fallo que puede
+  tener una puerta. Por eso `pnpm lint` es `tsrs --version && oxlint`. Ese
+  `--version` es el guardia: imprime una línea y, si el binario de la plataforma
+  no resolvió, corta la cadena con un error en vez de dejar pasar un verde
+  incompleto.
 - Lo que aporta hoy es modesto: en este esqueleto solo hay dos ficheros que no
   sean `.astro`. Crece con el [#3], que mete `scripts/check.mjs`.
 

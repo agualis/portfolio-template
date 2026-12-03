@@ -8,7 +8,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "lint": "oxlint",
+    "lint": "tsrs --version && oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "astro check --minimumFailingSeverity warning",

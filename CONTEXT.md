@@ -328,3 +328,24 @@ mismo formateo se habría comido los espacios entre elementos *inline*
 adyacentes, y el fallo —visual, silencioso, sin romper el build— lo habría
 introducido la herramienta de formato. Es la primera vez que esa decisión del
 esqueleto paga.
+
+### `astro check` llega más lejos de lo que parece: también a los `.mjs`
+
+Al montar la puerta surgió la duda de quién comprueba los tipos de
+`astro.config.mjs` y de los futuros `scripts/*.mjs` del #3, que no son parte del
+sitio. Respuesta medida con un `scripts/prueba.mjs` con `// @ts-check` y un
+argumento del tipo equivocado: **lo cazan los tres** —`astro check` (que pasó de
+8 a 9 ficheros y lo reportó como `ts(2345)`), `tsrs --noEmit` y oxlint con
+`typeCheck`—.
+
+Por eso `typeCheck` se queda apagado en `.oxlintrc.json`: no cubre nada que
+`astro check` no cubra ya, y encender los dos solo imprime el mismo error en dos
+salidas. La redundancia que sí se mantiene es el guardia `tsrs --version` al
+principio de `pnpm lint`, que no comprueba código: comprueba que el motor de las
+reglas con tipos existe, porque sin él oxlint sigue saliendo con 0.
+
+Un detalle de `astro.config.mjs` que conviene no confundir: ahí `astro check`
+falla aunque el error sea de tipos, pero **no como diagnóstico, sino al
+evaluarlo** —carga el config para arrancar—. Un fallo en ese fichero rompe la
+puerta por tres sitios a la vez, y el mensaje que sale no es el del
+comprobador.
