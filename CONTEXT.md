@@ -1,0 +1,103 @@
+# CONTEXT.md
+
+Memoria técnica del repo: lo que se averiguó trabajando y que no se deduce
+leyendo el código. Si algo de aquí se convierte en una decisión estructural,
+su sitio es un ADR bajo `docs/adr/` (issue #12) y aquí queda el enlace.
+
+---
+
+## Astro: de la referencia (5.18.2) a la plantilla (7.4.14)
+
+`pasito-web` va en **Astro 5.18.2** y esta plantilla nace en **7.4.14**. Son dos
+*majors* de diferencia, así que **lo que se extrae de pasito se adapta, no se
+copia literal**. Verificado contra las guías oficiales de
+[v6](https://docs.astro.build/en/guides/upgrade-to/v6/) y
+[v7](https://docs.astro.build/en/guides/upgrade-to/v7/) y, donde se indica,
+reproducido a mano en este repo.
+
+### Lo que ya está resuelto en el esqueleto
+
+| Cambio | Cómo queda aquí |
+|---|---|
+| **Suelo de Node**: la guía de v6 pide ≥22.12.0; el `engines` de `astro@7.4.14` publicado en npm lo sube a **`>=22.23.4`** (comprobado con `npm view astro@latest engines`, que es la única fuente que lo dice con exactitud: las guías de actualización no citan el suelo de 7) | `.nvmrc` fija el *major* `24` y `engines.node` declara `>=22.23.4`. El CI (#6) lee `.nvmrc`, no una versión escrita a mano, para que no puedan divergir. |
+| **`compressHTML` pasa de `true` a `'jsx'`** | Fijado explícitamente en `true`. Ver más abajo: es la única decisión en la que nos salimos del valor por defecto del framework. |
+| **`image.responsiveStyles`** — había que comprobar si seguía existiendo en 7 o se había vuelto el comportamiento por defecto | **Sigue existiendo y sigue viniendo en `false`.** Lo que cambió en v6 es *cómo* se emiten esos estilos (antes se calculaban en runtime y se inyectaban en un atributo `style`; ahora se generan en un módulo virtual en tiempo de compilación), no la opción. Se mantiene encendida, como en pasito. |
+
+### Lo que muerde cuando se porten los tickets siguientes
+
+- **Zod sale de `astro/zod`**, no de `astro:content` ni de `astro:schema`: v6 los
+  deprecó. Astro 7 trae **Zod 4**. Afecta a cualquier web que defina colecciones
+  (la plantilla no trae ninguna, a propósito).
+- **Desaparecidos en v6**: `Astro.glob()`, `emitESMImage()`,
+  `<ViewTransitions />` y las colecciones de contenido *legacy*.
+- **El servicio de imágenes ya no amplía** nunca, y recorta por defecto sin
+  necesidad de `fit`.
+- **Endpoints con extensión en el nombre** (`sitemap.xml`, `robots.txt.ts`) se
+  sirven **solo sin barra final**, y eso es así *independientemente* de
+  `trailingSlash`. Con `trailingSlash: "always"` en el resto del sitio queda una
+  excepción que hay que tener presente en el SEO (#10) y en la normalización de
+  rutas del chequeo (#3): `/robots.txt` no lleva `/` al final y no es un fallo.
+- **Compilador en Rust** por defecto en 7, más estricto: una etiqueta sin cerrar
+  es error y el anidamiento inválido ya no se autocorrige. Al portar plantillas
+  de pasito, lo que allí pasaba en silencio aquí rompe el build. Es una mejora:
+  rompe en CI en vez de en producción.
+- **Markdown por defecto es Sätteri**, no remark/rehype, y
+  `@astrojs/markdown-remark` **ya no se instala solo**. Para usar plugins de
+  remark/rehype hay que instalarlo e indicar `markdown: { processor: unified() }`;
+  las opciones `markdown.remarkPlugins` y `markdown.rehypePlugins` siguen
+  funcionando, pero ahora también exigen ese paquete.
+- **`src/fetch.ts` es un nombre reservado** en 7 (el enrutado avanzado viene
+  activado). No crear ese fichero.
+- **`@astrojs/db` ya no existe** y por debajo va **Vite 8**.
+
+---
+
+## Por qué `compressHTML: true` y no el `'jsx'` de serie
+
+Astro 7 cambió el valor por defecto a `'jsx'`, que aplica las reglas de espacios
+en blanco de JSX. Reproducido en este repo con una página de prueba, mismo
+fuente, solo cambiando la opción:
+
+```astro
+<p>
+  <em>uno</em>
+  <em>dos</em>
+</p>
+```
+
+| `compressHTML` | Sale |
+|---|---|
+| `'jsx'` (por defecto en 7) | `<p><em>uno</em><em>dos</em></p>` → **«unodos»** |
+| `true` (lo que usamos) | `<p> <em>uno</em> <em>dos</em> </p>` → «uno dos» |
+
+`'jsx'` solo conserva el espacio si los dos elementos están en la **misma
+línea**; si el separador es un salto de línea, se lo come. En prosa castellana
+con enlaces y negritas, el formateador parte esas líneas por su cuenta, así que
+el fallo se introduce solo, sin que nadie lo escriba.
+
+Lo decisivo es el modo de fallar: **no rompe el build**. Sale como un error
+visual que alguien tiene que cazar leyendo la página, y en una plantilla pensada
+para que la use gente que no ha leído este fichero, eso es una trampa. `true`
+comprime sin pérdida y el precio es no poder usar las reglas de JSX, que aquí no
+hacen falta. La alternativa — dejar `'jsx'` y sembrar `{" "}` a mano — exige
+acordarse en cada párrafo.
+
+Si alguna web que nazca de aquí quiere el comportamiento de JSX, es un cambio de
+una línea en `astro.config.mjs`.
+
+---
+
+## `trailingSlash: "always"` + `build.format: "directory"`
+
+No son dos ajustes independientes: es **una** decisión. Juntos dejan una sola
+forma canónica de cada URL, la que acaba en `/`, y hacen que el disco tenga la
+misma forma que las URLs (`/sobre-mi/` ↔ `dist/sobre-mi/index.html`).
+
+Eso es lo que permite que el chequeo determinista (#3) verifique el sitio
+mirando ficheros en `dist/` en vez de levantar un servidor, y es lo que después
+hay que replicar en el `html_handling` de Cloudflare (#5) para que el CDN no
+sirva una segunda forma de cada URL. Si se cambia una de las dos piezas, hay que
+revisar las tres.
+
+Verificado en el esqueleto: con `SITE_URL = "https://ejemplo.com"`, el sitemap
+generado contiene `https://ejemplo.com/`, con barra final.
