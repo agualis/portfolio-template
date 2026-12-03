@@ -113,3 +113,38 @@ evaluarlo** —carga el config para arrancar—. Un fallo en ese fichero rompe l
 puerta por tres sitios a la vez, y el mensaje que sale no es el del
 comprobador.
 
+
+### `pnpm check` en local no es `pnpm check` en el CI: los tipos generados
+
+El orden de `check:previo` es `lint && format:check && typecheck && build`, y de
+ahí sale un punto ciego que **solo aparece en el CI**: el `lint` corre antes del
+`build`, y hay tipos globales que **los genera el build**.
+
+Le pasó al #10. `src/imagen-og.ts` usaba `ImageMetadata`, que Astro declara en
+`.astro/types.d.ts`. En local la puerta salió verde las veinte veces, porque ese
+directorio ya estaba de un build anterior. En el CI, con el árbol recién
+clonado, oxlint paró con:
+
+```
+src/imagen-og.ts: 'ImageMetadata' is an 'error' type that acts as 'any' and
+overrides all other types in this union type.
+```
+
+Dos cosas que aprender de esto, en orden de utilidad:
+
+- **La regla para escribir código**: en los `.ts` y `.mjs`, los tipos de Astro
+  se **importan** (`import type { ImageMetadata } from "astro"`) en vez de
+  tomarlos del global. El global es legítimo dentro de un `.astro` —a esos los
+  comprueba `astro check`, que sincroniza por su cuenta— pero en un `.ts` que
+  lee oxlint antes del build no existe todavía.
+- **Cómo reproducir un fallo del CI en local**: aparta los tipos generados y
+  vuelve a pasar la puerta. Es la única forma de que el árbol local se parezca
+  al del CI.
+
+  ```sh
+  mv .astro /tmp/astro-generado && pnpm check
+  ```
+
+Reordenar `check:previo` para construir antes de lintar sería la otra salida, y
+no se tomó: pondría el paso más lento delante de los tres más rápidos, y lo que
+se gana es tapar un caso que la regla de arriba ya cubre.

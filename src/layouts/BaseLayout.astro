@@ -4,17 +4,20 @@
  *
  * Está desnudo a propósito. Lo que hace es lo que toda página necesita y nadie
  * quiere escribir dos veces —título compuesto, canonical, description, Open
- * Graph— y nada más. Fuera quedan la paleta, las fuentes y los adornos de la
- * web de referencia: eso lo pone cada sitio encima.
+ * Graph y el JSON-LD del sitio— y nada más. Fuera quedan la paleta, las fuentes
+ * y los adornos de la web de referencia: eso lo pone cada sitio encima.
  *
- * Tampoco lleva JSON-LD. La referencia tenía un `LocalBusiness` cableado con la
- * dirección y el horario del centro, que es justo lo que una plantilla no puede
- * dar por supuesto; vuelve parametrizado en #10.
+ * El JSON-LD se compone en `src/datos-estructurados.ts` y aquí solo se imprime.
+ * Que salga del layout y no de cada página es el punto: así las veinte páginas
+ * publican **una** entidad con el mismo `@id` y no veinte negocios distintos.
  */
+import { getImage } from "astro:assets";
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { SITE, SITE_URL } from "../config";
+import { datosEstructurados } from "../datos-estructurados";
+import { ANCHO_OG, FORMATO_OG, IMAGEN_OG } from "../imagen-og";
 
 interface Props {
   /** Título de la página, sin el nombre del sitio: se compone aquí. */
@@ -22,13 +25,15 @@ interface Props {
   /** `meta description` propia. Sin ella se usa la del sitio. */
   descripcion?: string;
   /**
-   * Imagen para compartir, como ruta absoluta del sitio (`/og/algo.png`).
+   * Imagen para compartir **solo en esta página**. Sin ella se usa la del sitio
+   * (`IMAGEN_OG`), y si tampoco hay, no se emite ninguna etiqueta de imagen.
    *
-   * Sin ella no se emite ninguna etiqueta de imagen. No hay respaldo por
-   * defecto, y el motivo está en CONTEXT.md, «El layout no pone `og:image` por
-   * defecto».
+   * Se admiten las dos formas porque las dos ocurren: una imagen importada de
+   * `src/assets/` —lo normal, y pasa por el pipeline de `astro:assets` igual
+   * que la del sitio— o una ruta absoluta del sitio (`/og/algo.png`) para una
+   * que ya esté en `public/` o la genere otra cosa.
    */
-  imagen?: string;
+  imagen?: string | ImageMetadata;
 }
 
 const { titulo, descripcion = SITE.descripcion, imagen } = Astro.props;
@@ -41,7 +46,42 @@ const tituloCompleto = `${titulo} | ${SITE.nombre}`;
 // `Astro.url.pathname` ya trae la barra final (trailingSlash: "always").
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 
-const ogImagen = imagen ? new URL(imagen, SITE_URL).href : undefined;
+/**
+ * Una imagen en la forma en que se puede publicar: URL absoluta del sitio.
+ *
+ * Lo que llega como `ImageMetadata` pasa por `getImage`, que es lo que la
+ * optimiza y le pone el hash en el nombre; lo que llega como cadena ya es una
+ * ruta servible. Y absoluta en los dos casos, porque las redes sociales no
+ * resuelven rutas relativas al leer el `<head>`.
+ */
+const urlDeImagen = async (fuente: string | ImageMetadata | undefined) => {
+  if (!fuente) return undefined;
+  const ruta =
+    typeof fuente === "string"
+      ? fuente
+      : (
+          await getImage({
+            src: fuente,
+            width: ANCHO_OG,
+            format: FORMATO_OG,
+            // Sin esto Astro genera el juego de anchos de `image.layout`
+            // (astro.config.mjs) y emite seis ficheros para una imagen que se
+            // sirve una sola vez, en una etiqueta que no tiene `srcset`.
+            layout: "none",
+          })
+        ).src;
+  return new URL(ruta, SITE_URL).href;
+};
+
+// La del sitio y la de esta página se resuelven por separado a propósito: la
+// etiqueta de Open Graph admite la particular de la página —es el enlace de
+// *esta* página el que se comparte— pero la ficha del JSON-LD lleva siempre la
+// del sitio. Son una sola entidad con un solo `@id`, así que una `image` que
+// cambie de una página a otra es la misma incoherencia que varios `@id`.
+const imagenDelSitio = await urlDeImagen(IMAGEN_OG);
+const ogImagen = (await urlDeImagen(imagen)) ?? imagenDelSitio;
+
+const jsonLd = datosEstructurados(imagenDelSitio);
 ---
 
 <!doctype html>
@@ -72,6 +112,11 @@ const ogImagen = imagen ? new URL(imagen, SITE_URL).href : undefined;
       </>
     )}
 
+    {/* Datos estructurados del sitio. `is:inline` para que Astro no intente
+        procesarlo como un script de JavaScript —no lo es— y lo deje tal cual.
+        El contenido ya viene escapado de `datos-estructurados.ts`, que es donde
+        se explica por qué eso no se deja a quien lo imprime. */}
+    <script type="application/ld+json" is:inline set:html={jsonLd} />
     {/* Hueco para lo que solo necesita una página: un JSON-LD concreto, un
         `noindex`, una hoja de estilo suelta. Evita tener que añadir una prop al
         layout por cada caso particular. */}

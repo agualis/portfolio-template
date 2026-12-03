@@ -129,6 +129,56 @@ por lista.
 > monta el issue #11, y le toca **mover** esta sección a su orden —después de
 > rellenar `config.ts` y antes de publicar—, no volver a escribirla.
 
+## El SEO: dos decisiones y una comprobación
+
+El sitemap, el `robots.txt` y los `canonical` salen solos de `SITE_URL`: no hay
+nada que hacer con ellos más que rellenar el dominio. Lo que **no** se puede
+dejar por defecto son dos cosas de [`src/config.ts`](src/config.ts) y
+[`src/imagen-og.ts`](src/imagen-og.ts):
+
+1. **`TIPO_ENTIDAD`** — qué es este sitio para Google: `Person` (alguien que se
+   ofrece a sí mismo), `ProfessionalService` (un servicio con nombre propio, con
+   local o sin él) o `LocalBusiness` (un negocio al que la gente va). Viene en
+   `ProfessionalService`, que es el que menos supone. Elegir `LocalBusiness` por
+   inercia —es lo que usan casi todos los ejemplos que se encuentran— hace que
+   Google espere dirección postal y horario de un autónomo que trabaja desde
+   casa.
+2. **La imagen de compartir.** La plantilla trae el cableado y no la imagen,
+   a propósito: sin ella la tarjeta sale con título y descripción, que se ve
+   bien, y una de relleno que nadie sustituye se publica justo donde más se ve.
+   Para ponerla, deja el fichero en `src/assets/` y descomenta las dos líneas de
+   `src/imagen-og.ts`.
+
+Si hay local a la calle, además: `CONTACTO.direccion`, `cp`, `coords`,
+`mapsUrl` y `HORARIO`. Todos opcionales, y lo que falte simplemente no se
+publica — un JSON-LD con campos vacíos es peor que no tenerlo.
+
+### Y una vez publicado, dos `curl`
+
+No se automatizan porque la puerta de calidad mira `dist/` y esto es lo que de
+verdad sirve el CDN. Es el fallo silencioso perfecto: no rompe el build, no
+rompe ninguna página, y Google no encuentra el sitemap.
+
+```sh
+curl -sI https://tu-dominio.com/robots.txt          # 200, sin Location
+curl -sI https://tu-dominio.com/sitemap-index.xml   # 200
+```
+
+Lo que se busca en la primera es que **no** haya redirección a `/robots.txt/`:
+el sitio va con barra final en todas sus URLs y esa es la única excepción. Está
+comprobado contra el runtime de Workers en local —la medición, en
+[`docs/contexto/seo.md`](docs/contexto/seo.md)— pero contra el despliegue real
+solo se puede mirar con la web en pie.
+
+Y el tercer paso, que no es un `curl`: pasar la portada por el
+[Rich Results Test](https://search.google.com/test/rich-results) de Google, que
+necesita una URL pública y es lo único que confirma que la ficha del negocio se
+entiende al otro lado.
+
+> Esta sección va aquí por lo mismo que la del formulario: el ritual de arranque
+> lo monta el issue #11, y le toca **mover** estos pasos a su orden, no volver a
+> escribirlos.
+
 ## Orden de trabajo
 
 Los tickets viven en los [issues](https://github.com/agualis/portfolio-template/issues).
@@ -141,7 +191,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
  ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐  ── hechos los dos
  │                          ├─ #8 legales     │  ── hecho: los tres, desde config.ts
  │                          ├─ #9 formulario  │  ── hecho el cableado; el envío real, al publicar
- │                          └─ #10 SEO        │
+ │                          └─ #10 SEO        │  ── hecho el cableado; el curl contra el host real y el validador de Google, al publicar
  ├─ #2 puerta estática ── hecho: pnpm check ─┤
  └─ #5 Cloudflare ── hecho: wrangler.jsonc ─┬┘
                                             └─ #6 CI ── hecho: deploy + PR

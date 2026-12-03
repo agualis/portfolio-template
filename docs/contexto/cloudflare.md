@@ -56,9 +56,15 @@ regla casa con cualquier `<algo>.<algo>.workers.dev` sin nada que rellenar. El
 Lo que está documentado y lo que es inferencia, porque el límite importa:
 Cloudflare publica el patrón de dos placeholders y dice que sirve para
 `*.*.workers.dev`; **no** dice que un host con una etiqueta más no case. Por la
-regla del delimitador no debería, y así está escrito en `_headers`. No se ha
-reproducido en vivo: haría falta un despliegue real y un `curl`, que es trabajo
-del #6.
+regla del delimitador no debería, y así está escrito en `_headers`.
+
+**Reproducido después, en el #10**, y las tres filas salieron como se esperaba:
+con `wrangler dev` sirviendo `dist/` y `curl -H "Host: ..."`, el host de
+`workers.dev` recibe `X-Robots-Tag: noindex`, el dominio real **no** lo hereda
+—que es el fallo caro— y un host con tres etiquetas no casa. La tabla y la
+receta están en [`seo.md`](seo.md). Sigue sin haberse medido contra un
+despliegue real, pero ya no es una deducción: es el mismo runtime y el mismo
+fichero.
 
 Dos detalles de la misma página que conviene no descubrir a base de intentos:
 las URLs absolutas **deben empezar por `https`**, no se admite puerto en la
@@ -123,8 +129,9 @@ que no hay que filtrarla a mano.
 Por eso la página existe, y es trabajo que el #5 no pedía: la opción **sin** un
 `404.html` sería configuración con aspecto de activa que no hace nada, que es lo
 que este fichero persigue en `image.responsiveStyles`. Lleva `noindex` por el
-slot `head` de `BaseLayout`, que es su primer uso real en el repo. Su texto es
-contenido, así que el #10 puede querer revisarlo.
+slot `head` de `BaseLayout`, que es su primer uso real en el repo. El #10 revisó
+su texto y lo dejó como estaba: es neutro y no promete nada que la plantilla no
+tenga, que era justo el criterio.
 
 ### El host de `workers.dev` del `_headers` no hace saltar el chequeo
 

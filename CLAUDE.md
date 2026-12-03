@@ -12,8 +12,9 @@ El resto de la documentación de agentes se lee **cuando hace falta**:
 | entender por qué una decisión técnica es la que es | [`CONTEXT.md`](CONTEXT.md), que es un índice: te manda al único fichero de [`docs/contexto/`](docs/contexto/) que te hace falta |
 | responder una pregunta rápida o hacer una edición suelta | nada de lo anterior |
 
-No leas `AGENTS.md` «por si acaso», y no leas `docs/contexto/` entero: son unos
-15.000 tokens y ningún trabajo necesita los nueve temas a la vez.
+No leas `AGENTS.md` «por si acaso», y no leas `docs/contexto/` entero: son
+muchos miles de tokens y ningún trabajo necesita todos los temas a la vez. Abre
+`CONTEXT.md`, que es el índice, y de ahí el que te toque.
 
 ## `pasito-web` es de solo lectura
 
