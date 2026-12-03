@@ -20,7 +20,8 @@ El **espinazo de infraestructura** de una web estática, no un tema ni un diseñ
 - Una puerta de calidad determinista (`pnpm check`) que falla ante enlaces
   internos rotos y rutas de navegación sin página.
 - Despliegue en Cloudflare Workers static assets con un push a `main`.
-- La capa de harness para agentes (`AGENTS.md`, `CONTEXT.md`, `docs/adr/`).
+- La capa de harness para agentes (`AGENTS.md`, `CONTEXT.md` + `docs/contexto/`,
+  `docs/adr/`).
 - La capa legal y de contacto para autónomos en España: aviso legal,
   privacidad, cookies, consentimiento RGPD y formulario sin backend.
 

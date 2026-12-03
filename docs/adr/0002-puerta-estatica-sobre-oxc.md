@@ -153,7 +153,8 @@ esperaría: el `import` roto lo caza el **typecheck**, no el lint —`import/no-
 no entra con estas categorías—, y el `<div>` sin cerrar lo cazan tres capas a la
 vez, una de ellas el propio compilador de Astro 7.
 
-El detalle de cómo se midió cada cosa está en [`CONTEXT.md`](../../CONTEXT.md).
+El detalle de cómo se midió cada cosa está en
+[`docs/contexto/puerta-estatica.md`](../contexto/puerta-estatica.md).
 
 [#2]: https://github.com/agualis/portfolio-template/issues/2
 [#3]: https://github.com/agualis/portfolio-template/issues/3
