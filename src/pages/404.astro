@@ -1,0 +1,37 @@
+---
+/*
+ * Página de error 404.
+ *
+ * Existe por una razón concreta y no por completismo: wrangler.jsonc lleva
+ * `not_found_handling: "404-page"`, y sin un `dist/404.html` esa opción sería
+ * configuración con aspecto de activa que no hace nada —Workers seguiría
+ * sirviendo su página genérica— que es justo lo que CONTEXT.md persigue.
+ *
+ * Astro trata `404.astro` como caso especial y la emite en `dist/404.html`, no
+ * en `dist/404/index.html`, aunque el sitio vaya en `build.format: "directory"`.
+ * Eso es lo que Workers busca, así que las dos piezas encajan sin configurar
+ * nada más.
+ *
+ * El texto es deliberadamente neutro: no promete un buscador ni un mapa del
+ * sitio, que es lo que una plantilla no puede dar por hecho. La salida es la
+ * portada, que es la única ruta que la plantilla garantiza.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout titulo="Página no encontrada">
+  {/* Una 404 nunca debe indexarse: Google la trataría como una página real del
+      sitio y la enseñaría en los resultados. El `canonical` que compone
+      BaseLayout no lo evita, así que va la cabecera explícita. Este es el caso
+      de uso del slot `head`. */}
+  <meta slot="head" name="robots" content="noindex" />
+
+  <h1>Página no encontrada</h1>
+  <p>
+    La dirección que has abierto no existe o ha cambiado. Puede que el enlace esté roto o que la
+    página se haya movido.
+  </p>
+  <p>
+    <a href="/">Volver a la portada</a>
+  </p>
+</BaseLayout>

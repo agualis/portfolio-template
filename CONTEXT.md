@@ -465,3 +465,85 @@ Vitest por lo que ya dice la sección del empaquetador:
 este repo no tiene ni un test, y traer un ejecutor para estrenarlo con uno es la
 clase de configuración con aspecto de activa que este fichero persigue. Cuando
 el repo tenga una razón para tener tests, estos son los primeros candidatos.
+
+---
+
+## Cloudflare: lo que se midió al montar el despliegue
+
+La decisión —**Workers static assets y no Pages**— es estructural y su sitio es
+el ADR de hosting que escribe el #12; el resumen vive en la cabecera de
+[`wrangler.jsonc`](wrangler.jsonc), junto a la config que describe. Aquí quedan
+solo las comprobaciones.
+
+### `wrangler` 4.x acepta la config sin decir nada… y no mira `_redirects`
+
+Verificado con `wrangler@4.170.0` y `wrangler deploy --dry-run` (no necesita
+credenciales): lee `wrangler.jsonc`, resuelve `assets.directory`, reporta
+*«Read 6 files from the assets directory»* y sale sin un solo aviso. Ni
+`html_handling` ni `not_found_handling` le parecen raros, y no echa de menos un
+`main`: un proyecto de solo assets es un caso soportado, no un apaño.
+
+Lo valioso es el límite que salió al comprobarlo. **El *dry run* no valida
+`_redirects` ni `_headers`.** Medido sembrando una línea basura en
+`dist/_redirects`:
+
+```
+esto no es una regla valida 999 extra
+```
+
+wrangler sale con la **misma** salida de éxito, sin avisar. O sea: esos dos
+ficheros son los únicos del repo cuya sintaxis **nadie comprueba** —ni la puerta
+de calidad, ni el *dry run*—. Los errores de parseo los reporta Cloudflare en la
+salida del despliegue real, con la web ya publicándose. Está en la tabla de
+AGENTS.md, en la fila de lo que no revisa nadie, porque es donde se busca.
+
+### El host de `workers.dev` del `_headers` no hace saltar el chequeo
+
+Casi-colisión que conviene tener fichada, porque es frágil por accidente y no
+por diseño: `check.mjs` marca cualquier URL con sufijo `.workers.dev`
+(`SUFIJOS_NO_PUBLICABLES`), y la plantilla de `noindex` de `public/_headers`
+lleva un host de `workers.dev` **a propósito y absoluto**. No choca por dos
+razones independientes: la regla va comentada, y sobre todo `check.mjs` solo
+abre ficheros `.html` y `.xml`, mientras que `dist/_headers` no tiene extensión.
+
+Si algún día el chequeo se amplía a `_redirects` o `_headers` —la versión
+genérica que el #3 dejó pendiente, «todo destino de `_redirects` resuelve en
+`dist/`»—, ese host tiene que quedar exento explícitamente. Si no, la puerta
+rompería ante la única línea del repo que *debe* nombrar el dominio de staging.
+
+### La asimetría que origina el error de las 301 entre dominios
+
+Mismo formato, mismo directorio, dos alcances distintos:
+
+| Fichero | Enruta por path | Discrimina por hostname |
+|---|---|---|
+| `public/_redirects` | sí | **no** |
+| `public/_headers` | sí | **sí**, si se escribe el host completo |
+
+De la segunda fila vive la regla de `noindex`, que se queda en staging y no
+viaja al dominio real en el cutover. De la primera sale el error habitual: la
+301 de `ejemplo.com` al canónico escrita en `_redirects` **no falla, no hace
+nada**, y el dominio viejo sigue sirviendo una copia del sitio. Eso se resuelve
+con una *Redirect Rule* de zona en el panel de Cloudflare, que no está
+versionada en ningún fichero. Los dos ficheros lo llevan escrito en su cabecera.
+
+### `404.astro` y `not_found_handling` encajan sin configurar nada
+
+`not_found_handling: "404-page"` busca un `dist/404.html`. Medido: Astro trata
+`404.astro` como caso especial y la emite ahí, **no** en `dist/404/index.html`,
+aunque el sitio vaya en `build.format: "directory"`. Y `@astrojs/sitemap` la
+excluye por su cuenta —`sitemap-0.xml` trae un solo `<loc>`, la portada—, así
+que no hay que filtrarla a mano.
+
+Por eso la página existe: la opción **sin** un `404.html` sería configuración
+con aspecto de activa que no hace nada, que es lo que este fichero persigue en
+`image.responsiveStyles`. Lleva `noindex` por el slot `head` de `BaseLayout`,
+que es su primer uso real en el repo.
+
+### `oxfmt` sí entra en los `.jsonc`
+
+`wrangler.jsonc` entró en la puerta de formato a la primera —de 15 ficheros a
+16— y el formateador **conserva los comentarios**: lo único que cambió fue
+añadir comas finales en el último miembro de cada objeto. Es JSONC válido y
+wrangler lo acepta. Convenía comprobarlo antes de confiar un fichero con 40
+líneas de comentarios a una herramienta que podía tratarlo como JSON estricto.

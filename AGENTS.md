@@ -121,14 +121,16 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | Capa | Qué cubre |
 |---|---|
 | `oxlint` | JS/TS del *frontmatter* y de `scripts/`. Las reglas con tipos (vía `tsrs`) solo alcanzan `.ts` y `.mjs` |
-| `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.css`. El markdown queda fuera a propósito |
+| `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.jsonc` (conserva los comentarios), `.css`. El markdown queda fuera a propósito |
 | `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
 | `scripts/check.mjs` | enlaces internos, cobertura de rutas y coherencia de dominio sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
+| **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en CONTEXT.md). Los errores los reporta Cloudflare al desplegar |
 
 Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
-`<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú.
+`<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú. Lo
+mismo si tocas los dos ficheros de Cloudflare.
 
 El seam de `scripts/check.mjs` es `dist/`, no el código: se comprueba lo que de
 verdad se va a servir. Su cabecera explica las dos puertas y, más útil para un
