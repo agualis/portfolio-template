@@ -1,0 +1,131 @@
+# AGENTS.md
+
+## Qué es este repo
+
+**`portfolio-template`**: el **espinazo de infraestructura** de una web estática
+de escaparate (portfolio, web de autónomo, folleto sin CMS ni backend). Es una
+plantilla, no un proyecto: lo que entra aquí tiene que valer para la siguiente
+web, no solo para la primera.
+
+Stack: **Astro 7 estático** (pnpm) · **Cloudflare Workers static assets** ·
+GitHub Actions · puerta de calidad determinista sobre `dist/`.
+
+**Estado: en construcción.** El espinazo se monta en los
+[issues](https://github.com/agualis/portfolio-template/issues) #1 a #12; el
+orden de trabajo está en el [README](README.md).
+
+Lo que este repo **deliberadamente no trae** — no lo añadas sin reabrir la
+decisión en un ADR: modelo de contenido (las colecciones las define cada web) y
+diseño o paleta (solo un layout mínimo y legible).
+
+---
+
+## ANDAMIO TEMPORAL · El proyecto de referencia
+
+> **Esta sección se borra al estrenar la plantilla** (issue #11): contiene una
+> ruta absoluta de la máquina del autor y no debe viajar a las webs que nazcan
+> de aquí.
+
+Casi todo lo que se construye aquí se **extrae** de la web de Terapia Pasito a
+Paso, que es el primer sitio real hecho con este stack:
+
+- **Copia local:** `/Users/cacaguate/pasito/web`
+- **GitHub:** [`agualis/pasito-web`](https://github.com/agualis/pasito-web)
+
+### Es de SOLO LECTURA. No se escribe en él.
+
+No es una preferencia de estilo: **ese repo publica en cada push a `main`**
+(`.github/workflows/deploy.yml`, `on: push: branches: [main]`) y sirve la web de
+un cliente real en producción. Un commit distraído durante una extracción la
+republica. Se lee, se copia lo que haga falta, y se escribe **aquí**.
+
+### Cómo abrir la sesión
+
+El directorio de trabajo es este repo; pasito se añade como directorio
+adicional para poder leerlo:
+
+```sh
+cd /Users/cacaguate/portfolio-template
+claude --add-dir /Users/cacaguate/pasito/web
+```
+
+Si la sesión ya está abierta sin él: `/add-dir /Users/cacaguate/pasito/web`.
+
+### Dónde está cada cosa en pasito
+
+Rutas relativas a `/Users/cacaguate/pasito/web`:
+
+| En pasito | Alimenta |
+|---|---|
+| `package.json`, `astro.config.mjs`, `tsconfig.json` | #1 esqueleto |
+| `scripts/check.mjs` | #3 chequeo determinista — **la pieza más valiosa** |
+| `src/config.ts` | #4 fuente única de verdad |
+| `src/layouts/BaseLayout.astro`, `src/components/{Header,Footer}.astro` | #4 layout mínimo |
+| `wrangler.jsonc`, `public/_headers`, `public/_redirects` | #5 Cloudflare |
+| `.github/workflows/deploy.yml` | #6 CI |
+| `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `docs/agents/` | #7 harness |
+| `src/pages/{aviso-legal,privacidad,cookies}.astro` | #8 legales |
+| `src/pages/contacto.astro` | #9 formulario |
+| `src/pages/robots.txt.ts` | #10 SEO |
+| `docs/adr/` | #12 ADRs semilla |
+
+**No se porta**: sus colecciones de contenido (`src/content.config.ts`, talladas
+a medida de ese centro), su paleta y fuentes, `PaginaFicha.astro`,
+`WhatsAppFloat`, `InstagramFloat`, y todo lo específico del cliente.
+
+Y dos avisos sobre la referencia: pasito va en **Astro 5.18.2** y esto nace en
+**7.x** — lo que se extraiga hay que adaptarlo, no copiarlo literal (los cambios
+que nos afectan están listados en el #1). Pasito **no tiene oxlint ni typecheck
+enchufado**: el #2 es trabajo nuevo, ahí no hay nada que leer.
+
+---
+
+## La puerta de calidad
+
+**Todavía no existe.** La montan los issues #1, #2 y #3. Mientras tanto, lo que
+hay es `pnpm build`.
+
+Cuando exista, el contrato es el de pasito: `pnpm check` **verde antes de cada
+commit**, y dos puertas con exigencias distintas, porque una web en construcción
+no se mide con la vara de una publicada:
+
+| Comando | Cuándo | Qué exige |
+|---|---|---|
+| `pnpm check` | antes de cada commit | regresión: lint, tipos, build, enlaces internos rotos. Una ruta planificada pero sin construir **avisa, no rompe**. |
+| `pnpm check:release` | antes de publicar; lo corre el CI | lo anterior **más** cobertura: todas las rutas de `NAV` existen en `dist/`. |
+
+El seam es `dist/`, no el código: se comprueba lo que de verdad se va a servir.
+
+---
+
+## Tickets
+
+Viven como **GitHub issues en este repo**. No hay markdown local de tickets.
+
+```sh
+gh issue list                 # el frente de trabajo
+gh issue view <n>             # leer un ticket entero
+gh issue comment <n> -b "…"   # dejar constancia de una decisión
+```
+
+**Ojo si vienes de pasito**: allí los issues son ficheros markdown bajo
+`.scratch/<slug>/` y su `docs/agents/issue-tracker.md` lo dice así. **Aquí no.**
+Si escribes especificaciones en `.scratch/`, los tickets de verdad envejecen en
+GitHub y acabas con dos fuentes de verdad en desacuerdo. El issue #7 reescribe
+ese fichero para GitHub.
+
+---
+
+## Convenciones
+
+- **Castellano** en todo: código, comentarios, commits, documentación, issues.
+- **El comentario explica el *porqué*, no repite la línea.** Es el estilo de
+  pasito y es la razón de que su configuración se entienda un año después. Si un
+  comentario se limita a narrar lo que el código ya dice, sobra.
+- **Decisiones estructurales → `docs/adr/`** (issue #12), con el formato de
+  pasito: `Status` con fecha, `Owner`, Contexto, Decisión, Consecuencias. Un ADR
+  posterior **revisa** a otro, no lo borra.
+- **Ningún dato del sitio duplicado**: dominio, contacto, navegación y titular
+  salen de `src/config.ts` (issue #4). Si un dato aparece dos veces, es un bug.
+- **Al implementar un ticket se trabaja en un git worktree** — ver
+  [`CLAUDE.md`](CLAUDE.md).
