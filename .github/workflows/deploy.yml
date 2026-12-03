@@ -10,7 +10,7 @@
 # `CLOUDFLARE_ACCOUNT_ID`), con los permisos exactos del token y de dónde se
 # saca cada uno, están documentados en el README. Es el paso que más fricción da
 # al estrenar la plantilla y no se deduce de este YAML.
-name: Deploy
+name: Despliegue
 
 on:
   push:
@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
+  despliegue:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -61,9 +61,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # La puerta. Lint, formato, tipos, build y el chequeo sobre `dist/` en
-      # modo cobertura: toda ruta declarada en `NAV` y `RUTAS_EXTRA` tiene que
-      # existir de verdad en la salida del build.
+      # La puerta, y el único paso cuyo sitio en el fichero es parte del
+      # contrato: va ANTES del despliegue y sin `continue-on-error`, así que su
+      # exit 1 mata el job con wrangler sin estrenar. Quien añada ahí un
+      # `continue-on-error` deja de tener una puerta.
       - run: pnpm check:release
 
       # Sitio estático sobre "Workers static assets", no sobre Pages. El

@@ -17,11 +17,8 @@ on:
     # el check, y se queda en rojo con el problema ya arreglado — o, al revés,
     # en verde con el cuerpo ya roto.
     #
-    # El precio es que editar el cuerpo o el título relanza también `pnpm
-    # check`. Se acepta a sabiendas: partirlo en dos jobs para ahorrar ese
-    # minuto obliga a saltarse uno con un `if`, y un job saltado se reporta
-    # como "skipped", que las reglas de rama cuentan como aprobado. Volvería a
-    # ser una puerta que no avisa, que es justo lo que se quiere evitar.
+    # El precio —que editar el título relance también `pnpm check`— se acepta a
+    # sabiendas; el porqué de no partirlo en dos jobs, en docs/contexto/ci.md.
     types: [opened, edited, synchronize, reopened]
 
 # Un push nuevo cancela la revisión de la versión anterior de la misma PR. Aquí
@@ -41,18 +38,15 @@ jobs:
       # Va primero y no necesita el checkout: cuesta un segundo y evita gastar
       # dos minutos de runner cuando lo que falla es una línea del cuerpo.
       #
-      # Tapa un agujero real: la convención de cerrar el ticket con la palabra
-      # clave **en inglés** está documentada en AGENTS.md, pero hasta ahora nada
-      # la validaba. El #5 se quedó abierto con su PR ya fusionada porque el
-      # cuerpo decía «Cierra #5» y GitHub solo reconoce el juego en inglés.
+      # Tapa un agujero real: el #5 se quedó abierto con su PR ya fusionada
+      # porque el cuerpo decía «Cierra #5», y GitHub solo reconoce el juego de
+      # palabras clave en inglés. Es un guard de **forma, no de verdad**: casa
+      # la línea, no comprueba que el número sea el ticket correcto.
       #
-      # Es un guard de FORMA, no de verdad: comprueba que la línea casa, no que
-      # el número sea el ticket correcto. Cubre el fallo que ya ocurrió, que es
-      # escribirla en el idioma del repo.
-      #
-      # Si alguna vez molesta —un arreglo del propio harness, un bump de
-      # dependencias que no cierra ningún ticket—, la salida es una etiqueta
-      # `sin-ticket` que haga este paso condicional. No es quitar el guard.
+      # El regex admite las nueve palabras clave de GitHub, los dos puntos
+      # opcionales (`Closes: #6`) y la forma `owner/repo#6`, y exige frontera de
+      # palabra para que `discloses #6` no cuele. Las 34 formas con las que se
+      # comprobó, y la salida si algún día molesta, en docs/contexto/ci.md.
       - name: La PR referencia un ticket de forma que GitHub lo cierre
         env:
           # Por `env` y no interpolado en el `run`. Es texto que escribe quien
@@ -60,7 +54,7 @@ jobs:
           # shell. Como variable de entorno es un dato y no código.
           CUERPO: ${{ github.event.pull_request.body }}
         run: |
-          grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) +#[0-9]+' <<< "$CUERPO" \
+          grep -qiE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +([[:alnum:]._-]+/[[:alnum:]._-]+)?#[0-9]+' <<< "$CUERPO" \
             || { echo "::error::El cuerpo de la PR no cierra ningún ticket. Se escribe 'Closes #<n>', en inglés — ver AGENTS.md."; exit 1; }
 
       - uses: actions/checkout@v7
@@ -76,7 +70,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Lint, formato, tipos, build y el chequeo de regresión sobre `dist/`. Las
-      # rutas declaradas pero aún sin construir avisan y no rompen: eso lo exige
-      # `check:release` al publicar.
+      # La puerta de regresión. Una ruta declarada pero aún sin construir avisa
+      # y NO rompe aquí: así se puede declarar la navegación antes de escribir
+      # las páginas sin tener la rama en rojo. Eso lo exige `check:release`.
       - run: pnpm check

@@ -95,16 +95,40 @@ shell. Va como variable de entorno, donde es un dato y no código. En
 `deploy.yml` eso sería además inyección en un job con los secretos de
 despliegue a mano.
 
-El regex se comprobó contra 24 casos. Casan los diez de GitHub
-(`close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
-`resolve`/`resolves`/`resolved`, con `#n`), en cualquier posición del cuerpo y
-sin importar mayúsculas. **No** casan: «Cierra #5» —el fallo real que originó
-esto, el del #5—, «Arregla #6», «Soluciona #6», `Closes#6` sin espacio (GitHub
-tampoco cierra con eso), «Ver #6 para contexto» y el cuerpo vacío.
+El regex se comprobó contra 34 casos, y tres de las formas que admite salieron
+de leerse la documentación de GitHub en vez de darlas por sabidas. Las nueve
+palabras clave son `close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
+`resolve`/`resolves`/`resolved`, y además:
+
+- **Los dos puntos son válidos.** GitHub lo dice literal: *«The keywords can be
+  followed by colons or in uppercase. For example: `Closes: #10`, `CLOSES #10`,
+  or `CLOSES: #10`»*. La primera versión del regex exigía espacio (` +#`) y
+  rechazaba `Closes: #6`, que **sí cierra el ticket**: un falso negativo, que
+  es la dirección mala —la PR correcta en rojo.
+- **`owner/repo#6` también cierra**, para un ticket de otro repo. Aquí no se
+  usa, pero rechazarlo no aporta nada.
+- **Hace falta frontera de palabra.** Sin ella, `discloses #6` colaba: `closes`
+  casa dentro de la palabra. De ahí el `(^|[^[:alnum:]])` del principio.
+
+Lo que **no** casa, y debe seguir sin casar: «Cierra #5» —el fallo real que
+originó esto, el del #5—, «Arregla #6», «Soluciona #6», «Ver #6 para contexto»,
+`Closes#6` sin separación (GitHub tampoco cierra con eso) y el cuerpo vacío.
 
 Es un guard de **forma, no de verdad**: comprueba que la línea casa, no que el
 número sea el ticket correcto. Cubre el fallo que ya ocurrió, que es escribirla
-en el idioma del repo.
+en el idioma del repo. Si alguna vez molesta —un arreglo del propio harness, un
+bump de dependencias que no cierra ningún ticket—, la salida es una etiqueta
+`sin-ticket` que haga el paso condicional; **no** es quitar el guard.
+
+Solo usa ERE de POSIX (`[[:alnum:]]`, alternancia, `?`, `+`), así que no depende
+de si el runner trae GNU grep o otro: se comprobó en local con ugrep y las
+construcciones son las mismas en los dos.
+
+Con la misma honestidad que el resto de este fichero: esos 34 casos se pasaron
+con un script de usar y tirar que **no está en el repo**, así que nada los
+vuelve a correr. Si el regex se toca, se re-comprueban a mano o se mete el
+script —extrayendo el patrón del propio workflow, para que no puedan divergir—.
+Las formas que importan están escritas arriba precisamente para eso.
 
 ### El punto ciego: nadie revisa este YAML
 
