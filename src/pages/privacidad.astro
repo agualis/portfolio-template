@@ -1,0 +1,109 @@
+---
+/*
+ * Política de privacidad: el responsable, la finalidad y los derechos.
+ *
+ * Como el aviso legal, se rellena desde `TITULAR` y `CONTACTO`. Y describe el
+ * tratamiento que la plantilla **tiene hoy**, que es uno solo: quien escribe al
+ * correo de contacto. Nada de analítica, nada de perfilado, nada de cookies.
+ *
+ * Eso es deliberado y es la mitad del trabajo de esta página. Un texto de
+ * privacidad que describe un formulario que el sitio no tiene todavía —y un
+ * «encargado del tratamiento» que no existe— no es una plantilla rellenable: es
+ * una declaración falsa publicada. El formulario llega en el #9, y ese ticket
+ * amplía los dos apartados marcados abajo con un comentario.
+ *
+ * Qué es esta capa y qué no es, y el gotcha de espaciado de la prosa:
+ * `docs/contexto/legales.md`.
+ */
+import EnlaceExterno from "../components/EnlaceExterno.astro";
+import PaginaLegal from "../layouts/PaginaLegal.astro";
+import { CONTACTO, SITE, TITULAR, domicilioPostal, hrefTelefono } from "../config";
+
+const domicilio = domicilioPostal();
+const telefonoHref = hrefTelefono();
+
+// Compuesta aquí y con su punto final dentro, por lo mismo que la del aviso
+// legal: el salto de línea entre `}` y una coma se publica como espacio.
+const responsable = [
+  TITULAR.nombre,
+  `, con NIF ${TITULAR.nif}`,
+  domicilio ? ` y domicilio en ${domicilio}` : "",
+  ", es el responsable del tratamiento de los datos personales que se recaban a través de esta web.",
+].join("");
+---
+
+<PaginaLegal
+  titulo="Política de privacidad"
+  descripcion={`Política de privacidad de ${SITE.nombre}: quién trata los datos personales que se facilitan a través de esta web, para qué y cómo ejercer tus derechos.`}
+>
+  <h2>1. Responsable del tratamiento</h2>
+  <p>{responsable}</p>
+  <p>
+    Para cualquier cuestión relativa a esta política puedes escribir a
+    <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>, que es la dirección de contacto del
+    responsable.
+  </p>
+  {telefonoHref && (
+    <p>
+      También puedes llamar al teléfono <a href={telefonoHref}>{CONTACTO.telefono}</a> que figura en
+      el pie de esta web.
+    </p>
+  )}
+
+  <h2>2. Qué datos se tratan y con qué finalidad</h2>
+  {/* AMPLÍA EL #9: cuando haya formulario, aquí van sus campos (nombre, email,
+      teléfono, mensaje) y la finalidad concreta de recogerlos. */}
+  <p>
+    Esta web no pide datos personales para navegar por ella y no incorpora formularios. Los únicos
+    datos que se tratan son los que tú facilitas voluntariamente al escribir al correo de contacto
+    —tu dirección y lo que cuentes en el mensaje— y se usan solo para responderte. No se utilizan
+    para elaborar perfiles, no se emplean con fines publicitarios y no se destinan a ninguna
+    finalidad distinta.
+  </p>
+
+  <h2>3. Base jurídica</h2>
+  <p>
+    La base legal del tratamiento es tu consentimiento, que otorgas al dirigirte voluntariamente al
+    responsable. Puedes retirarlo en cualquier momento escribiendo a
+    <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>, sin que ello afecte a la licitud del
+    tratamiento anterior a su retirada.
+  </p>
+
+  <h2>4. Destinatarios</h2>
+  {/* AMPLÍA EL #9: el servicio que entregue los mensajes del formulario es un
+      encargado del tratamiento, y hay que nombrarlo aquí. Mientras no exista,
+      afirmarlo sería describir un tratamiento que no se produce. */}
+  <p>
+    Tus datos no se ceden a terceros, salvo obligación legal. El correo se recibe en el buzón
+    indicado y no se comparte con nadie más.
+  </p>
+
+  <h2>5. Conservación de los datos</h2>
+  <p>
+    Los datos se conservan el tiempo necesario para atender tu consulta y, después, mientras no
+    solicites su supresión.
+  </p>
+
+  <h2>6. Tus derechos</h2>
+  <p>
+    Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación del
+    tratamiento y portabilidad escribiendo a
+    <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>, indicando el derecho que deseas
+    ejercer y adjuntando copia de un documento que acredite tu identidad.
+  </p>
+  <p>
+    Si consideras que el tratamiento de tus datos no se ajusta a la normativa vigente, también
+    tienes derecho a presentar una reclamación ante la autoridad de control, que en España es la
+    <EnlaceExterno href="https://www.aepd.es">
+      Agencia Española de Protección de Datos
+    </EnlaceExterno>{" "}
+    y atiende reclamaciones desde su propia web.
+  </p>
+
+  <h2>7. Cookies y analítica</h2>
+  <p>
+    Esta web no utiliza cookies ni herramientas de medición de audiencia, como se detalla en la
+    <a href="/cookies/">política de cookies</a>, y en el
+    <a href="/aviso-legal/">aviso legal</a> están los datos identificativos del titular.
+  </p>
+</PaginaLegal>

@@ -9,7 +9,7 @@
  * deja rastro.
  */
 import EnlaceExterno from "./EnlaceExterno.astro";
-import { CONTACTO, NAV, REDES, RUTAS_EXTRA, SITE, hrefTelefono } from "../config";
+import { CONTACTO, NAV, REDES, RUTAS_EXTRA, SITE, hrefTelefono, localidadPostal } from "../config";
 
 const anio = new Date().getFullYear();
 // `telefonoHref` y no `telefono`: lo que guarda es el `tel:`, y el número
@@ -30,9 +30,10 @@ const redes = Object.entries(REDES).filter((entrada): entrada is [string, string
 );
 
 // El CP sin calle no dice nada útil, y la ciudad sola tampoco es una dirección
-// postal: la segunda línea solo tiene sentido si hay una primera.
+// postal: la segunda línea solo tiene sentido si hay una primera. La compone
+// config.ts porque los legales la necesitan igual, en otro formato.
 const hayDireccion = Boolean(CONTACTO.direccion);
-const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
+const lineaLocalidad = localidadPostal();
 ---
 
 <footer class="pie">

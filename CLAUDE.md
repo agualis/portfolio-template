@@ -13,7 +13,7 @@ El resto de la documentación de agentes se lee **cuando hace falta**:
 | responder una pregunta rápida o hacer una edición suelta | nada de lo anterior |
 
 No leas `AGENTS.md` «por si acaso», y no leas `docs/contexto/` entero: son unos
-9.500 tokens y ningún trabajo necesita los siete temas a la vez.
+11.000 tokens y ningún trabajo necesita los ocho temas a la vez.
 
 ## `pasito-web` es de solo lectura
 

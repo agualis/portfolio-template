@@ -1,0 +1,103 @@
+---
+/*
+ * Aviso legal: la información del artículo 10 de la LSSI-CE.
+ *
+ * Ni un dato del titular escrito aquí. Todo sale de `TITULAR` y `CONTACTO` de
+ * config.ts, que es lo que hace que los tres legales digan lo mismo: el fallo
+ * clásico al copiar textos de otra web es que el NIF se actualiza en uno de los
+ * tres y los otros dos siguen mintiendo durante años.
+ *
+ * Qué es esta capa y qué no es —punto de partida técnico, **no asesoramiento
+ * legal**—, por qué no hay cookies y el gotcha de espaciado que condiciona cómo
+ * se escribe esta prosa: `docs/contexto/legales.md`.
+ */
+import PaginaLegal from "../layouts/PaginaLegal.astro";
+import { CONTACTO, SITE, SITE_URL, TITULAR, domicilioPostal } from "../config";
+
+// El domicilio es opcional en esta plantilla (quien trabaja desde casa no
+// quiere publicarlo): sin dirección, la cláusula entera desaparece y no se
+// imprime «domicilio en undefined».
+const domicilio = domicilioPostal();
+
+// `nombreComercial` viene igualado a `SITE.nombre` por defecto, que muchas
+// veces es ya el nombre fiscal. Repetirlo —«X, que opera bajo el nombre
+// comercial X»— no informa de nada: solo se menciona si de verdad difiere.
+const nombreComercial =
+  TITULAR.nombreComercial === TITULAR.nombre ? undefined : TITULAR.nombreComercial;
+
+// La cláusula identificativa entera, puntuación incluida, en una sola
+// expresión: en la plantilla, el salto de línea que el formateador mete entre
+// una condicional y la coma siguiente se publica como espacio («Apellido , que
+// opera…»). El porqué completo y cómo comprobarlo, en docs/contexto/legales.md.
+const identificacion = [
+  `El titular de este sitio web es ${TITULAR.nombre}`,
+  nombreComercial ? `, que opera bajo el nombre comercial «${nombreComercial}»` : "",
+  `, con NIF ${TITULAR.nif}`,
+  domicilio ? ` y domicilio en ${domicilio}` : "",
+  ".",
+].join("");
+---
+
+<PaginaLegal
+  titulo="Aviso legal"
+  descripcion={`Aviso legal de ${SITE.nombre}: datos identificativos del titular, condiciones de uso y propiedad intelectual del sitio web.`}
+>
+  <h2>1. Datos identificativos</h2>
+  <p>
+    En cumplimiento del deber de información recogido en el artículo 10 de la Ley 34/2002, de 11 de
+    julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se
+    informa de los siguientes datos. {identificacion}
+  </p>
+  <p>
+    La dirección de contacto del titular es
+    <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>, a la que puedes dirigir cualquier
+    comunicación relativa a este sitio web.
+  </p>
+
+  <h2>2. Objeto y ámbito de aplicación</h2>
+  <p>
+    Este aviso legal regula el uso del sitio web {SITE_URL} (en adelante, «el sitio web»), que
+    {TITULAR.nombre} pone a disposición de las personas usuarias para informar sobre su actividad y
+    sus servicios. El acceso y el uso del sitio web atribuyen la condición de persona usuaria e
+    implican la aceptación de las condiciones recogidas en este documento.
+  </p>
+
+  <h2>3. Condiciones de uso</h2>
+  <p>
+    La persona usuaria se compromete a hacer un uso adecuado y lícito del sitio web, de acuerdo con
+    la legislación vigente, la buena fe y el orden público, absteniéndose de utilizarlo de cualquier
+    forma que pueda impedir, dañar o deteriorar su normal funcionamiento o los derechos del titular
+    o de terceros.
+  </p>
+
+  <h2>4. Propiedad intelectual e industrial</h2>
+  <p>
+    Los contenidos del sitio web (textos, imágenes, diseño gráfico, logotipos, marcas y demás
+    elementos) son propiedad del titular o de terceros que han autorizado su uso, y están protegidos
+    por la normativa de propiedad intelectual e industrial. Queda prohibida su reproducción,
+    distribución o transformación sin autorización expresa del titular.
+  </p>
+
+  <h2>5. Exclusión de responsabilidad</h2>
+  <p>
+    El titular no garantiza la ausencia de errores en el acceso al sitio web ni que su contenido
+    esté siempre actualizado, si bien pondrá los medios razonables a su alcance para evitarlo y, en
+    su caso, subsanarlo. La información publicada tiene carácter divulgativo y no constituye
+    asesoramiento profesional.
+  </p>
+
+  <h2>6. Legislación aplicable y jurisdicción</h2>
+  <p>
+    Estas condiciones se rigen por la legislación española. Para cualquier controversia derivada del
+    uso del sitio web, las partes se someterán a los juzgados y tribunales que correspondan conforme
+    a derecho.
+  </p>
+
+  <h2>7. Privacidad y cookies</h2>
+  <p>
+    El tratamiento de los datos personales que se recaban a través de esta web se detalla en la
+    <a href="/privacidad/">política de privacidad</a> y el uso de cookies en la
+    <a href="/cookies/">política de cookies</a>, las dos enlazadas también desde el pie de cada
+    página.
+  </p>
+</PaginaLegal>
