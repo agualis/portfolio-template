@@ -1,0 +1,23 @@
+---
+/*
+ * Enlace que sale del sitio, con lo que un enlace así necesita siempre.
+ *
+ * Existe para que la regla se escriba una vez y no se pueda olvidar en el
+ * tercero: `rel="noopener"` (que la página de destino no pueda tocar la
+ * nuestra por `window.opener`) y el aviso de que se abre en otra pestaña.
+ *
+ * El aviso va en texto oculto y no en el atributo `title`: los lectores de
+ * pantalla no anuncian de forma fiable que un enlace cambia de pestaña, y
+ * perder el contexto del sitio sin que nadie te lo haya dicho desorienta.
+ */
+interface Props {
+  href: string;
+}
+
+const { href } = Astro.props;
+---
+
+<a href={href} target="_blank" rel="noopener">
+  <slot />
+  <span class="sr-only"> (se abre en otra pestaña)</span>
+</a>

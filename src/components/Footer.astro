@@ -8,10 +8,19 @@
  * uno que simplemente no lo trae. La regla aquí es que un dato que falta no
  * deja rastro.
  */
+import EnlaceExterno from "./EnlaceExterno.astro";
 import { CONTACTO, NAV, REDES, RUTAS_EXTRA, SITE, hrefTelefono } from "../config";
 
 const anio = new Date().getFullYear();
-const telefono = hrefTelefono();
+// `telefonoHref` y no `telefono`: lo que guarda es el `tel:`, y el número
+// legible vive en `CONTACTO.telefono`. Los dos se usan en la misma línea.
+const telefonoHref = hrefTelefono();
+
+// En plano de verdad: los hijos de NAV se intercalan tras su padre en vez de
+// quedarse fuera. Son justo las páginas más profundas —las que cuesta más
+// encontrar desde el menú— y dejarlas sin enlazar vacía el único motivo por el
+// que el pie repite la navegación.
+const paginas = NAV.flatMap((item) => [item, ...(item.hijos ?? [])]);
 
 // Las redes se recorren en vez de escribirse una a una, para que añadir una sea
 // una línea en config.ts y no un bloque de HTML aquí. Se filtran las que están
@@ -32,7 +41,7 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
       <h2 class="pie__titulo">Contacto</h2>
       <address class="pie__contacto">
         <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>
-        {telefono && <a href={telefono}>{CONTACTO.telefono}</a>}
+        {telefonoHref && <a href={telefonoHref}>{CONTACTO.telefono}</a>}
         {
           hayDireccion && (
             <span>
@@ -46,18 +55,7 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
             </span>
           )
         }
-        {
-          CONTACTO.mapsUrl && (
-            <a href={CONTACTO.mapsUrl} target="_blank" rel="noopener">
-              Cómo llegar
-              {/* El aviso va en texto oculto y no en el `title`: los lectores
-                  de pantalla no anuncian de forma fiable que un enlace abre
-                  otra pestaña, y perder el contexto del sitio sin avisar
-                  desorienta. */}
-              <span class="sr-only"> (se abre en otra pestaña)</span>
-            </a>
-          )
-        }
+        {CONTACTO.mapsUrl && <EnlaceExterno href={CONTACTO.mapsUrl}>Cómo llegar</EnlaceExterno>}
       </address>
     </div>
 
@@ -68,13 +66,12 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
           <ul class="pie__lista">
             {redes.map(([nombre, url]) => (
               <li>
-                <a href={url} target="_blank" rel="noopener">
-                  {/* La clave de config.ts en minúsculas es la etiqueta; el CSS
-                      le pone la mayúscula para no duplicar el nombre de la red
-                      como dato escrito dos veces. */}
+                {/* La clave de config.ts en minúsculas es la etiqueta; la
+                    mayúscula la pone el CSS, para no escribir el nombre de la
+                    red una segunda vez. */}
+                <EnlaceExterno href={url}>
                   <span class="pie__red">{nombre}</span>
-                  <span class="sr-only"> (se abre en otra pestaña)</span>
-                </a>
+                </EnlaceExterno>
               </li>
             ))}
           </ul>
@@ -86,12 +83,12 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
       <h2 class="pie__titulo">{SITE.nombreCorto}</h2>
       <ul class="pie__lista">
         {
-          /* El pie repite la navegación principal en plano, sin jerarquía: es
-             la última oportunidad de encontrar una página para quien ha bajado
-             hasta el final sin dar con ella. */
-          NAV.map((item) => (
+          /* Sin jerarquía y con los hijos incluidos: es la última oportunidad
+             de encontrar una página para quien ha bajado hasta el final sin dar
+             con ella en el menú. */
+          paginas.map((pagina) => (
             <li>
-              <a href={item.href}>{item.texto}</a>
+              <a href={pagina.href}>{pagina.texto}</a>
             </li>
           ))
         }
@@ -150,9 +147,6 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
     margin: 0;
     padding: 0;
   }
-  .pie__lista li {
-    max-width: none;
-  }
   /* Altura de pulsación cómoda en los enlaces apilados del pie, que es donde
      más se falla al tocar con el pulgar. */
   .pie__contacto > *,
@@ -187,8 +181,5 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
     gap: 0.25rem 1.25rem;
     margin: 0;
     padding: 0;
-  }
-  .pie__legal li {
-    max-width: none;
   }
 </style>

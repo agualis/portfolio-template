@@ -33,11 +33,6 @@
   box-sizing: border-box;
 }
 
-html {
-  /* Compensa el salto al navegar a un #ancla cuando haya cabecera fija. */
-  scroll-behavior: smooth;
-}
-
 body {
   margin: 0;
   /* Pila del sistema: ni una petición a terceros para pintar el primer texto.
@@ -70,9 +65,11 @@ h3 {
   margin-block: 0 0.5em;
 }
 
-p,
-li {
-  /* Un párrafo a todo el ancho de un monitor no se lee: el ojo pierde la línea. */
+/* Un párrafo a todo el ancho de un monitor no se lee: el ojo pierde la línea al
+   volver. La medida se limita solo a la prosa del contenido —no a toda la
+   página— porque un menú o una lista del pie son columnas, no texto corrido, y
+   acotarlos obligaba a desacotarlos uno por uno en cada componente nuevo. */
+main :where(p, li) {
   max-width: var(--medida);
   text-wrap: pretty;
 }
@@ -90,7 +87,10 @@ a {
   border-radius: 2px;
 }
 
-img {
+/* `:where()` deja este reset en especificidad 0 a propósito: Astro 7 emite sus
+   propios estilos responsivos para `layout: "constrained"` (ver CONTEXT.md) y
+   tienen que poder ganar sin pelearse con un selector de reset. */
+:where(img) {
   max-width: 100%;
   height: auto;
 }
@@ -135,9 +135,6 @@ img {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {

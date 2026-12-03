@@ -73,7 +73,9 @@ export const SITE: {
   nombreCorto: "Nombre",
   descripcion:
     "Una frase que diga qué se ofrece y a quién. Es la que sale en Google y al compartir el enlace.",
-  ciudad: "Ciudad",
+  // Comentada por lo mismo que los opcionales de CONTACTO: si se queda puesta
+  // sin rellenar, el pie publica «50001 Ciudad» en cuanto haya dirección.
+  // ciudad: "Zaragoza",
 };
 
 /**
@@ -91,7 +93,10 @@ export const CONTACTO: {
    * El enlace `tel:` no se escribe a mano: lo compone `hrefTelefono()`.
    */
   telefono?: string;
-  /** Prefijo internacional para ese enlace. Si falta, se asume España. */
+  /**
+   * Prefijo internacional para ese enlace, cuando `telefono` no lo lleva ya
+   * escrito. Si falta, se asume España.
+   */
   prefijoPais?: string;
   /** Calle y número. Si falta, el pie no imprime bloque de dirección. */
   direccion?: string;
@@ -99,6 +104,18 @@ export const CONTACTO: {
   cp?: string;
   /** Enlace a un mapa. Opcional y aparte de `direccion`: hay quien da ciudad pero no portal. */
   mapsUrl?: string;
+  /*
+   * NO están, a propósito: `horario` y `coords`.
+   *
+   * El #4 pedía que dejaran de ser obligatorios, y su único consumidor es el
+   * JSON-LD de `LocalBusiness` (`openingHoursSpecification` y `geo`), que
+   * **vuelve parametrizado en el #10**. Declararlos ahora sería un campo que
+   * nadie lee: el peor tipo de configuración, la que parece activa y no lo está
+   * (el mismo caso que `image.responsiveStyles`, en CONTEXT.md).
+   *
+   * Los añade el #10 cuando tenga quien los use, y con la misma regla que el
+   * resto de este bloque: opcionales, y que su ausencia no imprima nada.
+   */
 } = {
   email: "hola@ejemplo.com",
   // telefono: "600 000 000",
@@ -121,7 +138,13 @@ export const CONTACTO: {
  */
 export function hrefTelefono(): string | undefined {
   if (!CONTACTO.telefono) return undefined;
-  const prefijo = CONTACTO.prefijoPais ?? "+34";
+  // Quien escribe el número con prefijo —«+34 600 000 000»— ya ha dicho a qué
+  // país se llama. Anteponerle `prefijoPais` otra vez daría `+3434600000000`,
+  // que es el mismo fallo silencioso que este ayudante existe para evitar: un
+  // enlace que no marca y que nada señala.
+  const prefijo = CONTACTO.telefono.trimStart().startsWith("+")
+    ? "+"
+    : (CONTACTO.prefijoPais ?? "+34");
   // Se queda solo con los dígitos: el formato legible (espacios, guiones,
   // paréntesis) es para los ojos, y E.164 no admite nada de eso.
   return `tel:${prefijo}${CONTACTO.telefono.replace(/\D/g, "")}`;

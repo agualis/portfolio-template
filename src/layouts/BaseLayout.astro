@@ -24,10 +24,9 @@ interface Props {
   /**
    * Imagen para compartir, como ruta absoluta del sitio (`/og/algo.png`).
    *
-   * No hay imagen por defecto: la plantilla no trae ilustraciones, y un
-   * `og:image` que apunta a un fichero inexistente es peor que no ponerlo —
-   * las redes sociales pintan un hueco roto en vez de ignorar la etiqueta.
-   * Si no se pasa, no se emiten las etiquetas de imagen.
+   * Sin ella no se emite ninguna etiqueta de imagen. No hay respaldo por
+   * defecto, y el motivo está en CONTEXT.md, «El layout no pone `og:image` por
+   * defecto».
    */
   imagen?: string;
 }

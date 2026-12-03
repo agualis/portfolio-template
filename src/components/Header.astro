@@ -2,25 +2,23 @@
 /*
  * Cabecera: nombre del sitio y navegación principal, leída de NAV.
  *
- * Sin JavaScript, y eso es la decisión de diseño, no una carencia. La
- * referencia traía hamburguesa, submenús al hover y cierre con Escape: ~70
- * líneas de script atadas a un breakpoint calculado para seis enlaces
- * concretos. Una plantilla no sabe cuántos enlaces va a tener, así que aquí la
- * navegación es una lista anidada que se reparte en varias líneas cuando no
- * cabe. Funciona con teclado, con lector de pantalla y sin JS, y la primera web
- * que necesite un menú plegable lo añade sabiendo ya su menú de verdad.
+ * Sin JavaScript, y eso es una decisión, no una carencia: una lista anidada que
+ * se reparte en varias líneas cuando no cabe se comporta igual con tres
+ * enlaces que con doce, y la plantilla no sabe cuántos tendrá. El razonamiento
+ * entero está en CONTEXT.md, «La cabecera de la plantilla no lleva
+ * JavaScript»; aquí no se repite para que no haya dos versiones que divergen.
  */
 import { NAV, SITE } from "../config";
 
-const path = Astro.url.pathname;
+const ruta = Astro.url.pathname;
 
 // La página actual se marca de dos maneras distintas y no es redundancia:
 // `aria-current="page"` es la página exacta en la que estás, y la sección
 // ancestro solo se resalta en color. Marcar las dos como "page" le diría al
 // lector de pantalla que hay dos páginas actuales.
-const esPaginaActual = (href: string) => path === href;
+const esPaginaActual = (href: string) => ruta === href;
 const enSeccion = (href: string) =>
-  href === "/" ? path === "/" : path.startsWith(href);
+  href === "/" ? ruta === "/" : ruta.startsWith(href);
 ---
 
 <header class="cabecera">
@@ -104,9 +102,6 @@ const enSeccion = (href: string) =>
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.25rem 1rem;
-  }
-  .menu > li {
-    max-width: none;
   }
 
   .menu__enlace {
