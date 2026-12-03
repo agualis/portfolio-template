@@ -1,16 +1,12 @@
-# Cabeceras de respuesta. Este fichero se copia literal de `public/` a `dist/`
-# en el build y Cloudflare lo interpreta de forma nativa en Workers static
-# assets, igual que hacía Pages (ver wrangler.jsonc). Formato: una línea con el
-# patrón y debajo, indentadas, las cabeceras.
+# Cabeceras de respuesta. Cómo llega este fichero a Cloudflare y por qué se
+# entra por Workers static assets, en la cabecera de wrangler.jsonc.
 #
-# Ojo con el alcance de los patrones: `_redirects` solo enruta por PATH, pero
-# aquí Cloudflare **sí discrimina por hostname** si se escribe el host
-# completo. Esa asimetría es la que hace posible la regla de `noindex` de más
-# abajo, y es lo menos obvio de todo este fichero.
+# Formato: una línea con el patrón y debajo, indentadas, las cabeceras. Límite
+# documentado: 100 reglas, 2.000 caracteres por línea.
 
 
-# — Activa —
-
+# ── Cacheado agresivo de los assets con hash ────────────────────────────────
+#
 # Los ficheros de /_astro/ llevan hash en el nombre: si cambia el contenido,
 # cambia el nombre. Así que son cacheables para siempre sin riesgo de servir una
 # versión vieja, y es la regla con más efecto por línea de todo el repo. Sin
@@ -21,30 +17,43 @@
   Cache-Control: public, max-age=31536000, immutable
 
 
-# — Plantillas comentadas. Se descomentan y se rellenan; van comentadas y no con
-#   un valor de ejemplo por lo mismo que los opcionales de src/config.ts: un
-#   marcador olvidado acaba publicado, y uno comentado simplemente no existe. —
-
-# ## 1. `noindex` en el host de staging
+# ── El host de staging no se indexa ─────────────────────────────────────────
 #
 # El host de `workers.dev` sirve una copia completa del sitio. Si Google la
 # indexa, compite con el dominio real por sus propias palabras. Los `canonical`
-# ya apuntan al dominio canónico (BaseLayout lo compone con `SITE_URL`), pero
-# esto lo cierra del todo.
+# ya apuntan al canónico (BaseLayout los compone con `SITE_URL`), pero esto lo
+# cierra del todo.
 #
-# **El host va absoluto a propósito, y es el punto entero de la regla**: así el
-# `noindex` se queda en el dominio de staging y **no sigue al dominio real** en
-# el cutover. Si se escribiera como `/*`, el día que el dominio bueno apunte
-# aquí se publicaría con `noindex` — un sitio invisible en Google que no rompe
-# nada y que nadie ve hasta que alguien pregunta por qué no sale.
+# **Lo que hace que esta regla valga para una plantilla son los dos
+# `:placeholder`**: un patrón de `_headers` puede llevar host absoluto —y es el
+# único de los dos ficheros que discrimina por hostname— pero escribir el host
+# literal exigiría conocer el nombre del proyecto y el subdominio de la cuenta,
+# que una plantilla no sabe. Con los placeholders la regla no tiene nada que
+# rellenar: casa con cualquier `<algo>.<algo>.workers.dev`, porque un
+# `:placeholder` para en el delimitador, que en el host es el punto.
 #
-# El host sale del `name` de wrangler.jsonc más el subdominio de la cuenta de
-# Cloudflare, que se ve en el panel tras el primer despliegue.
+# Es la receta de la documentación de Cloudflare, no un invento nuestro
+# («Prevent your workers.dev URLs showing in search results»):
+# https://developers.cloudflare.com/workers/static-assets/headers/
 #
-# https://nombre-del-proyecto.SUBDOMINIO.workers.dev/*
-#   X-Robots-Tag: noindex
+# Y lo importante: el `.workers.dev` del patrón es literal, así que **la regla
+# no sigue al dominio real en el cutover**. Esa es la razón de que se escriba
+# con host y no como `/*`: con `/*`, el día que el dominio bueno apunte aquí se
+# publicaría con `noindex` — un sitio invisible en Google que no rompe nada y
+# que nadie ve hasta que alguien pregunta por qué no sale.
+#
+# Límite conocido, por si algún día no casa: son dos etiquetas antes de
+# `.workers.dev`, que es la forma del host de despliegue y la del ejemplo de
+# Cloudflare. Un host con una etiqueta más se queda fuera.
+https://:proyecto.:subdominio.workers.dev/*
+  X-Robots-Tag: noindex
 
-# ## 2. Fuentes autohospedadas
+
+# ── Plantilla comentada ─────────────────────────────────────────────────────
+#
+# Va comentada y no con un valor de ejemplo por lo mismo que los opcionales de
+# src/config.ts: un marcador olvidado acaba publicado, y uno comentado
+# simplemente no existe.
 #
 # Si la web acaba sirviendo sus propias fuentes, no pueden ser `immutable` como
 # /_astro/*: no llevan hash en el nombre, así que al actualizar una el nombre

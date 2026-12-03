@@ -473,7 +473,9 @@ el repo tenga una razón para tener tests, estos son los primeros candidatos.
 La decisión —**Workers static assets y no Pages**— es estructural y su sitio es
 el ADR de hosting que escribe el #12; el resumen vive en la cabecera de
 [`wrangler.jsonc`](wrangler.jsonc), junto a la config que describe. Aquí quedan
-solo las comprobaciones.
+las comprobaciones, y sobre todo **qué está documentado y qué no**: tres de las
+afirmaciones que sostienen esta config se escribieron primero de memoria, y al
+contrastarlas contra los docs una no se sostuvo.
 
 ### `wrangler` 4.x acepta la config sin decir nada… y no mira `_redirects`
 
@@ -497,35 +499,88 @@ de calidad, ni el *dry run*—. Los errores de parseo los reporta Cloudflare en 
 salida del despliegue real, con la web ya publicándose. Está en la tabla de
 AGENTS.md, en la fila de lo que no revisa nadie, porque es donde se busca.
 
-### El host de `workers.dev` del `_headers` no hace saltar el chequeo
+### El `noindex` de staging se pudo dejar **activo**, y eso mejora la referencia
 
-Casi-colisión que conviene tener fichada, porque es frágil por accidente y no
-por diseño: `check.mjs` marca cualquier URL con sufijo `.workers.dev`
-(`SUFIJOS_NO_PUBLICABLES`), y la plantilla de `noindex` de `public/_headers`
-lleva un host de `workers.dev` **a propósito y absoluto**. No choca por dos
-razones independientes: la regla va comentada, y sobre todo `check.mjs` solo
-abre ficheros `.html` y `.xml`, mientras que `dist/_headers` no tiene extensión.
+Es el hallazgo que más cambia respecto a pasito. Allí la regla lleva el host
+literal (`https://pasito-web.dadentaku.workers.dev/*`), que es correcto para un
+proyecto y **inservible para una plantilla**: exige el nombre del proyecto y el
+subdominio de la cuenta, que no se conocen hasta el primer despliegue. La
+primera versión de aquí la dejó comentada por eso, con lo que toda web nacida de
+la plantilla arrancaba con su staging indexable y una tarea manual que nadie
+recuerda.
 
-Si algún día el chequeo se amplía a `_redirects` o `_headers` —la versión
-genérica que el #3 dejó pendiente, «todo destino de `_redirects` resuelve en
-`dist/`»—, ese host tiene que quedar exento explícitamente. Si no, la puerta
-rompería ante la única línea del repo que *debe* nombrar el dominio de staging.
+No hace falta. `_headers` admite **placeholders en el host** (`:nombre`), y la
+documentación de Cloudflare trae esta receta exacta bajo *«Prevent your
+workers.dev URLs showing in search results»*:
+
+```
+https://:proyecto.:subdominio.workers.dev/*
+  X-Robots-Tag: noindex
+```
+
+Un `:placeholder` «matches all characters apart from the delimiter, which when
+part of the host, is a period (`.`)», así que cada uno cubre una etiqueta y la
+regla casa con cualquier `<algo>.<algo>.workers.dev` sin nada que rellenar. El
+`.workers.dev` es literal, así que sigue sin viajar al dominio real.
+
+Lo que está documentado y lo que es inferencia, porque el límite importa:
+Cloudflare publica el patrón de dos placeholders y dice que sirve para
+`*.*.workers.dev`; **no** dice que un host con una etiqueta más no case. Por la
+regla del delimitador no debería, y así está escrito en `_headers`. No se ha
+reproducido en vivo: haría falta un despliegue real y un `curl`, que es trabajo
+del #6.
+
+Dos detalles de la misma página que conviene no descubrir a base de intentos:
+las URLs absolutas **deben empezar por `https`**, no se admite puerto en la
+regla, y al casar se ignoran el puerto y el protocolo de la petición.
 
 ### La asimetría que origina el error de las 301 entre dominios
 
-Mismo formato, mismo directorio, dos alcances distintos:
+Mismo formato, mismo directorio, dos alcances distintos — y esta vez con el
+respaldo explícito de los docs, no por analogía:
 
 | Fichero | Enruta por path | Discrimina por hostname |
 |---|---|---|
-| `public/_redirects` | sí | **no** |
-| `public/_headers` | sí | **sí**, si se escribe el host completo |
+| `public/_redirects` | sí | **no** — la tabla de «Advanced redirects» marca *Domain-level redirects* como ❌ |
+| `public/_headers` | sí | **sí**, con host absoluto o con placeholders |
 
-De la segunda fila vive la regla de `noindex`, que se queda en staging y no
-viaja al dominio real en el cutover. De la primera sale el error habitual: la
-301 de `ejemplo.com` al canónico escrita en `_redirects` **no falla, no hace
-nada**, y el dominio viejo sigue sirviendo una copia del sitio. Eso se resuelve
-con una *Redirect Rule* de zona en el panel de Cloudflare, que no está
-versionada en ningún fichero. Los dos ficheros lo llevan escrito en su cabecera.
+De la segunda fila vive la regla de `noindex`. De la primera sale el error
+habitual: la 301 de `ejemplo.com` al canónico escrita en `_redirects` **no
+falla, no hace nada**, y el dominio viejo sigue sirviendo una copia del sitio.
+Se resuelve con una *Redirect Rule* de zona en el panel, que no está versionada
+en ningún fichero y por eso se documenta en el ADR (#12).
+
+### El cutover de dominio: lo que no se toca
+
+Vale para cualquier migración y no cabe en un fichero de redirecciones, que es
+de donde se movió: **no se tocan los MX ni los nameservers** si el correo lo
+gestiona otro proveedor. Se reapunta solo el registro del host (un CNAME al de
+Workers). Mover los nameservers a Cloudflare «para tenerlo todo junto» es la
+forma habitual de tirar el correo del cliente el día del cutover, y es
+exactamente lo que pasito evitó dejándolos en dinahosting.
+
+### La afirmación que no se sostuvo: el orden de evaluación
+
+Escrita de memoria en la primera versión de `_redirects`: *«se evalúa **antes**
+que el `html_handling`, así que una regla de aquí gana al redirect de barra
+final»*. **Eso no está documentado en ninguna parte** de las páginas de static
+assets. Lo que sí dice Cloudflare:
+
+- *«Redirects execute before headers»* — ordena `_redirects` frente a
+  `_headers`, no frente a `html_handling`.
+- *«Redirects are always followed, regardless of whether or not an asset matches
+  the incoming request»* — sugiere que una regla no se salta porque el fichero
+  exista, que no es lo mismo.
+
+Así que la frase se quitó, y el consejo que la necesitaba —**escribir los
+orígenes con barra final**— se sostiene mejor sin ella: si la URL indexada es
+`/slug-antiguo/` y la regla dice `/slug-antiguo/`, no hay ningún redirect de
+barra final con el que competir y el orden deja de importar. Queda fichado como
+el sitio donde mirar si algún día una regla de `_redirects` se comporta raro.
+
+El 307, en cambio, **sí** está documentado: aparece en la tabla de la página de
+*html-handling* (`/file` → `307 to /file/`), en los tres modos con barra, y la
+página no ofrece ninguna opción para cambiarlo.
 
 ### `404.astro` y `not_found_handling` encajan sin configurar nada
 
@@ -535,10 +590,24 @@ aunque el sitio vaya en `build.format: "directory"`. Y `@astrojs/sitemap` la
 excluye por su cuenta —`sitemap-0.xml` trae un solo `<loc>`, la portada—, así
 que no hay que filtrarla a mano.
 
-Por eso la página existe: la opción **sin** un `404.html` sería configuración
-con aspecto de activa que no hace nada, que es lo que este fichero persigue en
-`image.responsiveStyles`. Lleva `noindex` por el slot `head` de `BaseLayout`,
-que es su primer uso real en el repo.
+Por eso la página existe, y es trabajo que el #5 no pedía: la opción **sin** un
+`404.html` sería configuración con aspecto de activa que no hace nada, que es lo
+que este fichero persigue en `image.responsiveStyles`. Lleva `noindex` por el
+slot `head` de `BaseLayout`, que es su primer uso real en el repo. Su texto es
+contenido, así que el #10 puede querer revisarlo.
+
+### El host de `workers.dev` del `_headers` no hace saltar el chequeo
+
+Casi-colisión que conviene tener fichada, porque es frágil por accidente y no
+por diseño: `check.mjs` marca cualquier URL con sufijo `.workers.dev`
+(`SUFIJOS_NO_PUBLICABLES`), y la regla de `noindex` de `public/_headers` lleva un
+host de `workers.dev` **a propósito**. No chocan porque `check.mjs` solo abre
+ficheros `.html` y `.xml`, y `dist/_headers` no tiene extensión.
+
+Si algún día el chequeo se amplía a `_redirects` o `_headers` —la versión
+genérica que el #3 dejó pendiente, «todo destino de `_redirects` resuelve en
+`dist/`»—, ese host tiene que quedar exento explícitamente. Si no, la puerta
+rompería ante la única línea del repo que *debe* nombrar el dominio de staging.
 
 ### `oxfmt` sí entra en los `.jsonc`
 

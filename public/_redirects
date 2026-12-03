@@ -1,10 +1,8 @@
-# Redirecciones. Este fichero se copia literal de `public/` a `dist/` en el
-# build y Cloudflare lo interpreta de forma nativa en Workers static assets,
-# igual que hacía Pages (ver wrangler.jsonc).
+# Redirecciones. Cómo llega este fichero a Cloudflare, en la cabecera de
+# wrangler.jsonc.
 #
-# Formato: `<origen> <destino> <código>`, una por línea. Se evalúa **antes** que
-# el `html_handling` de wrangler.jsonc, así que una regla de aquí gana al
-# redirect de barra final.
+# Formato: `<origen> <destino> <código>`, una por línea. Límites documentados:
+# 2.000 redirecciones estáticas y 100 dinámicas, y 1.000 caracteres por línea.
 #
 # Está vacío a propósito: una plantilla no sabe de qué URLs viejas viene la web
 # que nazca de ella. Se llena al migrar un dominio antiguo, y entonces solo
@@ -14,32 +12,31 @@
 #   /slug-antiguo/        /slug-nuevo/   301
 #   /seccion-retirada/    /              301
 #
-# Con `trailingSlash: "always"` (astro.config.mjs) los orígenes se escriben
-# **con barra final**: así las URLs antiguas —las que tienen el SEO real y son
-# el motivo del mapa— se sirven como 301 de verdad, sin pasar por el 307 del
-# redirect de barra final, que Cloudflare no deja cambiar.
+# Los orígenes se escriben **con barra final**, porque el sitio va en
+# `trailingSlash: "always"` y así la URL antigua casa tal y como está indexada,
+# sin depender del redirect de barra final que hace Workers (que es un 307; está
+# explicado en wrangler.jsonc, junto a la opción que lo provoca).
 
 
-# ────────────────────────────────────────────────────────────────────────────
-# EL GOTCHA · Las 301 entre dominios NO van aquí
-# ────────────────────────────────────────────────────────────────────────────
+# ── EL GOTCHA: las 301 entre dominios NO van aquí ───────────────────────────
 #
-# **`_redirects` solo enruta por PATH, no por hostname.** Una línea que
-# pretenda mandar `ejemplo.com` al canónico `ejemplo.es` no es que falle con un
-# error: simplemente no hace nada, y el dominio viejo se queda sirviendo una
-# copia entera del sitio compitiendo con el bueno.
+# **`_redirects` solo enruta por PATH, no por hostname.** La documentación de
+# Cloudflare lo marca explícitamente como no soportado, en la tabla de
+# «Advanced redirects»: *Domain-level redirects → ❌*.
+# https://developers.cloudflare.com/workers/static-assets/redirects/
 #
-# Las 301 entre dominios se resuelven con una **Redirect Rule de zona** en el
-# panel de Cloudflare (Rules → Redirect Rules), que sí ve el hostname. Es
-# configuración del panel, no del repo: no hay fichero que la versione, así que
-# conviene dejar escrito en el ADR de hosting (#12) que existe.
+# Y el modo de fallar es el malo: una línea que pretenda mandar `ejemplo.com` al
+# canónico `ejemplo.es` no da error, **no hace nada**, y el dominio viejo se
+# queda sirviendo una copia entera del sitio compitiendo con el bueno.
 #
-# Nótese la asimetría con `public/_headers`, que sí discrimina por hostname
-# cuando se le escribe el host completo. Son dos ficheros del mismo formato y
-# del mismo sitio con dos alcances distintos, y de ahí sale el error.
+# Se resuelven con una **Redirect Rule de zona** en el panel de Cloudflare
+# (Rules → Redirect Rules), que sí ve el hostname. Es configuración del panel:
+# no hay fichero que la versione, así que su existencia se documenta en el ADR
+# de hosting (#12).
 #
-# Y el aviso que vale en cualquier migración de dominio: **no se tocan los MX ni
-# los nameservers** si el correo lo gestiona otro proveedor. Se reapunta solo el
-# registro del host (un CNAME al de Workers). Mover los nameservers a Cloudflare
-# «para tenerlo todo junto» es la forma habitual de tirar el correo del cliente
-# el día del cutover.
+# Nótese la asimetría con `public/_headers`, que **sí** discrimina por hostname
+# y de ahí vive su regla de `noindex`. Dos ficheros del mismo formato y del
+# mismo directorio con dos alcances distintos: de ahí sale el error.
+#
+# El resto de lo que hay que saber el día del cutover —y en particular por qué
+# no se tocan los MX ni los nameservers— está en CONTEXT.md, «Cloudflare».
