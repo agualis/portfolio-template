@@ -14,7 +14,8 @@
  *       Falla solo ante lo que nunca debe pasar: un enlace interno a una ruta
  *       que nadie ha declarado (o sea, un typo), una URL que apunta a un host
  *       que debería ser el nuestro y no lo es, un `og:image` que señala un
- *       fichero inexistente, y las tres formas de romper el SEO en silencio
+ *       fichero inexistente, un espacio delante de un signo de puntuación en
+ *       el texto servido, y las tres formas de romper el SEO en silencio
  *       —sitemap ausente, `robots.txt` ausente o apuntando a un sitemap que no
  *       está, y un sitemap que publica URLs en una forma que el sitio no
  *       sirve—. Una ruta declarada pero aún sin construir **avisa, no rompe**.
@@ -62,8 +63,10 @@
  * - **Enlaces relativos** (`../algo/`) y **enlaces externos rotos**: los
  *   primeros no se usan aquí (las rutas internas son absolutas del sitio) y los
  *   segundos exigirían red, y entonces el chequeo deja de ser determinista.
- * - **Nada de la plantilla**: a11y, `<img>` sin `alt`. Ver la tabla de
- *   AGENTS.md, que es donde se mantiene el reparto por capas.
+ * - **Casi nada de la plantilla**: a11y, `<img>` sin `alt`. La única excepción
+ *   es el espaciado de la puntuación, y está aquí porque el defecto solo se ve
+ *   en el HTML emitido: el `.astro` se lee perfecto. Ver la tabla de AGENTS.md,
+ *   que es donde se mantiene el reparto por capas.
  * - **Si el CDN sirve de verdad lo que hay en `dist/`.** El seam es el disco, y
  *   `/robots.txt` es el caso donde eso no basta: existe como fichero y aun así
  *   podría llegar redirigido a `/robots.txt/`. Eso se mide con `curl` contra
@@ -302,7 +305,7 @@ const motivoSospechoso = (host) => {
   return null;
 };
 
-// --- Las cuatro comprobaciones que leen una página ------------------------
+// --- Las cinco comprobaciones que leen una página -------------------------
 
 /**
  * Enlaces internos: un typo rompe, una ruta declarada se calla.
@@ -428,9 +431,91 @@ const revisaImagenDeCompartir = (html, donde) => {
   }
 };
 
-// --- 2, 3, 4 y 5: una sola pasada por las páginas --------------------------
+/**
+ * El texto tal y como lo ve quien mira la página: sin marcado, sin lo que no se
+ * pinta, y con los blancos colapsados como los colapsa el navegador.
+ *
+ * Mirar el texto y no el marcado es lo que hace utilizable la comprobación de
+ * espaciado, y lo que se quita se quita por algo:
+ *
+ * - **los atributos** se van con su etiqueta, y con ellos las rutas y las URLs,
+ *   que están llenas de puntos y de dos puntos.
+ * - **el texto `sr-only`**: ocupa sitio en el HTML y ninguno en la pantalla, así
+ *   que dejarlo dentro daría por «lo que precede a la coma» algo que nadie ve.
+ *   Qué forma del defecto depende de esto y cuál no, medido, en
+ *   docs/contexto/chequeo-dist.md. Solo se quita el aviso **sin marcado
+ *   dentro** (`[^<]*`): uno con una etiqueta anidada se queda, y entonces esta
+ *   comprobación deja de ver *su* caso. Es deliberado — el patrón que admitía
+ *   anidamiento cerraba en el `</span>` equivocado y se comía texto de
+ *   alrededor, y un chequeo que se calla es mejor que uno que miente.
+ * - **`<script>` y `<style>`**, de forma preventiva y conviene decirlo así: hoy
+ *   no cambian el veredicto de este sitio —medido; el único script en línea es
+ *   el JSON-LD y Astro empaqueta los demás a un `.js` aparte—, pero su
+ *   contenido no es prosa y el patrón sí le dispararía. Una cadena de métodos
+ *   partida por el formateador (`fetch(x)` y `.then(…)` en la línea siguiente)
+ *   es exactamente un blanco delante de un punto.
+ *
+ * Que la etiqueta se borre **sin dejar un espacio en su sitio** es lo que mide
+ * esto y no otra cosa: el blanco que interesa es el que hay *entre* etiquetas,
+ * porque es el que Astro emite como espacio de verdad.
+ *
+ * @param {string} html
+ */
+const textoVisible = (html) =>
+  html
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<span\b[^>]*\bclass\s*=\s*["'][^"']*\bsr-only\b[^"']*["'][^>]*>[^<]*<\/span>/gi, "")
+    .replace(/<[^>]*>/g, "")
+    // `&nbsp;` se deshace porque es un blanco, y un blanco delante de una coma
+    // cuenta igual que si lo hubiera puesto el formateador. Las demás entidades
+    // no cambian el veredicto, así que no hay aquí medio descodificador de HTML.
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ");
+
+/**
+ * Ningún signo de puntuación separado de lo que lo precede.
+ *
+ * Es el freno al gotcha de Astro que `docs/contexto/legales.md` explica: el
+ * salto de línea entre una etiqueta y lo que sigue **se emite como espacio de
+ * verdad**, no se colapsa como en JSX. Así que `</a>` y una coma en la línea
+ * siguiente publican `hola@ejemplo.com ,`. Lo peor del defecto es quién lo
+ * escribe: no lo escribe nadie — aparece al formatear, cuando `oxfmt` parte una
+ * línea que ha crecido, *después* de que la frase estuviera bien.
+ *
+ * Por eso vive aquí y no en el lint: el `.astro` se lee perfecto y el único
+ * sitio donde el defecto existe es el HTML emitido, que es el seam de este
+ * script. Hasta el #25 era una comprobación a mano de treinta segundos, o sea,
+ * una que se corría cuando alguien se acordaba.
+ *
+ * En prosa castellana un blanco delante de `,`, `.`, `;` o `:` es siempre un
+ * error tipográfico, con una excepción: **las cifras**. Un `3 .5` partido por
+ * la mitad no es lo que se persigue, y se descarta mirando el dígito de la
+ * derecha, que es lo que hacía la comprobación manual. Ojo con el residuo que
+ * eso deja: `1 . 2`, con blanco a los dos lados, sí se marca — y está bien que
+ * se marque, porque en pantalla está igual de roto.
+ *
+ * @param {string} html
+ * @param {string} donde
+ */
+const revisaEspaciadoDePuntuacion = (html, donde) => {
+  const texto = textoVisible(html);
+  // Se busca solo el defecto y el contexto se recorta aparte, por `index`. Con
+  // los 40 caracteres metidos en el patrón, dos defectos a menos de 40 se
+  // solapaban y `matchAll` reportaba uno: el contexto se comía el siguiente.
+  // Y el contexto no es adorno — lo accionable es la frase, no el signo: con
+  // ella se encuentra el sitio en el `.astro` de una pasada.
+  for (const defecto of texto.matchAll(/\s[,.;:](?![0-9])/g)) {
+    const desde = Math.max(0, defecto.index - 40);
+    const fragmento = texto.slice(desde, defecto.index + 2).trim();
+    falla(`Espacio delante de un signo de puntuación: «…${fragmento}» (en ${donde})`);
+  }
+};
+
+// --- 2, 3, 4, 5 y 6: una sola pasada por las páginas -----------------------
 // Cada fichero se lee una vez. Cuatro bucles con su propio `readFileSync` eran
-// el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto.
+// el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto,
+// que llegó en el #25.
 for (const pagina of paginas) {
   const html = readFileSync(pagina, "utf8");
   const donde = relativaADist(pagina);
@@ -438,9 +523,10 @@ for (const pagina of paginas) {
   revisaHostsAbsolutos(html, donde);
   revisaAutorreferencias(html, donde);
   revisaImagenDeCompartir(html, donde);
+  revisaEspaciadoDePuntuacion(html, donde);
 }
 
-// --- 6. Sitemap: emitido y apuntando a nuestro dominio ---------------------
+// --- 7. Sitemap: emitido y apuntando a nuestro dominio ---------------------
 // Siempre obligatorio: sin sitemap el sitio sigue funcionando, y por eso nadie
 // se da cuenta de que se rompió. El nombre es `sitemap-index.xml` y no
 // `sitemap.xml` porque es el que emite `@astrojs/sitemap`
@@ -461,7 +547,7 @@ if (existsSync(join(DIST, "sitemap-index.xml"))) {
   falla("Falta sitemap-index.xml en dist");
 }
 
-// --- 7. robots.txt: emitido, y su `Sitemap:` apunta a algo que existe ------
+// --- 8. robots.txt: emitido, y su `Sitemap:` apunta a algo que existe ------
 // El fallo que esto caza es el peor de los silenciosos: no rompe el build, no
 // rompe ninguna página y nadie lo nota navegando — simplemente Google no
 // encuentra el sitemap. Y tiene dos formas, las dos vistas en proyectos reales:
@@ -523,7 +609,7 @@ const esFormaCanonica = (pathname) => {
   );
 };
 
-// --- 8. El sitemap publica cada URL en su forma canónica -------------------
+// --- 9. El sitemap publica cada URL en su forma canónica -------------------
 // Que la URL exista no basta: si está escrita sin la barra final que lleva el
 // sitio (`trailingSlash: "always"`), el sitemap manda a Google a coleccionar
 // las redirecciones 307 de Workers (wrangler.jsonc) en vez de páginas. No lo
@@ -556,5 +642,5 @@ if (fallos.length) {
 }
 const puerta = RELEASE ? "release: cobertura completa" : "regresión";
 console.log(
-  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces, dominio, imagen de compartir, sitemap y robots.txt correctos.`,
+  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces, dominio, imagen de compartir, espaciado de la puntuación, sitemap y robots.txt correctos.`,
 );
