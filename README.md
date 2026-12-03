@@ -191,7 +191,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
  ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐  ── hechos los dos
  │                          ├─ #8 legales     │  ── hecho: los tres, desde config.ts
  │                          ├─ #9 formulario  │  ── hecho el cableado; el envío real, al publicar
- │                          └─ #10 SEO        │  ── hecho: sitemap, robots, canonical, OG y JSON-LD
+ │                          └─ #10 SEO        │  ── hecho el cableado; el curl contra el host real y el validador de Google, al publicar
  ├─ #2 puerta estática ── hecho: pnpm check ─┤
  └─ #5 Cloudflare ── hecho: wrangler.jsonc ─┬┘
                                             └─ #6 CI ── hecho: deploy + PR

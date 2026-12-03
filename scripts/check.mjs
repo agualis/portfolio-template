@@ -355,6 +355,17 @@ const revisaHostsAbsolutos = (html, donde) => {
 };
 
 /**
+ * Las etiquetas `<link>` y `<meta>` de una página, enteras.
+ *
+ * Enteras y no por atributo para no depender del orden en que se escribieron
+ * `rel`/`href` ni `property`/`content`: lo que identifica a una etiqueta y lo
+ * que lleva su valor son dos atributos distintos, y hay que leerlos juntos.
+ *
+ * @param {string} html
+ */
+const etiquetasDeMetadatos = (html) => html.match(/<(?:link|meta)\b[^>]*>/gi) ?? [];
+
+/**
  * Autorreferencias: tienen que ser nuestro dominio, sin excepción.
  *
  * `canonical` y `og:url` no son enlaces: son la página diciendo cuál es su
@@ -366,9 +377,7 @@ const revisaHostsAbsolutos = (html, donde) => {
  * @param {string} donde
  */
 const revisaAutorreferencias = (html, donde) => {
-  // Por etiqueta entera y no por atributo, para no depender del orden en que se
-  // escribieron `rel`/`href` ni `property`/`content`.
-  for (const etiqueta of html.match(/<(?:link|meta)\b[^>]*>/gi) ?? []) {
+  for (const etiqueta of etiquetasDeMetadatos(html)) {
     const esAutorreferencia =
       /\brel\s*=\s*["']canonical["']/i.test(etiqueta) ||
       /\b(?:property|name)\s*=\s*["']og:url["']/i.test(etiqueta);
@@ -399,14 +408,21 @@ const revisaAutorreferencias = (html, donde) => {
  * @param {string} donde
  */
 const revisaImagenDeCompartir = (html, donde) => {
-  for (const etiqueta of html.match(/<meta\b[^>]*>/gi) ?? []) {
+  for (const etiqueta of etiquetasDeMetadatos(html)) {
     if (!/\b(?:property|name)\s*=\s*["']og:image["']/i.test(etiqueta)) continue;
     const [valor] = valoresDeAtributos(etiqueta, ["content"]);
     if (!valor) continue;
-    const esDelSitio = esRutaDelSitio(valor) || hostYPuerto(valor)?.host === hostDelSitio;
-    if (!esDelSitio) continue;
-    const ruta = valor.startsWith("/") ? valor : new URL(valor).pathname;
-    if (!ficheroDeRuta(ruta)) {
+    // El orden de estas dos preguntas importa, y lo que las separa es
+    // `esRutaDelSitio`: una URL protocol-relative empieza por una barra y **no**
+    // es una ruta nuestra. Tratarla como tal buscaba el fichero bajo un
+    // directorio con el nombre del host, y daba un falso positivo. Medido
+    // sembrándolo.
+    const ruta = esRutaDelSitio(valor)
+      ? valor
+      : hostYPuerto(valor)?.host === hostDelSitio
+        ? new URL(valor.startsWith("//") ? "https:" + valor : valor).pathname
+        : undefined;
+    if (ruta && !ficheroDeRuta(ruta)) {
       falla(`og:image apunta a un fichero que no existe en dist: ${valor} (en ${donde})`);
     }
   }

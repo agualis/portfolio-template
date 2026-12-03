@@ -8,8 +8,13 @@ decisiones que la plantilla ya trae tomadas— los escribe el issue #12.
 
 **Este fichero es un índice, no la memoria.** Cada tema vive en su propio
 fichero bajo [`docs/contexto/`](docs/contexto/). Lee el que te haga falta, no
-todos: entero, esto son unos 15.000 tokens, y ningún trabajo necesita los nueve
-temas a la vez.
+todos: entero, esto son unos 20.000 tokens repartidos en **diez** temas, y
+ningún trabajo necesita más de uno o dos.
+
+La cuenta vive solo aquí, y eso es a propósito: estaba escrita también en
+AGENTS.md y en CLAUDE.md, y las tres copias llevaban dos tickets desactualizadas
+cuando se añadió la décima. Es el mismo bug que un dato del sitio repetido, solo
+que en la documentación.
 
 ---
 
@@ -38,5 +43,5 @@ sobre oxc).
 ## Dónde escribir un hallazgo nuevo
 
 En el fichero del tema que toque, no aquí. Este índice solo crece cuando nace un
-tema que no encaja en ninguno de los nueve —y entonces se añade una fila, no una
+tema que no encaja en ninguno de los diez —y entonces se añade una fila, no una
 sección.

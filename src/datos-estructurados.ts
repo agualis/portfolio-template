@@ -48,9 +48,17 @@ const esLugar = TIPO_ENTIDAD !== "Person";
  * El `PostalAddress`, o `undefined` si no hay calle.
  *
  * Pide `direccion` y no se conforma con el CP y la ciudad por la misma razón
- * que `domicilioPostal()` en el config: media dirección no es una dirección. La
- * ciudad sola sí se publica, pero como `areaServed` —«trabajo en Zaragoza»— que
- * es lo que de verdad quiere decir quien no tiene local.
+ * que `domicilioPostal()` en el config: media dirección no es una dirección.
+ *
+ * **Es el único campo de lugar que no pasa por `esLugar`**, y la excepción
+ * tiene dos mitades. La de schema.org: `address` es de las pocas propiedades de
+ * sitio que una `Person` sí admite, así que filtrarla no arreglaría ninguna
+ * ficha inválida. Y la que de verdad decide: la dirección **ya está publicada**
+ * en el pie y en los legales en cuanto se rellena `CONTACTO.direccion`
+ * (`Footer.astro`), así que callarla aquí no protegería nada — sería esconder
+ * de Google un dato que está a la vista en todas las páginas. La decisión de no
+ * publicar el domicilio se toma donde se puede tomar: dejando ese campo sin
+ * rellenar, que es como viene.
  */
 function direccionPostal() {
   if (!CONTACTO.direccion) return undefined;
@@ -66,7 +74,14 @@ function direccionPostal() {
   };
 }
 
-/** Los horarios en la forma que espera schema.org, o `undefined` si no hay. */
+/**
+ * Los horarios en la forma que espera schema.org.
+ *
+ * Es el único sitio donde `HORARIO` se lee, y devuelve `undefined` —no `[]`—
+ * porque una lista vacía **sí sobrevive** a `JSON.stringify` y se publicaría
+ * como `"openingHoursSpecification": []`, que es afirmar que el negocio no abre
+ * ningún día. Ver la cabecera: con las listas no basta el truco de `undefined`.
+ */
 function horarios() {
   if (!esLugar || HORARIO.length === 0) return undefined;
   return HORARIO.map((tramo) => ({
@@ -77,7 +92,14 @@ function horarios() {
   }));
 }
 
-/** Los perfiles públicos declarados, o `undefined` si no hay ninguno. */
+/**
+ * Los perfiles públicos, para el `sameAs`.
+ *
+ * El filtro no es defensivo: `REDES` es un `Record` cuyos valores pueden ser
+ * `undefined` porque las redes se entregan comentadas, y una red a medio
+ * rellenar saldría como `"sameAs": [null]`. Y la lista vacía se convierte en
+ * `undefined` por lo mismo que en `horarios()`.
+ */
 function perfiles() {
   const urls = Object.values(REDES).filter((url): url is string => Boolean(url));
   return urls.length > 0 ? urls : undefined;
@@ -124,6 +146,10 @@ export function datosEstructurados(imagen?: string): string {
         : undefined,
     hasMap: esLugar ? CONTACTO.mapsUrl : undefined,
     openingHoursSpecification: horarios(),
+    // La zona que se atiende. Va con `esLugar` porque `areaServed` tampoco es
+    // una propiedad de `Person` en schema.org, aunque sea justo el campo que
+    // una persona sin local querría decir («trabajo en Zaragoza»). Para eso,
+    // una `Person` tiene la `description`, que es texto libre.
     areaServed: esLugar && SITE.ciudad ? { "@type": "City", name: SITE.ciudad } : undefined,
     sameAs: perfiles(),
   };

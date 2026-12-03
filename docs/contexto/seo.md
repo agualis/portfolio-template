@@ -121,6 +121,14 @@ schema.org, o sea nunca para `Person`. No es celo: el caso real es alguien que
 rellenó el config entero y luego cambió `TIPO_ENTIDAD` a `Person`, y no tiene por
 qué acordarse de ir a vaciar cuatro campos que ya no aplican.
 
+**La dirección postal es la excepción**, y conviene saber por qué antes de
+«arreglarla»: `address` sí es una propiedad válida de `Person`, y sobre todo la
+dirección ya está publicada en el pie y en los legales en cuanto se rellena
+`CONTACTO.direccion`. Callarla solo en el JSON-LD no protegería nada —sería
+esconderle a Google un dato que está a la vista en todas las páginas— así que la
+decisión de no publicar el domicilio se toma donde se puede tomar: dejando ese
+campo sin rellenar, que es como viene la plantilla.
+
 El `HORARIO` se portó como **lista de tramos** y no como el `{ dias, abre,
 cierra }` plano de la referencia, porque con uno solo no se puede decir «de lunes
 a viernes de 9 a 14 y los sábados por la mañana», que es el caso corriente. Y los

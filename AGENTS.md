@@ -27,8 +27,10 @@ Lo que se averiguó trabajando —y que no se deduce leyendo el código— vive 
 [`CONTEXT.md`](CONTEXT.md) es el índice: una tabla de «si vas a tocar esto, lee
 aquello».
 
-**Abre el índice y de ahí el tema que te toque; no los nueve.** Juntos son unos
-15.000 tokens y ningún ticket necesita más de uno o dos. Si estás tocando código,
+**Abre el índice y de ahí el tema que te toque; no todos.** Juntos son bastantes
+miles de tokens —la cuenta exacta la lleva CONTEXT.md, que es el índice, y no se
+copia aquí para que no envejezca— y ningún ticket necesita más de uno o dos. Si
+estás tocando código,
 el camino corto suele ser el comentario del propio fichero, que ya enlaza al
 tema concreto.
 
