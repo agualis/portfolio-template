@@ -51,6 +51,14 @@
  * La medida de referencia es **1200 × 630**. Si solo hay una imagen más baja,
  * no se recorta ni se amplía: ver `ANCHO_OG`.
  */
+// El tipo se importa en vez de usar el `ImageMetadata` global, y no es
+// cosmético: ese global lo declara `.astro/types.d.ts`, que **lo genera el
+// build**. Como `pnpm check` corre `lint` antes de `build`, en un árbol limpio
+// —el CI— el tipo no existe todavía y oxlint para con «'ImageMetadata' is an
+// 'error' type». En local pasa inadvertido porque `.astro/` ya está de un build
+// anterior: es la clase de fallo que solo aparece en CI.
+import type { ImageMetadata } from "astro";
+
 // import ogPorDefecto from "./assets/og.jpg";
 export const IMAGEN_OG: ImageMetadata | undefined = undefined;
 

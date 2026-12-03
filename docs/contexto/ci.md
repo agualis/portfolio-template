@@ -153,3 +153,12 @@ que detecta el fallo probable —la indentación— pero **no** valida el esquem
 GitHub Actions: un `uses:` mal escrito o una clave inventada pasan. Lo que sí lo
 validaría es `actionlint`, que no está instalado; si los workflows crecen, ese
 es el siguiente paso.
+
+### Si el CI falla y en local la puerta está verde
+
+Hay un caso conocido y tiene su propio apartado: el CI clona el repo limpio y
+`pnpm lint` corre **antes** de `pnpm build`, así que los tipos que genera el
+build no existen todavía. En local sí están, de un build anterior, y la puerta
+pasa. Está contado —con la forma de reproducirlo— en
+[`puerta-estatica.md`](puerta-estatica.md), «`pnpm check` en local no es `pnpm
+check` en el CI».
