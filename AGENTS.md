@@ -97,18 +97,18 @@ enchufado**: el #2 es trabajo nuevo, ahí no hay nada que leer.
 ## La puerta de calidad
 
 **`pnpm check` verde antes de cada commit.** Es el único comando que hay que
-recordar: encadena lint, formato, tipos y build, y falla con el primero que
-falle. Lo que corre cada pieza y por qué está elegida así, en
-[ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
+recordar: encadena lint, formato, tipos, build y el chequeo sobre `dist/`, y
+falla con el primero que falle. Lo que corre cada pieza y por qué está elegida
+así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
-| Comando | Cuándo | Qué exige HOY | Qué le añadirá el #3 |
-|---|---|---|---|
-| `pnpm check` | antes de cada commit | lint, formato, tipos y build | enlaces internos rotos; una ruta planificada pero sin construir **avisa, no rompe** |
-| `pnpm check:release` | antes de publicar; lo corre el CI | **nada más que `check`: hoy es un alias suyo** | cobertura: todas las rutas de `NAV` existen en `dist/` |
+| Comando | Cuándo | Qué exige |
+|---|---|---|
+| `pnpm check` | antes de cada commit | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, sitemap ausente. Una ruta declarada pero sin construir **avisa, no rompe** |
+| `pnpm check:release` | antes de publicar; lo corre el CI | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos |
 
-La columna de la derecha todavía no se cumple: la añade el #3 con
-`scripts/check.mjs`. `check:release` existe ya, vacío, solo para que el CI (#6)
-se escriba contra un nombre que no va a cambiar.
+Las dos comparten un tercer script, `pnpm check:previo` (lint, formato, tipos y
+build), que no se corre a mano: está para que las dos puertas no puedan
+divergir al editar una sola.
 
 Si algo sale desalineado, no se arregla a mano: `pnpm format` lo formatea.
 
@@ -124,14 +124,17 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.css`. El markdown queda fuera a propósito |
 | `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
-| `scripts/check.mjs` (#3) | enlaces internos y cobertura de rutas sobre `dist/` |
+| `scripts/check.mjs` | enlaces internos, cobertura de rutas y coherencia de dominio sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
 
 Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
 `<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú.
 
-Para el chequeo determinista del #3, el seam es `dist/`, no el código: se
-comprueba lo que de verdad se va a servir.
+El seam de `scripts/check.mjs` es `dist/`, no el código: se comprueba lo que de
+verdad se va a servir. Su cabecera explica las dos puertas y, más útil para un
+agente, **lo que no puede ver**. Las rutas que espera no se mantienen ahí: las
+lee de `src/config.ts`, que importa de verdad — así que añadir una página es
+declararla en `NAV` o `RUTAS_EXTRA` y nada más.
 
 ---
 
