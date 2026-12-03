@@ -362,9 +362,18 @@ Y dos cosas que **no** hay que borrar, por si la tentación aparece:
   finales, lo que se midió con `curl` contra el runtime de Workers. Eso sigue
   siendo verdad en tu web, y volver a averiguarlo cuesta días. **Se releen y se
   limpian**, eso sí, igual que `AGENTS.md`: fuera las referencias a los issues
-  de aquí y las frases que hablan de la extracción. Igual con los dos ADR de
+  de aquí y las frases que hablan de la extracción. Igual con los ADR de
   [`docs/adr/`](docs/adr/): son decisiones del stack que tu web hereda, y un ADR
   posterior **revisa** a otro, no lo borra.
+- **[`docs/agents/`](docs/agents/) se conserva.** Son los dos ficheros que los
+  skills de tu agente leen para saber cómo es este repo: dónde está el tracker y
+  dónde la documentación de dominio. Lo que describen —GitHub issues, `gh`, y la
+  estructura `CONTEXT.md` → `docs/contexto/` → `docs/adr/`— sigue siendo verdad
+  en tu web, así que se releen igual que `AGENTS.md`, no se vacían. Dos cosas
+  concretas que tocar al estrenarla: **el aviso de `issue-tracker.md` que empieza
+  «Si vienes de `pasito-web`»** se borra, que es andamio de la extracción; y el
+  ejemplo de `domain.md` que cita «ADR-0002, la puerta estática sobre oxc» pasa a
+  citar un ADR tuyo, o cualquiera.
 - **El `.github/workflows/` entero.** Los dos workflows son el despliegue y la
   puerta en cada pull request, no ejemplos.
 
