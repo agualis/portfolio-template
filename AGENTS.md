@@ -181,6 +181,45 @@ Si escribes especificaciones en `.scratch/`, los tickets de verdad envejecen en
 GitHub y acabas con dos fuentes de verdad en desacuerdo. El issue #7 reescribe
 ese fichero para GitHub.
 
+### Al mergear, el ticket se cierra solo — pero la palabra clave va en inglés
+
+El cuerpo de la pull request abre con la referencia al ticket, y **se escribe
+`Closes #<n>`, en inglés**, aunque todo lo demás del repo vaya en castellano:
+
+```
+Closes #5.
+
+Deja el sitio desplegable en Cloudflare…
+```
+
+Es la única excepción deliberada a la convención de «castellano en todo», y
+tiene una razón que no se ve: esa línea no es prosa, **es una instrucción para
+GitHub**, y GitHub solo reconoce el juego de palabras clave en inglés
+(`close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
+`resolve`/`resolves`/`resolved`). Escrito en castellano —«Cierra #5»— queda un
+enlace bonito que **no cierra nada**, y el modo de fallar es el malo: la PR se
+mergea, el trabajo entra en `main`, y el ticket se queda abierto fingiendo que
+hay trabajo pendiente. Pasó con el #5, y los anteriores se fueron cerrando a
+mano sin que nadie notara que el automatismo no existía.
+
+Dos cosas que conviene saber antes de apoyarse en esto:
+
+- **El CI comprueba que la línea esté, pero solo su forma.** El primer paso de
+  `.github/workflows/pull-request.yml` casa el cuerpo de la PR contra las nueve
+  palabras clave y deja la rama en rojo si no aparece ninguna. No comprueba que
+  el número sea el ticket correcto, y basta **mencionar** la palabra clave en
+  cualquier parte del cuerpo para pasar: un cuerpo que discuta esta convención
+  pasa el guard sin cerrar nada. El regex, las formas con las que se comprobó y
+  la salida si algún día molesta, en
+  [`docs/contexto/ci.md`](docs/contexto/ci.md).
+- **Solo cierra si la PR va contra la rama por defecto.** Aquí todas van a
+  `main`, así que no estorba — pero si algún día se trabaja sobre una rama de
+  integración, el cierre deja de ocurrir y vuelve a hacerse a mano.
+
+Un ticket que no se cierra con el merge —porque su *Hecho cuando* delega una
+casilla en otro ticket, por ejemplo— se cierra a mano con `gh issue close <n>
+-c "…"` dejando dicho por qué.
+
 ---
 
 ## Convenciones

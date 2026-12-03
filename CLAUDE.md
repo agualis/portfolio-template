@@ -31,9 +31,11 @@ nace de `origin/main` (baseRef `fresh`) en su propia rama, bajo
 `.claude/worktrees/` (ya ignorado por git).
 
 Al terminar el ticket: deja la puerta de calidad verde, commitea en la rama del
-worktree y sal con `ExitWorktree` (`remove` una vez fusionado, `keep` si queda
-trabajo). La puerta es **`pnpm check`**: lint, formato, tipos, build y el
-chequeo sobre `dist/`.
+worktree, abre la PR con **`Closes #<n>` en inglés** en la primera línea del
+cuerpo —en castellano GitHub no cierra el ticket; el porqué, en
+[`AGENTS.md`](AGENTS.md)— y sal con `ExitWorktree` (`remove` una vez
+fusionado, `keep` si queda trabajo). La puerta es **`pnpm check`**: lint,
+formato, tipos, build y el chequeo sobre `dist/`.
 
 Esto **no** aplica a preguntas rápidas, revisiones ni ediciones sueltas: solo al
 trabajo de implementación de un ticket.
