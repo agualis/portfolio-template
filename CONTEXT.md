@@ -8,7 +8,7 @@ decisiones que la plantilla ya trae tomadas— los escribe el issue #12.
 
 **Este fichero es un índice, no la memoria.** Cada tema vive en su propio
 fichero bajo [`docs/contexto/`](docs/contexto/). Lee el que te haga falta, no
-todos: entero, esto son unos 11.000 tokens, y ningún trabajo necesita los ocho
+todos: entero, esto son unos 15.000 tokens, y ningún trabajo necesita los nueve
 temas a la vez.
 
 ---
@@ -25,6 +25,7 @@ temas a la vez.
 | `wrangler.jsonc`, `public/_headers`, `public/_redirects`, `404.astro`, el dominio o el despliegue | [`cloudflare.md`](docs/contexto/cloudflare.md) — incluida una afirmación que no se sostuvo al comprobarla |
 | `.github/workflows/`, qué puerta corre dónde, los secretos del despliegue o el guard de referencia a ticket | [`ci.md`](docs/contexto/ci.md) — los dos fallos que el CI comete en silencio y el punto ciego que la puerta no puede tapar |
 | las páginas legales, el texto de cookies, o meter analítica o un banner de consentimiento | [`legales.md`](docs/contexto/legales.md) — por qué «sin cookies» es una decisión y no un hueco, y el espacio de más que Astro imprime en la prosa |
+| `contacto.astro`, la clave de Web3Forms, el consentimiento RGPD del formulario o las cláusulas de privacidad que cuelgan de él | [`formulario.md`](docs/contexto/formulario.md) — por qué la clave es pública, por qué sin ella no hay formulario, y lo que solo se comprueba enviando de verdad |
 
 Si lo que buscas es **la decisión** y no el cómo se midió, está en un ADR:
 [ADR-0001](docs/adr/0001-una-forma-canonica-por-url.md) (una forma canónica por
@@ -36,5 +37,5 @@ sobre oxc).
 ## Dónde escribir un hallazgo nuevo
 
 En el fichero del tema que toque, no aquí. Este índice solo crece cuando nace un
-tema que no encaja en ninguno de los ocho —y entonces se añade una fila, no una
+tema que no encaja en ninguno de los nueve —y entonces se añade una fila, no una
 sección.

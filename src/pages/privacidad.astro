@@ -3,24 +3,60 @@
  * Política de privacidad: el responsable, la finalidad y los derechos.
  *
  * Como el aviso legal, se rellena desde `TITULAR` y `CONTACTO`. Y describe el
- * tratamiento que la plantilla **tiene hoy**, que es uno solo: quien escribe al
- * correo de contacto. Nada de analítica, nada de perfilado, nada de cookies.
+ * tratamiento que el sitio **tiene de verdad**, no el que una plantilla podría
+ * suponer. Nada de analítica, nada de perfilado, nada de cookies.
  *
  * Eso es deliberado y es la mitad del trabajo de esta página. Un texto de
- * privacidad que describe un formulario que el sitio no tiene todavía —y un
- * «encargado del tratamiento» que no existe— no es una plantilla rellenable: es
- * una declaración falsa publicada. El formulario llega en el #9, y ese ticket
- * amplía los dos apartados marcados abajo con un comentario.
+ * privacidad que describe un formulario que el sitio no tiene —y un «encargado
+ * del tratamiento» que no existe— no es una plantilla rellenable: es una
+ * declaración falsa publicada.
+ *
+ * De ahí la única rareza de este fichero: **las cláusulas del formulario son
+ * condicionales**. Cuelgan de `WEB3FORMS_ACCESS_KEY`, que es lo que de verdad
+ * decide si `/contacto/` pinta un formulario o la invitación a escribir al
+ * correo. Sin clave no hay formulario, así que tampoco hay campos que declarar
+ * ni encargado que nombrar, y el texto vuelve a describir un solo tratamiento.
+ * Es la misma disciplina que el domicilio y el teléfono opcionales: la cláusula
+ * desaparece entera en vez de imprimir un hueco o una media verdad.
+ *
+ * Consecuencia al revisar: estos textos son **dos**, y al construir solo se ve
+ * uno. Hay que leer los dos —con clave y sin ella— antes de dar por buena una
+ * edición aquí. Cómo se comprueba, en `docs/contexto/formulario.md`.
  *
  * Qué es esta capa y qué no es, y el gotcha de espaciado de la prosa:
  * `docs/contexto/legales.md`.
  */
 import EnlaceExterno from "../components/EnlaceExterno.astro";
 import PaginaLegal from "../layouts/PaginaLegal.astro";
-import { CONTACTO, SITE, TITULAR, domicilioPostal, hrefTelefono } from "../config";
+import {
+  CONTACTO,
+  SITE,
+  TITULAR,
+  WEB3FORMS_ACCESS_KEY,
+  domicilioPostal,
+  hrefTelefono,
+} from "../config";
 
 const domicilio = domicilioPostal();
 const telefonoHref = hrefTelefono();
+
+// La clave no se usa aquí para enviar nada: es el interruptor que dice si el
+// sitio tiene formulario, y por tanto si este texto debe hablar de uno.
+const hayFormulario = Boolean(WEB3FORMS_ACCESS_KEY);
+
+// Las dos aperturas del apartado 2, compuestas aquí y con su puntuación dentro,
+// por lo mismo que `responsable`: en una plantilla de Astro el salto de línea
+// que mete el formateador se publica como espacio de verdad.
+const origenDeLosDatos = hayFormulario
+  ? "Esta web no pide datos personales para navegar por ella. Los únicos que se tratan son los que tú facilitas voluntariamente, y hay dos vías para hacerlo: el formulario de contacto y el correo electrónico."
+  : "Esta web no pide datos personales para navegar por ella y no incorpora formularios. Los únicos datos que se tratan son los que tú facilitas voluntariamente al escribir al correo de contacto: tu dirección y lo que cuentes en el mensaje.";
+
+// Sin formulario, el consentimiento se deduce del acto de escribir; con él, hay
+// una casilla que marcar, y entonces decir «al dirigirte voluntariamente» se
+// queda corto. La frase cambia entera en vez de añadirle una salvedad.
+const baseJuridica = hayFormulario
+  ? "La base legal del tratamiento es tu consentimiento, que das de forma expresa al enviar el formulario o al dirigirte voluntariamente al responsable por correo."
+  : "La base legal del tratamiento es tu consentimiento, que otorgas al dirigirte voluntariamente al responsable.";
 
 // Compuesta aquí y con su punto final dentro, por lo mismo que la del aviso
 // legal: el salto de línea entre `}` y una coma se publica como espacio.
@@ -51,32 +87,62 @@ const responsable = [
   )}
 
   <h2>2. Qué datos se tratan y con qué finalidad</h2>
-  {/* AMPLÍA EL #9: cuando haya formulario, aquí van sus campos (nombre, email,
-      teléfono, mensaje) y la finalidad concreta de recogerlos. */}
+  <p>{origenDeLosDatos}</p>
+  {hayFormulario && (
+    <p>
+      El formulario de contacto recoge tres datos y ninguno más: tu <strong>nombre</strong>, tu
+      <strong>correo electrónico</strong> y el <strong>mensaje</strong> que escribas. Se piden
+      porque son los que hacen falta para saber quién pregunta, qué pregunta y a dónde enviar la
+      respuesta.
+    </p>
+  )}
   <p>
-    Esta web no pide datos personales para navegar por ella y no incorpora formularios. Los únicos
-    datos que se tratan son los que tú facilitas voluntariamente al escribir al correo de contacto
-    —tu dirección y lo que cuentes en el mensaje— y se usan solo para responderte. No se utilizan
-    para elaborar perfiles, no se emplean con fines publicitarios y no se destinan a ninguna
-    finalidad distinta.
+    Esos datos se usan solo para responderte. No se utilizan para elaborar perfiles, no se emplean
+    con fines publicitarios y no se destinan a ninguna finalidad distinta.
   </p>
 
   <h2>3. Base jurídica</h2>
+  <p>{baseJuridica}</p>
+  {hayFormulario && (
+    <p>
+      En el formulario ese consentimiento se da marcando la casilla que acompaña al botón de envío,
+      y es obligatoria: sin marcarla el formulario no se envía y no se recoge ningún dato.
+    </p>
+  )}
   <p>
-    La base legal del tratamiento es tu consentimiento, que otorgas al dirigirte voluntariamente al
-    responsable. Puedes retirarlo en cualquier momento escribiendo a
+    Puedes retirar el consentimiento en cualquier momento escribiendo a
     <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>, sin que ello afecte a la licitud del
     tratamiento anterior a su retirada.
   </p>
 
   <h2>4. Destinatarios</h2>
-  {/* AMPLÍA EL #9: el servicio que entregue los mensajes del formulario es un
-      encargado del tratamiento, y hay que nombrarlo aquí. Mientras no exista,
-      afirmarlo sería describir un tratamiento que no se produce. */}
   <p>
     Tus datos no se ceden a terceros, salvo obligación legal. El correo se recibe en el buzón
     indicado y no se comparte con nadie más.
   </p>
+  {/* Lo que este párrafo NO dice es deliberado: no afirma qué hace Web3Forms
+      con los envíos (si los guarda, cuánto tiempo, en qué país). Eso depende
+      del plan contratado y de sus condiciones, que cambian sin avisarnos, y
+      afirmarlo aquí sería poner en un texto legal un dato que no hemos
+      comprobado. Se nombra al encargado y se enlaza su política, que es lo que
+      el RGPD pide y lo que podemos sostener. Quien publique la web tiene que
+      leerla —incluido el asunto de las transferencias internacionales— y está
+      avisado en el README.
+
+      Y un detalle de redacción que no es estilo: detrás del enlace va « en
+      calidad de» y no una coma. `EnlaceExterno` cierra con un salto de línea
+      dentro del `<a>`, así que cualquier signo pegado al enlace se publica
+      separado por un espacio —«Web3Forms , que actúa»—. El gotcha está en
+      docs/contexto/legales.md; lo que allí no se dice es que la receta de
+      comprobación no lo caza, porque el espacio es un salto de línea. */}
+  {hayFormulario && (
+    <p>
+      El envío del formulario lo gestiona
+      <EnlaceExterno href="https://web3forms.com">Web3Forms</EnlaceExterno> en calidad de encargado
+      del tratamiento: recibe lo que escribes y lo entrega por correo en el buzón del responsable.
+      Las condiciones con las que trata esos datos son las de su propia política de privacidad.
+    </p>
+  )}
 
   <h2>5. Conservación de los datos</h2>
   <p>

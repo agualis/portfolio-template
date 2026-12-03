@@ -25,6 +25,7 @@
   --fondo: #fff;
   --linea: #dcdcdc;
   --accion: #0b5ca8; /* Azul enlace: 6.3:1 sobre blanco, por encima del AA de texto. */
+  --error: #b3261e; /* Rojo de aviso: 6.5:1 sobre blanco. Lo usa el estado del formulario (#9). */
 }
 
 *,
