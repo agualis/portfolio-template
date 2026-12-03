@@ -1,0 +1,92 @@
+---
+/*
+ * Layout único de la plantilla: `<head>` completo, cabecera, contenido y pie.
+ *
+ * Está desnudo a propósito. Lo que hace es lo que toda página necesita y nadie
+ * quiere escribir dos veces —título compuesto, canonical, description, Open
+ * Graph— y nada más. Fuera quedan la paleta, las fuentes y los adornos de la
+ * web de referencia: eso lo pone cada sitio encima.
+ *
+ * Tampoco lleva JSON-LD. La referencia tenía un `LocalBusiness` cableado con la
+ * dirección y el horario del centro, que es justo lo que una plantilla no puede
+ * dar por supuesto; vuelve parametrizado en #10.
+ */
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { SITE, SITE_URL } from "../config";
+
+interface Props {
+  /** Título de la página, sin el nombre del sitio: se compone aquí. */
+  titulo: string;
+  /** `meta description` propia. Sin ella se usa la del sitio. */
+  descripcion?: string;
+  /**
+   * Imagen para compartir, como ruta absoluta del sitio (`/og/algo.png`).
+   *
+   * Sin ella no se emite ninguna etiqueta de imagen. No hay respaldo por
+   * defecto, y el motivo está en CONTEXT.md, «El layout no pone `og:image` por
+   * defecto».
+   */
+  imagen?: string;
+}
+
+const { titulo, descripcion = SITE.descripcion, imagen } = Astro.props;
+
+// El nombre del sitio se añade aquí y no en cada página, que es de donde salen
+// los títulos duplicados y los «Inicio | Sitio | Sitio».
+const tituloCompleto = `${titulo} | ${SITE.nombre}`;
+
+// Absoluta y sin parámetros: es la URL que le decimos a Google que es LA buena.
+// `Astro.url.pathname` ya trae la barra final (trailingSlash: "always").
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+
+const ogImagen = imagen ? new URL(imagen, SITE_URL).href : undefined;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={canonical} />
+
+    {/* Open Graph: lo que se ve al pegar el enlace en WhatsApp o LinkedIn.
+        Sin esto el enlace sale como texto pelado, que es la diferencia entre
+        que lo abran o no. El idioma va fijo porque la plantilla es castellana
+        por decisión (AGENTS.md); una web en otro idioma cambia esta línea y el
+        `lang` del <html>, que están a la vista una al lado de la otra. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.nombre} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="es_ES" />
+    {
+      ogImagen && (
+        <>
+          <meta property="og:image" content={ogImagen} />
+          <meta property="og:image:alt" content={tituloCompleto} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
+
+    {/* Hueco para lo que solo necesita una página: un JSON-LD concreto, un
+        `noindex`, una hoja de estilo suelta. Evita tener que añadir una prop al
+        layout por cada caso particular. */}
+    <slot name="head" />
+  </head>
+  <body>
+    {/* Primer elemento enfocable de la página: quien navega con teclado se
+        salta el menú entero sin tabular enlace por enlace en cada página. */}
+    <a href="#contenido" class="sr-only">Saltar al contenido</a>
+    <Header />
+    <main id="contenido" class="contenedor">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

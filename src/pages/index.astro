@@ -1,21 +1,22 @@
 ---
-// Página mínima, a propósito sin layout ni estilo: el esqueleto solo necesita
-// una ruta para que `pnpm build` produzca dist/ y se pueda comprobar que la
-// configuración (trailingSlash, build.format, sitemap) hace lo que dice.
-// El layout y la navegación de verdad llegan en el ticket #4, que sustituye
-// este contenido.
-import { SITE_TITLE } from "../config.ts";
+/*
+ * Portada: la única ruta que trae la plantilla.
+ *
+ * No es contenido, es la prueba de que el layout funciona y el punto por el que
+ * se empieza a escribir. Su texto se sustituye entero al estrenar la plantilla
+ * (#11); lo que conviene conservar es la forma: título por prop, nada de datos
+ * del sitio escritos aquí.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../config";
 ---
 
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{SITE_TITLE}</title>
-  </head>
-  <body>
-    <h1>{SITE_TITLE}</h1>
-    <p>Esqueleto en construcción.</p>
-  </body>
-</html>
+<BaseLayout titulo="Inicio">
+  <h1>{SITE.nombre}</h1>
+  <p>{SITE.descripcion}</p>
+  <p>
+    Plantilla recién estrenada. Los datos del sitio —nombre, contacto,
+    navegación y titular— salen de <code>src/config.ts</code>: cámbialos ahí y
+    se propagan a la cabecera, al pie y a las etiquetas de la página.
+  </p>
+</BaseLayout>

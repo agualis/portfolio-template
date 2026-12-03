@@ -1,28 +1,220 @@
 /**
  * Fuente única de verdad del sitio.
  *
- * Por ahora solo vive aquí el dominio, que es lo que el esqueleto necesita para
- * construir. El ticket #4 trae el resto (contacto, navegación, titular) y es
- * también quien decide la forma definitiva de este fichero.
+ * Esto es lo primero que rellena quien estrena la plantilla, y a ser posible lo
+ * único: de aquí salen la navegación, el pie, los `canonical`, el JSON-LD, las
+ * páginas legales y el formulario. Si un dato del sitio aparece también en una
+ * plantilla, es un bug — no un atajo.
  *
- * Se importa desde astro.config.mjs, así que tiene que poder evaluarse en Node
- * sin pasar por Astro: nada de `astro:` ni de dependencias del runtime.
+ * Dos consecuencias prácticas de esa disciplina:
+ *
+ * - El chequeo de rutas (#3) valida la cobertura leyendo `NAV` y `RUTAS_EXTRA`,
+ *   así que no hay una lista de páginas que mantener aparte de la navegación.
+ * - Los legales (#8) se rellenan con `TITULAR` y `CONTACTO` en vez de pedir que
+ *   alguien reescriba un NIF en tres ficheros.
+ *
+ * Se importa desde `astro.config.mjs`, así que tiene que poder evaluarse en
+ * Node sin pasar por Astro: nada de `astro:` ni de dependencias del runtime.
+ *
+ * Todos los valores que vienen escritos son MARCADORES DE POSICIÓN. Lo que no
+ * aplique se borra: los campos opcionales están pensados para faltar, y las
+ * plantillas aguantan su ausencia sin imprimir huecos vacíos. Un centro con
+ * local tiene dirección postal; un ilustrador que trabaja desde casa no quiere
+ * publicar la suya, y la plantilla no debe empujarle a ello.
  */
 
+/** Un enlace: lo mínimo para pintar un `<a>` y para que #3 compruebe la ruta. */
+export type Enlace = {
+  /** Texto visible. Se lee también en voz alta, así que que se entienda fuera de contexto. */
+  texto: string;
+  /** Ruta interna **con barra final** — el sitio va en `trailingSlash: "always"` (ver CONTEXT.md). */
+  href: string;
+};
+
+/** Entrada de la navegación principal: un enlace que además puede desplegar hijos. */
+export type ItemNav = Enlace & {
+  /** Un solo nivel de profundidad, a propósito: un menú de tres niveles no se navega con el pulgar. */
+  hijos?: Enlace[];
+};
+
 /**
- * Dominio canónico, sin barra final.
+ * Dominio canónico, sin `www` y **sin** barra final.
  *
- * Es un marcador de posición: cada web que nazca de la plantilla lo sustituye
- * en el ritual de arranque. De aquí salen las URLs absolutas del sitemap y los
- * canonical, de modo que dejarlo sin tocar se nota en producción.
+ * Sin barra porque el uso real es `new URL(ruta, SITE_URL)`, y Astro ya la
+ * normaliza al componer `site`. De aquí salen las URLs absolutas del sitemap,
+ * los `canonical` y el OG, de modo que dejarlo sin tocar se nota en producción.
  */
 export const SITE_URL = "https://ejemplo.com";
 
 /**
- * Nombre del sitio, tal y como se lee.
+ * Identidad pública del sitio: cómo se llama y de qué va.
  *
- * Vive aquí porque aparece en más de un sitio por naturaleza (el `<title>` y el
- * encabezado visible), y la convención del repo es que un dato del sitio no se
- * escriba dos veces. También es un marcador de posición.
+ * `nombre` compone el `<title>` y el `og:site_name`; `nombreCorto` es para
+ * donde el largo no cabe (pie, `alternateName` del JSON-LD). `descripcion` es
+ * la `meta description` por defecto de todas las páginas que no traigan una
+ * propia, así que conviene que sea una frase, no un eslogan.
  */
-export const SITE_TITLE = "portfolio-template";
+export const SITE: {
+  nombre: string;
+  nombreCorto: string;
+  descripcion: string;
+  /**
+   * Ciudad o zona a la que se dirige el sitio. Opcional: alguien que trabaja en
+   * remoto no la tiene, y entonces no se imprime en ningún sitio.
+   *
+   * Es **la única** ciudad del repo: la del `address` del pie y la del
+   * `areaServed` del JSON-LD (#10) salen de aquí. Si una web necesitara algún
+   * día distinguir «ciudad del negocio» de «ciudad del local», eso es un campo
+   * nuevo con su razón escrita, no una segunda copia de este.
+   */
+  ciudad?: string;
+} = {
+  nombre: "Nombre del sitio",
+  nombreCorto: "Nombre",
+  descripcion:
+    "Una frase que diga qué se ofrece y a quién. Es la que sale en Google y al compartir el enlace.",
+  // Comentada por lo mismo que los opcionales de CONTACTO: si se queda puesta
+  // sin rellenar, el pie publica «50001 Ciudad» en cuanto haya dirección.
+  // ciudad: "Zaragoza",
+};
+
+/**
+ * Cómo contactar. Solo `email` es obligatorio.
+ *
+ * El resto va comentado a propósito, no vacío: un marcador de posición que se
+ * olvida de borrar acaba publicado («Calle Falsa 123» en una web real), y uno
+ * comentado simplemente no existe. Descomenta lo que tengas.
+ */
+export const CONTACTO: {
+  /** Buzón de contacto. Es también donde entregan las fichas del formulario (#9). */
+  email: string;
+  /**
+   * Teléfono **tal y como se lee**, con los espacios que ayuden a leerlo.
+   * El enlace `tel:` no se escribe a mano: lo compone `hrefTelefono()`.
+   */
+  telefono?: string;
+  /**
+   * Prefijo internacional para ese enlace, cuando `telefono` no lo lleva ya
+   * escrito. Si falta, se asume España.
+   */
+  prefijoPais?: string;
+  /** Calle y número. Si falta, el pie no imprime bloque de dirección. */
+  direccion?: string;
+  /** Código postal. Sin `direccion` no pinta nada: acompaña, no sustituye. */
+  cp?: string;
+  /** Enlace a un mapa. Opcional y aparte de `direccion`: hay quien da ciudad pero no portal. */
+  mapsUrl?: string;
+  /*
+   * NO están, a propósito: `horario` y `coords`.
+   *
+   * El #4 pedía que dejaran de ser obligatorios, y su único consumidor es el
+   * JSON-LD de `LocalBusiness` (`openingHoursSpecification` y `geo`), que
+   * **vuelve parametrizado en el #10**. Declararlos ahora sería un campo que
+   * nadie lee: el peor tipo de configuración, la que parece activa y no lo está
+   * (el mismo caso que `image.responsiveStyles`, en CONTEXT.md).
+   *
+   * Los añade el #10 cuando tenga quien los use, y con la misma regla que el
+   * resto de este bloque: opcionales, y que su ausencia no imprima nada.
+   */
+} = {
+  email: "hola@ejemplo.com",
+  // telefono: "600 000 000",
+  // prefijoPais: "+34",
+  // direccion: "Calle de ejemplo, 1",
+  // cp: "50001",
+  // mapsUrl: "https://maps.app.goo.gl/...",
+};
+
+/**
+ * Enlace `tel:` derivado de `CONTACTO.telefono`.
+ *
+ * El número vive en **un** sitio. La referencia guardaba la versión legible y
+ * la marcable como dos campos, y eso es una copia del mismo dato esperando a
+ * divergir: se actualiza una y se olvida la otra, y el botón de llamar marca el
+ * número viejo durante meses sin que nada falle.
+ *
+ * Devuelve `undefined` si no hay teléfono, para que quien lo use no tenga que
+ * decidir qué hacer con un `tel:` vacío.
+ */
+export function hrefTelefono(): string | undefined {
+  if (!CONTACTO.telefono) return undefined;
+  // Quien escribe el número con prefijo —«+34 600 000 000»— ya ha dicho a qué
+  // país se llama. Anteponerle `prefijoPais` otra vez daría `+3434600000000`,
+  // que es el mismo fallo silencioso que este ayudante existe para evitar: un
+  // enlace que no marca y que nada señala.
+  const prefijo = CONTACTO.telefono.trimStart().startsWith("+")
+    ? "+"
+    : (CONTACTO.prefijoPais ?? "+34");
+  // Se queda solo con los dígitos: el formato legible (espacios, guiones,
+  // paréntesis) es para los ojos, y E.164 no admite nada de eso.
+  return `tel:${prefijo}${CONTACTO.telefono.replace(/\D/g, "")}`;
+}
+
+/**
+ * Titular del sitio a efectos legales: quién responde, con nombre y NIF.
+ *
+ * Esto es lo que exige la LSSI y lo que rellena el aviso legal y la política de
+ * privacidad (#8). No se muestra en la navegación ni en el pie; está aquí para
+ * que esos textos no lleven datos fiscales incrustados a mano.
+ */
+export const TITULAR: {
+  /** Nombre fiscal: el de la persona física o la razón social. */
+  nombre: string;
+  /** Nombre comercial, si difiere del fiscal. Suele ser `SITE.nombre`. */
+  nombreComercial: string;
+  /** NIF o CIF. */
+  nif: string;
+} = {
+  nombre: "Nombre Apellido Apellido",
+  nombreComercial: SITE.nombre,
+  nif: "00000000X",
+};
+
+/**
+ * Perfiles públicos. Todos opcionales: se pinta en el pie lo que haya y nada
+ * más. La clave es el nombre de la red porque de ahí sale la etiqueta del
+ * enlace; para añadir una, basta una línea.
+ */
+export const REDES: Record<string, string | undefined> = {
+  // instagram: "https://www.instagram.com/...",
+  // linkedin: "https://www.linkedin.com/in/...",
+};
+
+/**
+ * Navegación principal: la cabecera, el pie y la cobertura de rutas de #3.
+ *
+ * El orden es el que se ve. Un item con `hijos` despliega un submenú y **sigue
+ * siendo un enlace**: el padre lleva a su propia página, no es solo un rótulo.
+ *
+ * Ejemplo de un nivel de hijos, por si hace falta:
+ *
+ * ```ts
+ * {
+ *   texto: "Trabajos",
+ *   href: "/trabajos/",
+ *   hijos: [
+ *     { texto: "Ilustración", href: "/trabajos/ilustracion/" },
+ *     { texto: "Cartelería", href: "/trabajos/carteleria/" },
+ *   ],
+ * }
+ * ```
+ */
+export const NAV: ItemNav[] = [{ texto: "Inicio", href: "/" }];
+
+/**
+ * Rutas que el sitio sirve pero que no van en el menú principal.
+ *
+ * Son dos cosas a la vez, y por eso es una sola lista: el pie las imprime como
+ * franja secundaria, y #3 las cuenta en la cobertura de rutas. Declarar aquí
+ * una página que aún no existe es legítimo — el chequeo **avisa, no rompe**
+ * (ver AGENTS.md), que es justo lo que hace falta para planificar.
+ *
+ * Los legales (#8) son el caso típico, y los descomenta ese ticket al crearlos:
+ *
+ * ```ts
+ * { texto: "Aviso legal", href: "/aviso-legal/" },
+ * { texto: "Privacidad", href: "/privacidad/" },
+ * { texto: "Cookies", href: "/cookies/" },
+ * ```
+ */
+export const RUTAS_EXTRA: Enlace[] = [];
