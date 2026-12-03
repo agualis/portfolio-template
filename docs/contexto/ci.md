@@ -120,6 +120,15 @@ en el idioma del repo. Si alguna vez molesta —un arreglo del propio harness, u
 bump de dependencias que no cierra ningún ticket—, la salida es una etiqueta
 `sin-ticket` que haga el paso condicional; **no** es quitar el guard.
 
+Hasta dónde llega ese «de forma» se vio al provocar el fallo en la PR del #6:
+basta **mencionar** la palabra clave para pasar. El primer intento de romperlo
+—quitar el `Closes #6.` de la cabecera— siguió en verde, porque más abajo el
+cuerpo citaba `` `Closes: #6` `` al explicar el arreglo del regex. Hubo que
+quitar las dos. No es un defecto que valga la pena perseguir: el guard existe
+para el despiste de escribirlo en castellano, y un cuerpo que discute la
+convención no es ese caso. Pero conviene saberlo antes de confiar en él como si
+mirara la primera línea.
+
 Solo usa ERE de POSIX (`[[:alnum:]]`, alternancia, `?`, `+`), así que no depende
 de si el runner trae GNU grep o otro: se comprobó en local con ugrep y las
 construcciones son las mismas en los dos.
