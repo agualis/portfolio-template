@@ -23,23 +23,22 @@ Los requisitos son los de una web de autónomo, no los de una aplicación:
 - **Sin servidor propio**, que es la decisión del
   [ADR-0009](0009-el-formulario-lo-entrega-un-servicio-externo.md).
 
-El candidato clásico —FTP a un hosting compartido, `.htaccess` para las 301,
-PHP para el formulario— cumple los dos primeros a medias y cuesta un despliegue
+El candidato clásico —FTP a un hosting compartido, `.htaccess` para las 301, PHP
+para el formulario— cumple los dos primeros a medias y cuesta un despliegue
 manual. Y arrastra PHP para un endpoint que recibe cuatro mensajes al mes.
 
 La parte que no se deduce leyendo la documentación de hace un año: **Cloudflare
-fusionó Pages dentro de Workers**. `wrangler pages deploy` y
-`wrangler pages project create` ya no hacen lo que dicen —lo anuncian por
-consola, *«Delegating to the latest version of Cloudflare Pages, now part of
-Cloudflare Workers»*— y delegan en Workers static assets. El flag `--force`
-sigue ejecutando el Pages clásico. Cloudflare **no** ha anunciado deprecación ni
-fecha de apagado de Pages, así que no hay migración forzosa; la dirección, en
-cambio, es inequívoca.
+fusionó Pages dentro de Workers**. `wrangler pages deploy` y `wrangler pages
+project create` ya no hacen lo que dicen —lo anuncian por consola, *«Delegating
+to the latest version of Cloudflare Pages, now part of Cloudflare Workers»*— y
+delegan en Workers static assets. El flag `--force` sigue ejecutando el Pages
+clásico. Cloudflare **no** ha anunciado deprecación ni fecha de apagado de
+Pages, así que no hay migración forzosa; la dirección, en cambio, es inequívoca.
 
 La referencia (`pasito-web`) recorrió esto en dos pasos: eligió Pages y seis
-semanas después se mudó a Workers static assets al toparse con ese mensaje.
-Esta plantilla **nace en el destino**, así que la decisión se escribe desde el
-final y no se hereda el camino intermedio.
+semanas después se mudó a Workers static assets al toparse con ese mensaje. Esta
+plantilla **nace en el destino**, así que la decisión se escribe desde el final
+y no se hereda el camino intermedio.
 
 ## Decisión
 
@@ -56,10 +55,11 @@ La duda seria que podía tumbar la elección se resolvió antes de tomarla:
 **`public/_redirects` y `public/_headers` funcionan de forma nativa en Workers
 static assets**, los dos, con los mismos ficheros en el mismo sitio. Se copian
 literal de `public/` a `dist/` en el build y Cloudflare los interpreta desde
-ahí. Eran el motivo por el que esta familia de hosting ganaba al FTP, así que
-si se hubieran perdido en la fusión, la decisión sería otra. Los límites que
-impone Workers —2.100 redirecciones y 100 reglas de cabeceras— son holgados
-para una web de escaparate.
+ahí. Eran el motivo por el que esta familia de hosting ganaba al FTP, así que si
+se hubieran perdido en la fusión, la decisión sería otra. Los límites que impone
+Workers según sus docs —2.100 redirecciones y 100 reglas de cabeceras— son
+holgados para una web de escaparate: no se han medido ni hace falta, porque una
+web de escaparate usa un puñado de las primeras y una de las segundas.
 
 Tres opciones de `wrangler.jsonc` no son el valor por defecto, y van comentadas
 allí:
@@ -72,13 +72,39 @@ allí:
 
 ## Consecuencias
 
+### Se publica desde Actions, no con la integración Git del panel
+
+Es la otra mitad de esta decisión y viene de la referencia, que la razonó
+aparte: `dist/` lo sube **un workflow de GitHub Actions** con la puerta de
+calidad delante, no la integración Git del panel de Cloudflare. Tres motivos, y
+el primero es el que la hace valer para una plantilla:
+
+- **Basta un token con un permiso** (`Account · Workers Scripts · Edit`) en vez
+  de dar acceso OAuth al repo. Importa cuando la cuenta de Cloudflare es de un
+  tercero —del cliente, por ejemplo—, que es un caso corriente en este tipo de
+  encargo.
+- **La puerta es condición para publicar.** `pnpm check:release` corre delante
+  del despliegue, en el mismo workflow. Con la integración del panel, quien
+  compila es Cloudflare y la puerta se queda fuera del camino.
+- **El destino vive en `wrangler.jsonc`**, no en la línea de comandos ni en un
+  formulario del panel: `wrangler deploy` a secas.
+
+El coste, que se asume: **las *previews* por rama dejan de ser automáticas.** La
+integración del panel las da gratis; aquí habría que montarlas como un job
+aparte, y no se ha hecho. Para una web de escaparate que revisa una persona en
+local, no se ha echado en falta.
+
 ### Los nameservers se mueven, y por eso el correo entra en la operación
 
-Esta es la consecuencia cara y la que no se ve al elegir. Los *custom domains*
-de Workers **exigen la zona DNS en Cloudflare**, y el apex de un dominio no
-admite
-`CNAME` desde un DNS externo. O sea que servir en el apex —que es lo que quiere
-una web de autónomo— obliga a mover los nameservers.
+Esta es la consecuencia cara y la que no se ve al elegir — y la que más fácil se
+escribe mal: la primera versión de este razonamiento, en la referencia y aquí,
+decía que los nameservers **no** se movían, y hubo que revisarla. Lo que la
+sostiene es un requisito documentado de Cloudflare más el cutover real de la
+referencia, no una medición de este repo.
+
+Los *custom domains* de Workers **exigen la zona DNS en Cloudflare**, y el apex
+de un dominio no admite `CNAME` desde un DNS externo. O sea que servir en el
+apex —que es lo que quiere una web de autónomo— obliga a mover los nameservers.
 
 Y mover los nameservers de un dominio que ya tiene correo es la forma habitual
 de tirar el buzón del cliente el día del cutover. La regla, que no cabe en
@@ -153,9 +179,9 @@ de la operación.
 - `wrangler deploy --dry-run` (no necesita credenciales) lee `wrangler.jsonc`,
   resuelve `assets.directory` y sale sin un aviso: un proyecto de solo assets es
   un caso soportado, no un apaño.
-- La regla de `noindex` con placeholders, reproducida con `wrangler dev` y
-  `curl -H "Host: …"`: el host de `workers.dev` recibe `X-Robots-Tag: noindex`,
-  el dominio real **no lo hereda** —que es el fallo caro— y un host con tres
+- La regla de `noindex` con placeholders, reproducida con `wrangler dev` y `curl
+  -H "Host: …"`: el host de `workers.dev` recibe `X-Robots-Tag: noindex`, el
+  dominio real **no lo hereda** —que es el fallo caro— y un host con tres
   etiquetas no casa.
 - `not_found_handling: "404-page"` encaja sin configurar nada: Astro emite
   `404.astro` en `dist/404.html` y no en `dist/404/index.html`, aunque el sitio

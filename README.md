@@ -19,8 +19,8 @@ aquí que en la tercera hora de uso.
   cero —con la ventaja de que la puerta de calidad ya las vigilará.
 - **No trae CMS, y eso decide quién puede editar la web.** El contenido vive en
   el repo y se publica con un commit, así que el modelo de edición es **«el
-  cliente escribe, el desarrollador aplica»**. Es la decisión más silenciosa de
-  esta plantilla y la que la hace inservible para algunos encargos: si tu
+  cliente escribe, el desarrollador aplica»**. No se ve en ninguna pantalla y es
+  lo que hace esta plantilla inservible para algunos encargos: si tu
   cliente quiere publicar él, o el contenido cambia cada semana, esto no es lo
   que necesita. Los cuatro casos en que esta plantilla es la herramienta
   equivocada están en
@@ -344,8 +344,10 @@ sobrevive para siempre.
 
       El `{1,2}` es lo que deja fuera los colores hex de `global.css`, que si
       no salen todos. El comentario se queda; lo que se borra es el número.
-      Los enlaces a **ADR** no son esto y no se tocan: apuntan a ficheros de
-      `docs/adr/` que viajan contigo.
+      Ojo con `docs/adr/`: **no queda exento**. Los enlaces entre ADR
+      (`ADR-0004`, y los `[#3]`, `[#5]` o `#25` que algunos citan) son dos cosas
+      distintas — el nombre de un ADR apunta a un fichero que viaja contigo y se
+      queda; el número de issue apunta al tracker de esta plantilla y se va.
 - [ ] **Este README.** El tuyo es otro documento: qué es la web, cómo se corre
       en local y cómo se publica. De aquí conviene llevarse, eso sí, el aviso de
       que los legales no son asesoramiento jurídico y los dos `curl` de

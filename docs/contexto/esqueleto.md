@@ -9,10 +9,12 @@ de cada una.
 
 El resumen, para no tener que abrirlo: Astro 7 cambió el defecto a `'jsx'`, que
 **se come el espacio entre dos elementos separados por un salto de línea** —y el
-salto lo mete el formateador, no quien escribe la frase—. Es la única opción en
-la que **Astro se movió y la plantilla se quedó** —las otras cuatro que no son
-el defecto eligen sobre un defecto que nunca cambió—, y por eso tiene ADR: para
-que nadie lo «arregle» devolviéndolo al defecto nuevo.
+salto lo mete el formateador, no quien escribe la frase—. De las opciones en
+las que esta plantilla no usa el defecto, es la única donde **Astro se movió y
+la plantilla se quedó**; las demás eligen sobre un defecto que nunca cambió. Por
+eso tiene ADR: para que nadie lo «arregle» devolviéndolo al defecto nuevo. (La
+lista de cuáles son vive en el ADR, no aquí: una cuenta escrita en dos sitios
+es el bug que este repo persigue.)
 
 ---
 

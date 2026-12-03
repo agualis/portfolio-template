@@ -4,9 +4,11 @@ La decisión —**Workers static assets y no Pages**— es estructural y vive en
 **[ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md)**; el
 resumen operativo está en la cabecera de
 [`wrangler.jsonc`](../../wrangler.jsonc), junto a la config que describe. Aquí quedan
-las comprobaciones, y sobre todo **qué está documentado y qué no**: tres de las
-afirmaciones que sostienen esta config se escribieron primero de memoria, y al
-contrastarlas contra los docs una no se sostuvo.
+las comprobaciones, y sobre todo **qué está documentado y qué no**: varias de
+las afirmaciones que sostienen esta config se escribieron primero de memoria, y
+al contrastarlas **dos no se sostuvieron** — el orden de evaluación de
+`_redirects` y, más caro, lo de que los nameservers no se mueven. Las dos están
+abajo con lo que sí dicen los docs.
 
 ### `wrangler` 4.x acepta la config sin decir nada… y no mira `_redirects`
 
@@ -91,11 +93,24 @@ en ningún fichero y por eso se documenta en el
 ### El cutover de dominio: lo que no se toca
 
 Vale para cualquier migración y no cabe en un fichero de redirecciones, que es
-de donde se movió: **no se tocan los MX ni los nameservers** si el correo lo
-gestiona otro proveedor. Se reapunta solo el registro del host (un CNAME al de
-Workers). Mover los nameservers a Cloudflare «para tenerlo todo junto» es la
-forma habitual de tirar el correo del cliente el día del cutover, y es
-exactamente lo que pasito evitó dejándolos en dinahosting.
+de donde se movió. Lo que no se toca es **el correo**: ni los `MX` ni los
+registros que lo sostienen, y los `A` del correo **nunca proxeados** (DNS only),
+porque proxearlos es lo que rompe el SMTP. Mover el correo a Cloudflare «para
+tenerlo todo junto» es la forma habitual de tirar el buzón del cliente el día
+del cutover.
+
+**Los nameservers, en cambio, sí se mueven, y esta nota decía lo contrario.**
+Es la segunda afirmación de este fichero que no se sostuvo al comprobarla: venía
+de la primera versión del plan de la referencia, que la revisó después sin que
+el cambio llegara aquí. Si la web se sirve en el **apex**, los *custom domains*
+de Workers exigen la zona en Cloudflare y el apex no admite `CNAME` desde un DNS
+externo, así que no hay forma de dejar la zona fuera. Lo de «se reapunta solo el
+registro del host» vale **solo** si se sirve en un subdominio (`www.`) con la
+zona en otro proveedor, que es otra decisión.
+
+El porqué y la operación completa —qué registros se recrean y cuáles van en DNS
+only— están en el
+[ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md).
 
 ### La afirmación que no se sostuvo: el orden de evaluación
 

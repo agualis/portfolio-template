@@ -33,12 +33,14 @@ la extracción:
 > Lo que venga del proyecto de referencia **se adapta**. Un fichero copiado tal
 > cual desde un repo en Astro 5 es sospechoso por defecto.
 
-El inventario de los cambios 5 → 7 que muerden aquí vive en
-[`docs/contexto/astro-7.md`](../contexto/astro-7.md) —verificado contra las
-guías de actualización oficiales y, donde se indica, reproducido a mano en este
-repo—, y es lo que convierte esta decisión en algo utilizable en vez de un
-número de versión. Lo que no se puede dejar sin escribir, porque es lo que rompe
-en silencio:
+El inventario de los cambios 5 → 7, con el detalle de cada uno y de cómo se
+verificó, vive en [`docs/contexto/astro-7.md`](../contexto/astro-7.md) y **no se
+copia aquí**: es lo que convierte esta decisión en algo utilizable en vez de un
+número de versión, y mantenerlo en dos sitios es garantizar que divergen.
+
+Lo que sí pertenece a la decisión es el **índice de lo que rompe en silencio**,
+porque es la lista que alguien tiene que haber leído antes de portar algo de la
+referencia. Cada fila se amplía en ese fichero:
 
 | Cambio | Qué implica aquí |
 |---|---|

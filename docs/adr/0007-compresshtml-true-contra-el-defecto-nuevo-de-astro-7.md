@@ -41,10 +41,12 @@ cazar leyendo la página publicada, palabra por palabra.
 **`compressHTML: true`, fijado explícitamente en `astro.config.mjs` con el
 porqué al lado.**
 
-Esta plantilla se sale del valor por defecto de Astro en cuatro opciones
-—`trailingSlash`, `build.format`, `image.layout` y `image.responsiveStyles` son
-las otras tres—, pero `compressHTML` es la única donde **Astro se movió y
-nosotros nos quedamos**: las demás eligen un valor sobre un defecto que nunca
+Esta plantilla se sale del valor por defecto de Astro en cinco opciones
+—`trailingSlash` y `build.format` son el [ADR-0001](0001-una-forma-canonica-por-url.md),
+e `image.layout` con `image.responsiveStyles` van juntas y su porqué está en
+[`esqueleto.md`](../contexto/esqueleto.md#imageresponsivestyles-no-hace-nada-sin-imagelayout)—,
+pero `compressHTML` es la única donde **Astro se movió y nosotros nos
+quedamos**: las otras cuatro eligen un valor sobre un defecto que nunca
 cambió. Esa diferencia es lo que le da ADR propio en vez de una línea de
 comentario, porque es la que crea el riesgo: un valor que contradice el defecto
 **nuevo** es exactamente lo que alguien «arregla» más adelante —un agente que
