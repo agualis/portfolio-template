@@ -287,9 +287,11 @@ export function domicilioPostal(): string | undefined {
  * sin la anotación—, y por eso la razón se escribe aquí: no hay nada que vaya
  * a avisar de que se ha quitado.
  *
- * El alta —crear la cuenta, verificar el buzón de destino y **probar un envío
- * real** comprobando que no cae en spam— está en el README, sección «El
- * formulario de contacto».
+ * El alta —crear la cuenta y verificar el buzón de destino— está en el README,
+ * sección «El formulario de contacto». **Probar un envío real** comprobando
+ * que no cae en spam va aparte, en «Lo que solo se comprueba con la web
+ * publicada»: no es un paso de configuración, es el único que descubre que la
+ * clave está bien y aun así las fichas no llegan.
  */
 export const WEB3FORMS_ACCESS_KEY: string | undefined = undefined;
 

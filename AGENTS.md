@@ -10,9 +10,11 @@ web, no solo para la primera.
 Stack: **Astro 7 estático** (pnpm) · **Cloudflare Workers static assets** ·
 GitHub Actions · puerta de calidad determinista sobre `dist/`.
 
-**Estado: en construcción.** El espinazo se monta en los
-[issues](https://github.com/agualis/portfolio-template/issues) #1 a #12; el
-orden de trabajo está en el [README](README.md).
+**Estado: el espinazo está en pie** —las dos puertas, el despliegue, la capa
+legal y el SEO base— y lo que queda abierto vive en los
+[issues](https://github.com/agualis/portfolio-template/issues). El
+[README](README.md) ya no es la lista de trabajo: es el **ritual de arranque**
+de quien estrena la plantilla, y se lee desde ese lado.
 
 Lo que este repo **deliberadamente no trae** — no lo añadas sin reabrir la
 decisión en un ADR: modelo de contenido (las colecciones las define cada web) y
@@ -42,7 +44,8 @@ decisión estructural, su sitio es un ADR bajo [`docs/adr/`](docs/adr/) y en
 
 ## ANDAMIO TEMPORAL · El proyecto de referencia
 
-> **Esta sección se borra al estrenar la plantilla** (issue #11): contiene una
+> **Esta sección se borra al estrenar la plantilla** —es la primera casilla de
+> [«Qué borrar»](README.md#qué-borrar-de-la-plantilla), en el README—: contiene una
 > ruta absoluta de la máquina del autor y no debe viajar a las webs que nazcan
 > de aquí. Con ella se van `scripts/hooks/guard-referencia.sh` y, en
 > `.claude/settings.json`, su hook y el directorio adicional: la misma ruta vive
