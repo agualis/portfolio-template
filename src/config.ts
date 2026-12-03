@@ -17,3 +17,12 @@
  * canonical, de modo que dejarlo sin tocar se nota en producción.
  */
 export const SITE_URL = "https://ejemplo.com";
+
+/**
+ * Nombre del sitio, tal y como se lee.
+ *
+ * Vive aquí porque aparece en más de un sitio por naturaleza (el `<title>` y el
+ * encabezado visible), y la convención del repo es que un dato del sitio no se
+ * escriba dos veces. También es un marcador de posición.
+ */
+export const SITE_TITLE = "portfolio-template";

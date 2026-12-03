@@ -4,6 +4,7 @@
 // configuración (trailingSlash, build.format, sitemap) hace lo que dice.
 // El layout y la navegación de verdad llegan en el ticket #4, que sustituye
 // este contenido.
+import { SITE_TITLE } from "../config.ts";
 ---
 
 <!doctype html>
@@ -11,10 +12,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>portfolio-template</title>
+    <title>{SITE_TITLE}</title>
   </head>
   <body>
-    <h1>portfolio-template</h1>
+    <h1>{SITE_TITLE}</h1>
     <p>Esqueleto en construcción.</p>
   </body>
 </html>
