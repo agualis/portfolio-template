@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm build)",
+      "Bash(pnpm build *)",
+      "Bash(pnpm check)",
+      "Bash(pnpm check *)",
+      "Bash(pnpm check:release)",
+      "Bash(pnpm check:release *)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm typecheck *)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm format:check *)",
+      "Bash(pnpm test)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm install)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm astro *)",
+      "Bash(pnpm preview)",
+      "Bash(pnpm preview *)",
+      "Bash(node scripts/check.mjs)",
+      "Bash(node scripts/check.mjs *)",
+      "Bash(./scripts/hooks/guard-referencia.sh)",
+      "Bash(gh issue list)",
+      "Bash(gh issue list *)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue status)",
+      "Bash(gh issue status *)",
+      "Bash(gh pr list)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr status)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)",
+      "Bash(gh label list)",
+      "Bash(gh label list *)",
+      "Bash(gh repo view *)",
+      "Bash(gh api repos/agualis/portfolio-template/*)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git ls-files *)",
+      "Bash(git worktree list)",
+      "Bash(git worktree list *)",
+      "mcp__plugin_playwright_playwright__browser_snapshot",
+      "mcp__plugin_playwright_playwright__browser_find"
+    ],
+    "deny": [
+      "Artifact",
+      "ArtifactComments",
+      "ArtifactData",
+      "Edit(//Users/cacaguate/pasito/web/**)"
+    ],
+    "additionalDirectories": [
+      "/Users/cacaguate/pasito/web",
+      "/private/tmp"
+    ]
+  },
+  "worktree": {
+    "symlinkDirectories": ["node_modules"],
+    "baseRef": "fresh"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/guard-referencia.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

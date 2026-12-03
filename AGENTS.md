@@ -24,7 +24,9 @@ diseño o paleta (solo un layout mínimo y legible).
 
 > **Esta sección se borra al estrenar la plantilla** (issue #11): contiene una
 > ruta absoluta de la máquina del autor y no debe viajar a las webs que nazcan
-> de aquí.
+> de aquí. Con ella se van `scripts/hooks/guard-referencia.sh` y, en
+> `.claude/settings.json`, su hook y el directorio adicional: la misma ruta vive
+> ahí.
 
 Casi todo lo que se construye aquí se **extrae** de la web de Terapia Pasito a
 Paso, que es el primer sitio real hecho con este stack:
@@ -39,17 +41,29 @@ No es una preferencia de estilo: **ese repo publica en cada push a `main`**
 un cliente real en producción. Un commit distraído durante una extracción la
 republica. Se lee, se copia lo que haga falta, y se escribe **aquí**.
 
+La regla tiene un freno mecánico, porque trabajando con pocos prompts de permiso
+la atención no basta: el hook `scripts/hooks/guard-referencia.sh`
+(`PreToolUse`/`Bash`, enganchado en `.claude/settings.json`) bloquea el comando
+cuando menciona la ruta de la referencia **y** escribe en ella. Leer, copiar
+desde ella y los `git` de lectura pasan.
+
 ### Cómo abrir la sesión
 
-El directorio de trabajo es este repo; pasito se añade como directorio
-adicional para poder leerlo:
+El directorio de trabajo es este repo; pasito ya va como directorio adicional en
+`.claude/settings.json`, así que basta con:
 
 ```sh
 cd /Users/cacaguate/portfolio-template
-claude --add-dir /Users/cacaguate/pasito/web
+claude
 ```
 
-Si la sesión ya está abierta sin él: `/add-dir /Users/cacaguate/pasito/web`.
+Si tu copia de pasito está en otra ruta: exporta `PORTFOLIO_REF_PATH` con ella
+—el hook la lee— y añade tu ruta en `.claude/settings.local.json`, que es el
+sobrescrito personal y no se commitea:
+
+```json
+{ "permissions": { "additionalDirectories": ["/ruta/a/pasito/web"] } }
+```
 
 ### Dónde está cada cosa en pasito
 
