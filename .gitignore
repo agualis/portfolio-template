@@ -7,6 +7,10 @@ dist/
 .astro/
 .DS_Store
 
+# Estado local de wrangler (caché y temporales). Lo crea cualquier `wrangler
+# deploy`, y también un `--dry-run`, así que aparece sin haber desplegado nada.
+.wrangler/
+
 # Worktrees de los tickets (ver CLAUDE.md)
 .claude/worktrees/
 

@@ -1,0 +1,42 @@
+# Redirecciones. Cómo llega este fichero a Cloudflare, en la cabecera de
+# wrangler.jsonc.
+#
+# Formato: `<origen> <destino> <código>`, una por línea. Límites documentados:
+# 2.000 redirecciones estáticas y 100 dinámicas, y 1.000 caracteres por línea.
+#
+# Está vacío a propósito: una plantilla no sabe de qué URLs viejas viene la web
+# que nazca de ella. Se llena al migrar un dominio antiguo, y entonces solo
+# hacen falta las URLs cuyo slug NUEVO difiere del viejo o que ya no tienen
+# página propia; las que coinciden resuelven directas y no necesitan regla.
+#
+#   /slug-antiguo/        /slug-nuevo/   301
+#   /seccion-retirada/    /              301
+#
+# Los orígenes se escriben **con barra final**, porque el sitio va en
+# `trailingSlash: "always"` y así la URL antigua casa tal y como está indexada,
+# sin depender del redirect de barra final que hace Workers (que es un 307; está
+# explicado en wrangler.jsonc, junto a la opción que lo provoca).
+
+
+# ── EL GOTCHA: las 301 entre dominios NO van aquí ───────────────────────────
+#
+# **`_redirects` solo enruta por PATH, no por hostname.** La documentación de
+# Cloudflare lo marca explícitamente como no soportado, en la tabla de
+# «Advanced redirects»: *Domain-level redirects → ❌*.
+# https://developers.cloudflare.com/workers/static-assets/redirects/
+#
+# Y el modo de fallar es el malo: una línea que pretenda mandar `ejemplo.com` al
+# canónico `ejemplo.es` no da error, **no hace nada**, y el dominio viejo se
+# queda sirviendo una copia entera del sitio compitiendo con el bueno.
+#
+# Se resuelven con una **Redirect Rule de zona** en el panel de Cloudflare
+# (Rules → Redirect Rules), que sí ve el hostname. Es configuración del panel:
+# no hay fichero que la versione, así que su existencia se documenta en el ADR
+# de hosting (#12).
+#
+# Nótese la asimetría con `public/_headers`, que **sí** discrimina por hostname
+# y de ahí vive su regla de `noindex`. Dos ficheros del mismo formato y del
+# mismo directorio con dos alcances distintos: de ahí sale el error.
+#
+# El resto de lo que hay que saber el día del cutover —y en particular por qué
+# no se tocan los MX ni los nameservers— está en CONTEXT.md, «Cloudflare».

@@ -59,7 +59,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
  │                          ├─ #9 formulario  │
  │                          └─ #10 SEO        │
  ├─ #2 puerta estática ── hecho: pnpm check ─┤
- └─ #5 Cloudflare ──────────────────────────┬┘
+ └─ #5 Cloudflare ── hecho: wrangler.jsonc ─┬┘
                                             └─ #6 CI
 #7 harness IA      → en paralelo, desde el principio
 #12 ADRs semilla   → al final de #1 y #5

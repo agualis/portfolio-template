@@ -1,0 +1,61 @@
+// Despliegue en Cloudflare. Lo publica `wrangler deploy` desde el CI (#6), sin
+// opciones en la línea de comandos: el destino y el comportamiento viven aquí.
+//
+// **Aquí no hay Worker.** No hay `main` ni código que se ejecute por petición:
+// esto es un sitio estático servido por "Workers static assets". Se entra por
+// Workers y no por Pages porque Cloudflare **fusionó Pages dentro de Workers**:
+// `wrangler pages deploy` ya no hace lo que dice —lo anuncia por consola
+// («Delegating to the latest version of Cloudflare Pages, now part of
+// Cloudflare Workers»)— y solo el flag `--force` sigue ejecutando el Pages
+// clásico. Así que se entra directamente por el camino nuevo y no se usa
+// `--force`. El razonamiento completo va al ADR de hosting (#12).
+//
+// Lo que hacía dudar de ese camino, resuelto: **`public/_redirects` y
+// `public/_headers` funcionan de forma nativa en Workers static assets**, los
+// dos, igual que en Pages. Se copian literal de `public/` a `dist/` en el build
+// y Cloudflare los interpreta desde ahí; no hay que declararlos en este fichero
+// ni tocarlos. Qué hace cada uno y sus límites, en su propia cabecera.
+{
+  // PLACEHOLDER. Se renombra al estrenar la plantilla (#11), junto con el
+  // `name` de package.json.
+  //
+  // El valor está escrito para que moleste: si se despliega sin renombrar, el
+  // sitio sale publicado en `plantilla-sin-renombrar.<subdominio>.workers.dev`
+  // y se ve en la primera línea de la salida del CI. Un nombre verosímil
+  // —`portfolio`, `mi-web`— pasaría desapercibido, y el nombre del Worker es lo
+  // que no se puede cambiar después sin crear otro proyecto.
+  "name": "plantilla-sin-renombrar",
+
+  // Fija el comportamiento del runtime a la fecha en que se verificó esta
+  // config. Subirlo es una decisión, no mantenimiento rutinario.
+  "compatibility_date": "2026-12-03",
+
+  "assets": {
+    // Lo único que ata el Worker a la salida del build. Es el equivalente al
+    // `pages_build_output_dir` que llevaba la config de Pages, por si alguien
+    // llega con esa referencia; aquí va dentro de `assets` y no en la raíz.
+    "directory": "./dist",
+
+    // El sitio se construye con `trailingSlash: "always"` y
+    // `build.format: "directory"` (astro.config.mjs), así que la URL canónica
+    // siempre acaba en "/". Esto es la otra mitad de esa decisión, la del lado
+    // del CDN: redirige /contacto → /contacto/ en vez de servir lo mismo en las
+    // dos URLs, que es lo que haría el "auto-trailing-slash" por defecto. Son
+    // una sola decisión en tres sitios (ADR-0001); si se cambia una, se revisan
+    // las tres.
+    //
+    // Letra pequeña que conviene saber antes de apoyarse en esto: ese redirect
+    // sale como **307**, no como 301. Está en la tabla de la documentación de
+    // Cloudflare y no hay opción para cambiarlo:
+    // https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/
+    // Por eso los orígenes de `_redirects` se escriben con barra final, y así
+    // las URLs con SEO real se sirven con el código que dice su regla.
+    "html_handling": "force-trailing-slash",
+
+    // Busca un `dist/404.html`, que es exactamente lo que Astro emite desde
+    // `src/pages/404.astro` (ver la cabecera de esa página). Sin esta línea
+    // Workers devuelve su propia página de error genérica y la del proyecto se
+    // queda sin servir.
+    "not_found_handling": "404-page",
+  },
+}
