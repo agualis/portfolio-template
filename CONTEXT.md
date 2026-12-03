@@ -19,7 +19,7 @@ reproducido a mano en este repo.
 
 | Cambio | Cómo queda aquí |
 |---|---|
-| **Suelo de Node**: la guía de v6 pide ≥22.12.0; el `engines` de `astro@7.4.14` publicado en npm lo sube a **`>=22.23.4`** (comprobado con `npm view astro@latest engines`, que es la única fuente que lo dice con exactitud: las guías de actualización no citan el suelo de 7) | `.nvmrc` fija el *major* `24` y `engines.node` declara `>=22.23.4`. **Restricción para el #6**: el CI tiene que leer `.nvmrc` en vez de repetir el número a mano, porque son dos sitios editables por separado y hoy nada impide que divergan. Mientras el #6 no exista, la coherencia es una intención escrita aquí, no algo que el repo garantice. |
+| **Suelo de Node**: la guía de v6 pide ≥22.12.0; el `engines` de `astro@7.4.14` publicado en npm lo sube a **`>=22.23.4`** (comprobado con `npm view astro@latest engines`, que es la única fuente que lo dice con exactitud: las guías de actualización no citan el suelo de 7) | `.nvmrc` fija el *major* `24` y `engines.node` declara `>=22.23.4`. El techo no lo pone Astro, que no tiene: lo pone Cloudflare. Ver [«Por qué Node 24»](#por-qué-node-24-y-no-la-lts-del-día). **Restricción para el #6**: el CI tiene que leer `.nvmrc` en vez de repetir el número a mano, porque son dos sitios editables por separado y hoy nada impide que divergan. Mientras el #6 no exista, la coherencia es una intención escrita aquí, no algo que el repo garantice. |
 | **`compressHTML` pasa de `true` a `'jsx'`** | Fijado explícitamente en `true`. Ver más abajo: es la única decisión en la que nos salimos del valor por defecto del framework. |
 | **`image.responsiveStyles`** — había que comprobar si seguía existiendo en 7 o se había vuelto el comportamiento por defecto | **Sigue existiendo y sigue viniendo en `false`.** Lo que cambió en v6 es *cómo* se emiten esos estilos (antes se calculaban en runtime y se inyectaban en un atributo `style`; ahora se generan en un módulo virtual en tiempo de compilación), no la opción. Se mantiene encendida, **y acompañada de `image.layout`**: ver más abajo, porque sola no hace nada. |
 
@@ -90,6 +90,52 @@ acordarse en cada párrafo.
 
 Si alguna web que nazca de aquí quiere el comportamiento de JSX, es un cambio de
 una línea en `astro.config.mjs`.
+
+---
+
+## Por qué Node 24 y no la LTS del día
+
+El criterio es «lo más actual que soporten todos los sitios», y los sitios son
+tres: Astro, GitHub Actions y Cloudflare. **El que manda es Cloudflare**, y no
+va por donde va Node.
+
+A fecha de esta nota (diciembre de 2026), la LTS activa de Node es la **26**
+(Lithium, v26.14.0). Pero la imagen de compilación de Workers Builds
+[dice](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/):
+
+> The build image preinstalls Node.js 22.23.4 and 24.22.1.
+
+Su valor por defecto es **24.22.1** y **no menciona ninguna versión por encima
+de 24**. Honra `.nvmrc`, `.node-version` y `NODE_VERSION`, pero la página **no
+dice qué pasa si pides una versión que no viene preinstalada**: ni que se baje
+al vuelo ni que falle. Así que con `.nvmrc: 26` el despliegue entra en terreno
+no documentado, y eso en la pieza que publica la web es un riesgo que no paga
+la pena por un *major*.
+
+Y hay una razón para no esperar que eso cambie pronto: Cloudflare avisa de que
+los saltos de *major* van «to the next stable long-term support (LTS) version
+with 3 months' notice». Es decir, **Cloudflare va una LTS por detrás a
+propósito**. La plantilla hace lo mismo y por el mismo motivo.
+
+Coincidencia que conviene saber: las dos versiones que Cloudflare preinstala
+—22.23.4 y 24.22.1— **satisfacen las dos el `engines` del proyecto**, porque el
+suelo de Astro es exactamente `>=22.23.4`. La 22 está justo en la raya: un
+parche menos y no serviría. De ahí el reparto, que no es redundancia:
+
+- **`.nvmrc` = `24`** → la versión en la que se desarrolla, se compila en CI y
+  se despliega. Una sola, la misma en los tres sitios.
+- **`engines.node` = `>=22.23.4`** → el mínimo que de verdad funciona. No es el
+  número que usamos, es la frontera por debajo de la cual el build rompe.
+
+**Cuándo revisar esto**: cuando Cloudflare anuncie en su *changelog* el salto a
+la siguiente LTS. Entonces se sube `.nvmrc` y nada más, porque `engines` solo
+cambia si Astro sube su suelo.
+
+Otro dato de la misma página que muerde al #5 y al #6: la imagen trae **pnpm
+9.10.0** por defecto, y este repo va en 10.28.1. Lo que gana es el campo
+`packageManager` de `package.json` (Corepack lo mira antes que a la imagen), así
+que ese campo no es decorativo: es lo que evita que Cloudflare compile con un
+pnpm distinto del local.
 
 ---
 
