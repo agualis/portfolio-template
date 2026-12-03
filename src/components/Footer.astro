@@ -25,8 +25,8 @@ const paginas = NAV.flatMap((item) => [item, ...(item.hijos ?? [])]);
 // Las redes se recorren en vez de escribirse una a una, para que añadir una sea
 // una línea en config.ts y no un bloque de HTML aquí. Se filtran las que están
 // declaradas pero sin URL (comentadas o a medio rellenar).
-const redes = Object.entries(REDES).filter(
-  (entrada): entrada is [string, string] => Boolean(entrada[1]),
+const redes = Object.entries(REDES).filter((entrada): entrada is [string, string] =>
+  Boolean(entrada[1]),
 );
 
 // El CP sin calle no dice nada útil, y la ciudad sola tampoco es una dirección
@@ -42,42 +42,38 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
       <address class="pie__contacto">
         <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>
         {telefonoHref && <a href={telefonoHref}>{CONTACTO.telefono}</a>}
-        {
-          hayDireccion && (
-            <span>
-              {CONTACTO.direccion}
-              {lineaLocalidad && (
-                <>
-                  <br />
-                  {lineaLocalidad}
-                </>
-              )}
-            </span>
-          )
-        }
+        {hayDireccion && (
+          <span>
+            {CONTACTO.direccion}
+            {lineaLocalidad && (
+              <>
+                <br />
+                {lineaLocalidad}
+              </>
+            )}
+          </span>
+        )}
         {CONTACTO.mapsUrl && <EnlaceExterno href={CONTACTO.mapsUrl}>Cómo llegar</EnlaceExterno>}
       </address>
     </div>
 
-    {
-      redes.length > 0 && (
-        <div class="pie__bloque">
-          <h2 class="pie__titulo">Redes</h2>
-          <ul class="pie__lista">
-            {redes.map(([nombre, url]) => (
-              <li>
-                {/* La clave de config.ts en minúsculas es la etiqueta; la
+    {redes.length > 0 && (
+      <div class="pie__bloque">
+        <h2 class="pie__titulo">Redes</h2>
+        <ul class="pie__lista">
+          {redes.map(([nombre, url]) => (
+            <li>
+              {/* La clave de config.ts en minúsculas es la etiqueta; la
                     mayúscula la pone el CSS, para no escribir el nombre de la
                     red una segunda vez. */}
-                <EnlaceExterno href={url}>
-                  <span class="pie__red">{nombre}</span>
-                </EnlaceExterno>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )
-    }
+              <EnlaceExterno href={url}>
+                <span class="pie__red">{nombre}</span>
+              </EnlaceExterno>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
 
     <nav class="pie__bloque" aria-label="Mapa del sitio">
       <h2 class="pie__titulo">{SITE.nombreCorto}</h2>
@@ -98,18 +94,18 @@ const lineaLocalidad = [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ");
 
   <div class="pie__abajo">
     <div class="contenedor pie__abajo-inner">
-      <p>© {anio} {SITE.nombre}</p>
-      {
-        RUTAS_EXTRA.length > 0 && (
-          <ul class="pie__legal">
-            {RUTAS_EXTRA.map((ruta) => (
-              <li>
-                <a href={ruta.href}>{ruta.texto}</a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      <p>
+        © {anio} {SITE.nombre}
+      </p>
+      {RUTAS_EXTRA.length > 0 && (
+        <ul class="pie__legal">
+          {RUTAS_EXTRA.map((ruta) => (
+            <li>
+              <a href={ruta.href}>{ruta.texto}</a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   </div>
 </footer>

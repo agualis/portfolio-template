@@ -1,0 +1,92 @@
+{
+  // Oxlint parsea su configuración como JSONC, así que los comentarios son
+  // legítimos aquí: es el único sitio donde cabe explicar por qué está dentro
+  // cada categoría y, sobre todo, por qué está fuera el resto.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+
+  // `plugins` SUSTITUYE al conjunto base, no lo amplía: si se quita uno de los
+  // cuatro primeros se pierden las reglas que oxlint trae de serie.
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    // Formas de importar que compilan y están mal: importarse a sí mismo,
+    // rutas absolutas, tomar un `export default` que no existe. Lo que NO
+    // cubre, aunque suene a que sí, es la ruta que no resuelve ni el nombre
+    // que el módulo no exporta: `import/no-unresolved` y `import/named` no
+    // entran con estas categorías. Eso lo caza el typecheck —comprobado— y
+    // está en la tabla de AGENTS.md.
+    "import",
+    // Promesas mal cerradas: `always-return`, `no-multiple-resolved`. Barato y
+    // aporta siete reglas.
+    "promise"
+    // `node` se probó y se queda fuera: con estas categorías solo aporta
+    // `no-exports-assign`, que va de `exports =` de CommonJS, y este repo es
+    // ESM entero. Sería configuración con aspecto de activa sin serlo.
+  ],
+
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+
+    // Las otras cuatro se quedan fuera, y no por prudencia genérica: cada una
+    // se probó sobre este esqueleto (`oxlint -A all -D <categoría>`) y lo que
+    // sacó fue esto.
+    //
+    // - `pedantic`: dos avisos razonables en `config.ts` (`replaceAll`, flag
+    //   `u` en la regex). Se quedan fuera porque la categoría entera trae
+    //   falsos positivos ocasionales por diseño, y en una plantilla ese coste
+    //   lo paga cada web que nazca de aquí, no solo esta.
+    // - `style`: pelea de frente con decisiones deliberadas del repo —
+    //   `sort-keys` reordenaría `config.ts`, donde el orden es semántico;
+    //   `no-ternary` y `capitalized-comments` no son criterios de calidad.
+    // - `restriction`: su `no-undefined` prohibiría el `return undefined` de
+    //   `hrefTelefono()`, que está documentado y es la forma correcta.
+    // - `nursery`: su `no-undef` no conoce los globales de Astro y marca seis
+    //   usos legítimos de `Astro` y `URL` en los `.astro`.
+    //
+    // Si alguna se enciende más adelante, que sea con la misma prueba hecha y
+    // el resultado escrito aquí.
+  },
+
+  "rules": {
+    // Única excepción a `perf`, y es un falso positivo claro: la regla persigue
+    // `.map(x => ({ ...x }))`, pero marca también el `flatMap` del pie
+    // (`[item, ...hijos]`), donde esparcir es justo lo que se quiere hacer:
+    // aplanar. Reescribirlo con `push` cambiaría código correcto a peor.
+    "oxc/no-map-spread": "off",
+
+    // Un `import "./x.css"` sin asignar es exactamente cómo se mete una hoja de
+    // estilos en Astro, así que la regla se afina en vez de apagarse: para el
+    // CSS pasa, y para cualquier otro import huérfano sigue avisando.
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
+
+  "options": {
+    // Nada en amarillo. Un aviso que no rompe se hereda, se ignora y enseña a
+    // ignorar los siguientes; en una plantilla eso se multiplica por cada web.
+    // Lo que no merezca fallar, se apaga arriba con su motivo.
+    "denyWarnings": true,
+
+    // Reglas que necesitan tipos (`no-floating-promises` y compañía). El motor
+    // es `tsrs-lint`, que viene en la dependencia `tsrs`, y solo alcanza `.ts`
+    // y `.mjs`: el frontmatter de los `.astro` queda fuera (comprobado).
+    //
+    // No se enciende `typeCheck`, que añadiría los diagnósticos del compilador:
+    // `astro check` ya cubre `.astro`, `.ts` y `.mjs` —comprobado también—, y
+    // tenerlos dos veces solo duplica el mismo error en dos salidas.
+    //
+    // Si la dependencia falta, oxlint avisa por consola y **sale con 0**: esto
+    // dejaría de comprobarse sin que la puerta se pusiera roja. Por eso
+    // `pnpm lint` arranca con `tsrs --version`, que corta la cadena si no está.
+    "typeAware": true
+  },
+
+  // `builtin` da por definidos los globales del lenguaje y de la web (`URL`,
+  // `Date`, `fetch`), que es lo que se usa en el frontmatter.
+  "env": {
+    "builtin": true
+  }
+}

@@ -17,8 +17,7 @@ const ruta = Astro.url.pathname;
 // ancestro solo se resalta en color. Marcar las dos como "page" le diría al
 // lector de pantalla que hay dos páginas actuales.
 const esPaginaActual = (href: string) => ruta === href;
-const enSeccion = (href: string) =>
-  href === "/" ? ruta === "/" : ruta.startsWith(href);
+const enSeccion = (href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));
 ---
 
 <header class="cabecera">
@@ -32,38 +31,36 @@ const enSeccion = (href: string) =>
 
     <nav aria-label="Navegación principal">
       <ul class="menu">
-        {
-          NAV.map((item) => (
-            <li>
-              <a
-                href={item.href}
-                class:list={["menu__enlace", { "es-activo": enSeccion(item.href) }]}
-                aria-current={esPaginaActual(item.href) ? "page" : undefined}
-              >
-                {item.texto}
-              </a>
-              {item.hijos && item.hijos.length > 0 && (
-                <ul class="submenu">
-                  {item.hijos.map((hijo) => (
-                    <li>
-                      <a
-                        href={hijo.href}
-                        class:list={[
-                          "menu__enlace",
-                          "menu__enlace--hijo",
-                          { "es-activo": esPaginaActual(hijo.href) },
-                        ]}
-                        aria-current={esPaginaActual(hijo.href) ? "page" : undefined}
-                      >
-                        {hijo.texto}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))
-        }
+        {NAV.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class:list={["menu__enlace", { "es-activo": enSeccion(item.href) }]}
+              aria-current={esPaginaActual(item.href) ? "page" : undefined}
+            >
+              {item.texto}
+            </a>
+            {item.hijos && item.hijos.length > 0 && (
+              <ul class="submenu">
+                {item.hijos.map((hijo) => (
+                  <li>
+                    <a
+                      href={hijo.href}
+                      class:list={[
+                        "menu__enlace",
+                        "menu__enlace--hijo",
+                        { "es-activo": esPaginaActual(hijo.href) },
+                      ]}
+                      aria-current={esPaginaActual(hijo.href) ? "page" : undefined}
+                    >
+                      {hijo.texto}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
       </ul>
     </nav>
   </div>

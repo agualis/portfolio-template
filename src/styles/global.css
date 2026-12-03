@@ -37,12 +37,7 @@ body {
   margin: 0;
   /* Pila del sistema: ni una petición a terceros para pintar el primer texto.
      Las fuentes de marca las elige cada web. */
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
   line-height: 1.6;
   color: var(--tinta);

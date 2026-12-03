@@ -96,19 +96,42 @@ enchufado**: el #2 es trabajo nuevo, ahí no hay nada que leer.
 
 ## La puerta de calidad
 
-**Todavía no existe.** La montan los issues #1, #2 y #3. Mientras tanto, lo que
-hay es `pnpm build`.
+**`pnpm check` verde antes de cada commit.** Es el único comando que hay que
+recordar: encadena lint, formato, tipos y build, y falla con el primero que
+falle. Lo que corre cada pieza y por qué está elegida así, en
+[ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
-Cuando exista, el contrato es el de pasito: `pnpm check` **verde antes de cada
-commit**, y dos puertas con exigencias distintas, porque una web en construcción
-no se mide con la vara de una publicada:
+| Comando | Cuándo | Qué exige HOY | Qué le añadirá el #3 |
+|---|---|---|---|
+| `pnpm check` | antes de cada commit | lint, formato, tipos y build | enlaces internos rotos; una ruta planificada pero sin construir **avisa, no rompe** |
+| `pnpm check:release` | antes de publicar; lo corre el CI | **nada más que `check`: hoy es un alias suyo** | cobertura: todas las rutas de `NAV` existen en `dist/` |
 
-| Comando | Cuándo | Qué exige |
-|---|---|---|
-| `pnpm check` | antes de cada commit | regresión: lint, tipos, build, enlaces internos rotos. Una ruta planificada pero sin construir **avisa, no rompe**. |
-| `pnpm check:release` | antes de publicar; lo corre el CI | lo anterior **más** cobertura: todas las rutas de `NAV` existen en `dist/`. |
+La columna de la derecha todavía no se cumple: la añade el #3 con
+`scripts/check.mjs`. `check:release` existe ya, vacío, solo para que el CI (#6)
+se escriba contra un nombre que no va a cambiar.
 
-El seam es `dist/`, no el código: se comprueba lo que de verdad se va a servir.
+Si algo sale desalineado, no se arregla a mano: `pnpm format` lo formatea.
+
+### Qué revisa cada capa — y qué no revisa nadie
+
+Esto es lo importante para un agente: **la puerta no opina sobre el marcado de
+los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
+`---`; la plantilla se le queda fuera, igual que en `.vue` y `.svelte`.
+
+| Capa | Qué cubre |
+|---|---|
+| `oxlint` | JS/TS del *frontmatter* y de `scripts/`. Las reglas con tipos (vía `tsrs`) solo alcanzan `.ts` y `.mjs` |
+| `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.css`. El markdown queda fuera a propósito |
+| `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
+| compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
+| `scripts/check.mjs` (#3) | enlaces internos y cobertura de rutas sobre `dist/` |
+| **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`** |
+
+Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
+`<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú.
+
+Para el chequeo determinista del #3, el seam es `dist/`, no el código: se
+comprueba lo que de verdad se va a servir.
 
 ---
 

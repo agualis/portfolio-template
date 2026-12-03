@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+
+  // El formato no se discute en una revisión: lo decide una herramienta y se
+  // aplica con `pnpm format`. Todo lo demás se deja en el valor por defecto a
+  // propósito —son los de Prettier, con los que ya estaba escrito el repo—,
+  // así que aquí solo hay dos decisiones.
+
+  // 1. Los `.astro` entran. Hay que pedirlo: sin esto oxfmt los ignora en
+  //    silencio, y son casi todo el código del repo. Con `true` formatea el
+  //    frontmatter **y** el marcado, que es lo único de esta puerta que mira la
+  //    plantilla (revisarla no la revisa: ver el reparto en AGENTS.md).
+  "astro": true,
+
+  // 2. El markdown se queda fuera, y no es dejadez. oxfmt alinea las tablas
+  //    rellenando con espacios hasta la columna más ancha, y las de AGENTS.md y
+  //    README.md pasarían de largo los 80 caracteres en los que está escrita
+  //    toda la documentación del repo. Es prosa para leer en el editor, no
+  //    código: el criterio de ancho lo pone quien escribe.
+  "ignorePatterns": ["**/*.md"]
+}
