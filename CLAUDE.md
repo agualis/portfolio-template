@@ -44,4 +44,6 @@ trabajo de implementación de un ticket.
 ## Los tickets están en GitHub issues
 
 En este repo, con `gh`. **No** en markdown local bajo `.scratch/`, que es la
-convención del repo de pasito y no la de aquí.
+convención del repo de pasito y no la de aquí. La especificación larga de una
+tanda es el cuerpo de un issue paraguas; el resto de operaciones, en
+[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).

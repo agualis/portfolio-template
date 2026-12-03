@@ -365,6 +365,12 @@ Y dos cosas que **no** hay que borrar, por si la tentación aparece:
   de aquí y las frases que hablan de la extracción. Igual con los dos ADR de
   [`docs/adr/`](docs/adr/): son decisiones del stack que tu web hereda, y un ADR
   posterior **revisa** a otro, no lo borra.
+- **[`docs/agents/`](docs/agents/) se conserva.** Son los dos ficheros que los
+  skills de tu agente leen para saber cómo es este repo: dónde está el tracker y
+  dónde la documentación de dominio. Siguen siendo verdad en tu web, porque
+  describen GitHub issues y la estructura de `docs/`, no el proyecto. Lo único
+  que se borra de dentro es **el aviso de `issue-tracker.md` que empieza «Si
+  vienes de `pasito-web`»**, que es andamio de la extracción.
 - **El `.github/workflows/` entero.** Los dos workflows son el despliegue y la
   puerta en cada pull request, no ejemplos.
 

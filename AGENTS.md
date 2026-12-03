@@ -181,11 +181,16 @@ gh issue view <n>             # leer un ticket entero
 gh issue comment <n> -b "…"   # dejar constancia de una decisión
 ```
 
+La especificación larga de una tanda de trabajo **es el cuerpo de un issue
+paraguas**, y sus tickets cuelgan de él como sub-issues. El resto de operaciones
+—cómo se marca el estado, dónde se comenta, qué no va en un ticket— está en
+[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), que es lo que
+leen los skills.
+
 **Ojo si vienes de pasito**: allí los issues son ficheros markdown bajo
 `.scratch/<slug>/` y su `docs/agents/issue-tracker.md` lo dice así. **Aquí no.**
 Si escribes especificaciones en `.scratch/`, los tickets de verdad envejecen en
-GitHub y acabas con dos fuentes de verdad en desacuerdo. El issue #7 reescribe
-ese fichero para GitHub.
+GitHub y acabas con dos fuentes de verdad en desacuerdo.
 
 ### Al mergear, el ticket se cierra solo — pero la palabra clave va en inglés
 
@@ -225,6 +230,31 @@ Dos cosas que conviene saber antes de apoyarse en esto:
 Un ticket que no se cierra con el merge —porque su *Hecho cuando* delega una
 casilla en otro ticket, por ejemplo— se cierra a mano con `gh issue close <n>
 -c "…"` dejando dicho por qué.
+
+---
+
+## Qué espera el repo de los skills
+
+Los *skills* que orquestan el trabajo —`/implement`, `/domain-modeling`,
+`/wayfinder`, `/code-review`— **vienen de plugins del usuario, no de este
+repo**. No los busques aquí: no están, y su ausencia no es un hueco que haya que
+rellenar. Lo que el repo aporta es el par de ficheros que esos skills leen para
+saber cómo es *este* repo, y eso sí está:
+
+| El skill pregunta | El repo responde en |
+|---|---|
+| ¿dónde está el issue tracker y cómo se opera? | [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) |
+| ¿dónde está la documentación de dominio? | [`docs/agents/domain.md`](docs/agents/domain.md) |
+| ¿qué comando es la puerta de calidad? | este fichero, [«La puerta de calidad»](#la-puerta-de-calidad) |
+| ¿cómo se trabaja al implementar un ticket? | [`CLAUDE.md`](CLAUDE.md) — en un git worktree |
+
+Los dos ficheros de `docs/agents/` están escritos **para un skill, no para una
+persona**: son instrucciones operativas, y si cambia una convención del repo hay
+que cambiarlas ahí y no solo aquí. Un skill que lea `issue-tracker.md` y escriba
+en `.scratch/` no se ha equivocado él: se ha quedado desactualizado el fichero.
+
+Si trabajas sin esos plugins, nada de lo anterior deja de valer: son los mismos
+ficheros que necesita cualquier agente para orientarse.
 
 ---
 
