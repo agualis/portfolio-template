@@ -1,8 +1,10 @@
 # CONTEXT.md
 
 Memoria técnica del repo: lo que se averiguó trabajando y que no se deduce
-leyendo el código. Si algo de aquí se convierte en una decisión estructural,
-su sitio es un ADR bajo `docs/adr/` (issue #12) y aquí queda el enlace.
+leyendo el código. Si algo de aquí se convierte en una decisión estructural, su
+sitio es un ADR bajo [`docs/adr/`](docs/adr/) y aquí queda solo el enlace, para
+no mantener dos copias del mismo porqué. El resto de ADRs semilla —las
+decisiones que la plantilla ya trae tomadas— los escribe el issue #12.
 
 ---
 
@@ -170,15 +172,10 @@ verificada en la documentación pero no a ojo.
 
 ## `trailingSlash: "always"` + `build.format: "directory"`
 
-No son dos ajustes independientes: es **una** decisión. Juntos dejan una sola
-forma canónica de cada URL, la que acaba en `/`, y hacen que el disco tenga la
-misma forma que las URLs (`/sobre-mi/` ↔ `dist/sobre-mi/index.html`).
+→ **[ADR-0001](docs/adr/0001-una-forma-canonica-por-url.md)**, que es donde vive
+esta decisión y el único sitio donde se razona.
 
-Eso es lo que permite que el chequeo determinista (#3) verifique el sitio
-mirando ficheros en `dist/` en vez de levantar un servidor, y es lo que después
-hay que replicar en el `html_handling` de Cloudflare (#5) para que el CDN no
-sirva una segunda forma de cada URL. Si se cambia una de las dos piezas, hay que
-revisar las tres.
-
-Verificado en el esqueleto: con `SITE_URL = "https://ejemplo.com"`, el sitemap
-generado contiene `https://ejemplo.com/`, con barra final.
+El resumen, para no tener que abrirlo: no son dos ajustes independientes, es
+**una** decisión, y de ella cuelgan la normalización de rutas del chequeo (#3) y
+el `html_handling` de Cloudflare (#5). Si se cambia una de las dos opciones, hay
+que revisar las tres.
