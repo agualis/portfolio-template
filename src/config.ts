@@ -151,6 +151,36 @@ export function hrefTelefono(): string | undefined {
 }
 
 /**
+ * Segunda línea de la dirección postal: «50001 Zaragoza».
+ *
+ * Sale de dos campos que viven en bloques distintos —`CONTACTO.cp` y
+ * `SITE.ciudad`— y por eso se compone aquí: componerla en la plantilla era lo
+ * que tenía la misma línea copiada en el pie y en los dos legales, esperando a
+ * que alguien cambiara el formato en uno de los tres.
+ *
+ * Devuelve `undefined` si no hay ninguno de los dos, para que quien la use no
+ * tenga que decidir qué hacer con una cadena vacía.
+ */
+export function localidadPostal(): string | undefined {
+  return [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ") || undefined;
+}
+
+/**
+ * Domicilio completo en una línea: «Calle de ejemplo, 1, 50001 Zaragoza».
+ *
+ * Es la forma que piden los legales, donde el domicilio va dentro de una frase
+ * y no en un bloque de dos renglones como en el pie.
+ *
+ * Sin `direccion` devuelve `undefined`, y eso es deliberado: un CP y una ciudad
+ * no son un domicilio a efectos de la LSSI, así que no se publica media
+ * dirección en un texto que dice ser el domicilio del titular.
+ */
+export function domicilioPostal(): string | undefined {
+  if (!CONTACTO.direccion) return undefined;
+  return [CONTACTO.direccion, localidadPostal()].filter(Boolean).join(", ");
+}
+
+/**
  * Titular del sitio a efectos legales: quién responde, con nombre y NIF.
  *
  * Esto es lo que exige la LSSI y lo que rellena el aviso legal y la política de
@@ -209,12 +239,15 @@ export const NAV: ItemNav[] = [{ texto: "Inicio", href: "/" }];
  * una página que aún no existe es legítimo — el chequeo **avisa, no rompe**
  * (ver AGENTS.md), que es justo lo que hace falta para planificar.
  *
- * Los legales (#8) son el caso típico, y los descomenta ese ticket al crearlos:
- *
- * ```ts
- * { texto: "Aviso legal", href: "/aviso-legal/" },
- * { texto: "Privacidad", href: "/privacidad/" },
- * { texto: "Cookies", href: "/cookies/" },
- * ```
+ * Los tres legales ya están declarados y construidos: son obligatorios para una
+ * web de autónomo español y no es una lista que convenga poder vaciar por
+ * descuido. Quitar una de aquí sin borrar su página no la esconde a medias:
+ * deja de salir en el pie y, como los tres textos se citan entre sí, `pnpm
+ * check` falla por enlace interno a una ruta que nadie ha declarado. Que cueste
+ * es el punto, en una ruta que la ley espera encontrar.
  */
-export const RUTAS_EXTRA: Enlace[] = [];
+export const RUTAS_EXTRA: Enlace[] = [
+  { texto: "Aviso legal", href: "/aviso-legal/" },
+  { texto: "Privacidad", href: "/privacidad/" },
+  { texto: "Cookies", href: "/cookies/" },
+];

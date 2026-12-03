@@ -1,0 +1,54 @@
+---
+/*
+ * Armazón compartido por las tres páginas legales.
+ *
+ * ADVERTENCIA para quien estrene la plantilla, y no es una formalidad: los tres
+ * textos que cuelgan de aquí son un punto de partida técnico, **no asesoramiento
+ * legal**. Van sin revisión jurídica, y que digan la verdad sobre la actividad y
+ * el tratamiento de datos reales es responsabilidad de quien publica la web. La
+ * versión larga está a la vista en el README, sección «La capa legal».
+ *
+ * Existe por una razón de mantenimiento, no de estética: aviso legal,
+ * privacidad y cookies tienen la misma forma —un `h1`, prosa con `h2`
+ * numerados— y la referencia repetía el mismo bloque de `<style>` en los tres
+ * ficheros. Tres copias de un CSS que nadie va a recordar sincronizar.
+ *
+ * Es un envoltorio fino sobre BaseLayout a propósito: no añade metadatos
+ * propios ni decide el `noindex`. Los legales **sí se indexan** —son parte de
+ * la información obligatoria del sitio y Google los espera—, así que aquí no
+ * hay nada que excluir.
+ *
+ * No imprime ningún aviso de «esto no es asesoramiento legal»: esa advertencia
+ * es para quien estrena la plantilla y vive en el README, no en la web
+ * publicada, que sería decirle al visitante que el texto puede no ser válido.
+ */
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  /** Título de la página: compone el `<title>` y se pinta como `h1`. */
+  titulo: string;
+  /** `meta description` propia. Estas páginas siempre traen una. */
+  descripcion: string;
+}
+
+const { titulo, descripcion } = Astro.props;
+---
+
+<BaseLayout titulo={titulo} descripcion={descripcion}>
+  <article class="legal">
+    <h1>{titulo}</h1>
+    <slot />
+  </article>
+</BaseLayout>
+
+<style>
+  /* La medida de línea ya la pone global.css sobre `main :where(p, li)`; lo que
+     falta aquí es solo el aire entre apartados, que es lo que hace legible un
+     texto largo de secciones cortas. */
+  .legal h2 {
+    margin-top: 2rem;
+  }
+  .legal p {
+    color: var(--tinta-suave);
+  }
+</style>

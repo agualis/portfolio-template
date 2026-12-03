@@ -46,6 +46,39 @@ El **espinazo de infraestructura** de una web estática, no un tema ni un diseñ
 El *por qué* de cada decisión estructural irá quedando en `docs/adr/` a medida
 que se implemente.
 
+## La capa legal es un punto de partida, no asesoramiento
+
+La plantilla trae las tres páginas que toda web de autónomo español necesita
+—[aviso legal](src/pages/aviso-legal.astro),
+[privacidad](src/pages/privacidad.astro) y
+[cookies](src/pages/cookies.astro)— rellenadas desde `TITULAR` y `CONTACTO` de
+[`src/config.ts`](src/config.ts). Rellenas el config una vez y los tres textos
+quedan coherentes entre sí, que es justo donde se equivoca todo el mundo al
+copiar textos de otra web: el NIF se actualiza en uno de los tres y los otros
+dos siguen mintiendo durante años.
+
+Dicho eso, y no es una fórmula de cortesía:
+
+> **Estos textos son un punto de partida técnico, no asesoramiento legal.** Van
+> sin revisión jurídica. La plantilla aporta la estructura y el cableado, no la
+> validez: que digan la verdad sobre la actividad real y sobre el tratamiento
+> real de datos es responsabilidad de quien publica la web. Si el sitio trata
+> datos de salud, cobra en línea, manda una newsletter o cede datos a terceros,
+> estos textos **no bastan** y conviene que los revise alguien que sepa.
+
+### El camino por defecto es sin cookies
+
+La plantilla nace con **analítica sin cookies → sin banner de consentimiento**,
+y la política de cookies es un texto corto que explica exactamente eso.
+
+El momento de decidirlo es **antes** de enchufar Google Analytics, no después de
+que alguien pida un banner. Si una web mete analítica con cookies, lo que entra
+con ella es trabajo nuevo y no un ajuste: reescribir la página de cookies,
+implementar el banner **y el bloqueo previo al consentimiento**, y permitir
+retirarlo con la misma facilidad. Es un ticket, y si se reabre la decisión, se
+reabre con un ADR. El detalle está en
+[`docs/contexto/legales.md`](docs/contexto/legales.md).
+
 ## Orden de trabajo
 
 Los tickets viven en los [issues](https://github.com/agualis/portfolio-template/issues).
@@ -56,7 +89,7 @@ Las dependencias están dentro de cada uno; este es el camino corto:
  │
 #1 esqueleto Astro 7 ── hecho: Astro 7.4.14 sobre Node 24
  ├─ #4 config.ts + layout ──┬─ #3 check.mjs ──┐  ── hechos los dos
- │                          ├─ #8 legales     │
+ │                          ├─ #8 legales     │  ── hecho: los tres, desde config.ts
  │                          ├─ #9 formulario  │
  │                          └─ #10 SEO        │
  ├─ #2 puerta estática ── hecho: pnpm check ─┤

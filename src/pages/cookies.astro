@@ -1,0 +1,42 @@
+---
+/*
+ * Política de cookies: texto mínimo, porque no hay cookies.
+ *
+ * Esta página es corta por una decisión, no por falta de trabajo. El camino por
+ * defecto de la plantilla es **analítica sin cookies → sin banner de
+ * consentimiento**, y entonces la política de cookies se reduce a explicar
+ * justo eso. El porqué y lo que cuesta salirse, en
+ * `docs/contexto/legales.md`.
+ *
+ * El momento de decidir que no hay cookies es **antes** de enchufar Google
+ * Analytics, no cuando alguien pida el banner. Si una web futura mete analítica
+ * con cookies, hay que reescribir esta página y además implementar el banner y
+ * el bloqueo previo al consentimiento: es trabajo nuevo, no un ajuste.
+ */
+import PaginaLegal from "../layouts/PaginaLegal.astro";
+import { SITE } from "../config";
+---
+
+<PaginaLegal
+  titulo="Política de cookies"
+  descripcion={`Política de cookies de ${SITE.nombre}: este sitio web no utiliza cookies ni herramientas de analítica.`}
+>
+  <p>
+    <strong>Este sitio web no utiliza cookies.</strong>
+    {SITE.nombre} no instala cookies propias ni de terceros en tu navegador cuando visitas esta web,
+    y tampoco emplea herramientas de analítica o de medición de audiencia que requieran almacenar
+    información en tu dispositivo. Por eso no hace falta pedirte consentimiento ni mostrarte un
+    banner.
+  </p>
+  <p>
+    Las únicas conexiones a servidores ajenos al sitio se producen cuando pulsas un enlace que lleva
+    a otra web, y en ese caso se aplican las políticas de privacidad de esos servicios. Qué datos se
+    tratan y con qué finalidad está en la
+    <a href="/privacidad/">política de privacidad</a>, y en el
+    <a href="/aviso-legal/">aviso legal</a> está quién es el titular de este sitio.
+  </p>
+  <p>
+    Si en el futuro se incorporasen cookies que requieran consentimiento, esta página se
+    actualizaría y se implementaría el aviso correspondiente <em>antes</em> de activarlas.
+  </p>
+</PaginaLegal>
