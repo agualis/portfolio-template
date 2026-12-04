@@ -2,9 +2,11 @@
 
 Dos ficheros bajo `.github/workflows/`: `deploy.yml` (push a `main` → puerta de
 release → Cloudflare) y `pull-request.yml` (puerta de regresión + el guard de
-referencia a ticket). El reparto de puertas está en la tabla de AGENTS.md, y el
-porqué de cada línea, en la cabecera de cada fichero. Aquí queda lo que no cabe
-en un comentario y lo que se comprobó.
+referencia a ticket). Y un tercero al lado, `.github/dependabot.yml`, que es
+quien abre las pull requests de actualización que esos dos tienen que dejar
+pasar. El reparto de puertas está en la tabla de AGENTS.md, y el porqué de cada
+línea, en la cabecera de cada fichero. Aquí queda lo que no cabe en un
+comentario y lo que se comprobó.
 
 ### Las dos puertas son asimétricas a propósito, y está medido
 
@@ -126,17 +128,120 @@ Comprobado al implementar el #6: `actions/checkout@v7`, `actions/setup-node@v7`
 
 Se fijan por **major** y no por SHA, a sabiendas de que el `deploy.yml` maneja
 secretos y que el pin por SHA es la recomendación de seguridad habitual. La
-razón es de mantenimiento: esto es una plantilla sin Dependabot configurado, y
+razón era de mantenimiento: esto era una plantilla sin Dependabot configurado, y
 un SHA sin nada que lo actualice se queda clavado en una versión con
-vulnerabilidades sin que nadie lo mire — se cambia un riesgo visible por uno
-invisible. Si algún día entra Dependabot, **esta decisión se revisa**: con
-actualizaciones automáticas, el pin por SHA sale gratis y es estrictamente
-mejor.
+vulnerabilidades sin que nadie lo mire — se cambiaba un riesgo visible por uno
+invisible.
+
+**Esa razón ya no existe.** El #37 enchufó Dependabot, y con él el pin por SHA
+sale gratis: el bot mantiene el SHA y el comentario de versión que va detrás en
+paso, que es exactamente lo que nadie hace a mano. La decisión **queda pendiente
+de revisión** y no se hizo en el mismo ticket a propósito: reescribir los tres
+`uses:` es tocar las dos puertas desde un ticket que iba de otra cosa, y trae
+una decisión propia detrás —el asunto que Dependabot genera con dos SHAs dentro
+pasa de los cien caracteres, y ahí hay que elegir entre el asunto largo y un
+`commit-message` configurado—.
 
 Un apunte de la misma búsqueda, por si aparece en un aviso: existe una acción
 nueva, `pnpm/setup`, pero **requiere pnpm v11+** y aquí se va en 10. Su propio
 README dice que *«You can continue using `pnpm/action-setup` with
 `actions/setup-node`»*, así que no hay nada que migrar.
+
+### Dependabot: dos grupos, y el guard eximido por autor
+
+`.github/dependabot.yml` lo trae el #37. Las decisiones —mensual en vez de
+semanal, un grupo por ecosistema, los *majors* de npm fuera del grupo,
+`versioning-strategy: increase`— están comentadas una por una en el propio
+fichero. Aquí va lo que no cabe en un comentario.
+
+**Una PR del bot corre con permisos de PR de un fork.** La documentación de
+GitHub lo dice así: los eventos que dispara Dependabot reciben un `GITHUB_TOKEN`
+de **solo lectura** y **no ven los secretos** del repositorio; los que necesite
+un workflow suyo van en un almacén aparte, los *Dependabot secrets*. Aquí no
+estorba, y conviene saber por qué no: `pull-request.yml` ya declara
+`permissions: contents: read`, no usa ningún secreto, y el que sí los usa
+—`deploy.yml`, con los dos de Cloudflare— no corre en una PR, corre en el push a
+`main` después del merge. Si algún día la puerta de la PR necesitara un secreto,
+esta es la línea que hay que recordar.
+
+**La exención del guard va por `pull_request.user.login`, no por
+`github.actor`.** Las dos parecen lo mismo y no lo son: `user.login` es el autor
+de la PR, que GitHub fija al abrirla, y `github.actor` es quien dispara *este*
+evento. En cuanto una persona edita el cuerpo de una PR del bot o empuja a su
+rama —arreglar un conflicto del lockfile a mano es el caso típico—, `github.actor`
+pasa a ser esa persona y el guard volvería a exigir un `Closes #n` que esa PR no
+puede tener: rojo permanente, y encima solo a veces, que es peor. La forma con
+`github.actor` es la que sugiere la propia documentación de GitHub para saltarse
+pasos con Dependabot; para un guard que lee el cuerpo de la PR es la equivocada.
+
+Y no es una puerta por la que colarse poniéndose el nombre: un login de GitHub
+admite **solo alfanuméricos y guiones**, así que `dependabot[bot]`, con
+corchetes, no es una cuenta registrable. Esa regla de los logins se comprobó, y
+con una salvedad honesta: la confirman la validación del formulario de registro
+citada por terceros y la documentación de GitHub Enterprise, pero **no** se
+encontró una página de GitHub que nombre los corchetes. Lo que sí es
+documentación directa es el otro lado del par: las *apps* tienen un login
+terminado en `[bot]` que las personas no pueden reproducir.
+
+Se nombra a **un** bot y no se exime a todo `user.type == 'Bot'` por una razón
+que mira al futuro: el próximo bot puede ser uno que abra PRs a partir de un
+ticket, y ese sí puede escribir `Closes #n` en el cuerpo — eximirlo sería
+regalar el guard. Es la misma elección que hace `citsci-federation`, de donde
+sale la forma de este fichero.
+
+El `if` va en el **paso** y no en el job, y eso es deliberado por lo que ya dice
+el apartado de `edited`: un job saltado se reporta como «skipped» y las reglas
+de protección de rama lo cuentan como aprobado. Saltando solo el paso, la PR del
+bot se salta el guard y **sí** corre `pnpm check`, que es el criterio de
+aceptación del #37.
+
+**`check:release` no tiene nada que decir de un lockfile, y aun así es la red.**
+Lo que `check:release` añade sobre `check` es cobertura de rutas, y un bump no
+toca `src/config.ts` ni crea páginas: no hay nada ahí que un cambio de lockfile
+pueda romper. Lo que importa es lo otro: un *minor* de Astro **sí** puede cambiar
+el HTML emitido, y el seam de `scripts/check.mjs` es `dist/`. El espacio delante
+de la puntuación que Astro imprime en la prosa
+([`legales.md`](legales.md)) es exactamente la clase de regresión que llega en un
+bump agrupado y que nadie vería leyendo el diff del lockfile. Esa es la razón de
+que agrupar aquí no sea temerario: lo que se fusiona ha construido y se ha
+revisado contra `dist/`.
+
+**El punto ciego que el bump puede abrir sin ponerse rojo.** `pnpm lint` es
+`tsrs --version && oxlint`, y si oxlint no encuentra el ejecutable de type-aware
+imprime *«Failed to find type-aware linting»* y **sale con 0**
+([`puerta-estatica.md`](puerta-estatica.md)). El `--version` del principio
+demuestra que el binario resuelve, **no** que su versión le sirva a ese oxlint.
+Así que una PR que mueva `oxlint` o `tsrs` puede dejar la capa de tipos del lint
+apagada con la puerta en verde. Van en el mismo grupo —se mueven juntos, que es
+lo que reduce el riesgo— y `tsrs` va en *prerelease* fijada exacta por
+[ADR-0002](../adr/0002-puerta-estatica-sobre-oxc.md). Lo que hay que hacer con
+una de esas PRs es leer el log del paso de `pnpm check` buscando esa frase, y no
+confiar en el tic verde.
+
+**Los avisos de seguridad no viajan con el clon, y aquí están apagados.**
+Lo que enciende las actualizaciones de versión es el fichero en la rama por
+defecto, así que viaja con la plantilla. Los **avisos** de Dependabot y las
+*security updates* son un ajuste del repositorio y no van en ningún fichero.
+Medido el día del #37, en este repo:
+
+```sh
+gh api -i repos/agualis/portfolio-template/vulnerability-alerts | head -1
+# HTTP/2.0 404 Not Found   → avisos apagados
+gh api repos/agualis/portfolio-template/automated-security-fixes
+# {"enabled":false,"paused":false}
+```
+
+O sea que, mientras siga así, **la cadencia mensual es el único canal**: un CVE
+de una dependencia espera al calendario. Con los avisos encendidos no espera, y
+esa es la mitad que paga la elección de `monthly` — el README lo pide en el
+ritual de arranque. Si se decide dejarlos apagados, lo coherente es volver el
+`interval` a `weekly`.
+
+Y una comprobación para la primera tanda, que es cuando se sabe si el fichero
+muerde: *Insights › Dependency graph › Dependabot* lista cada ecosistema con la
+hora de su último intento y el log de lo que leyó. Un fichero con una clave mal
+escrita aparece ahí, no en la pestaña de Actions — es el mismo punto ciego que el
+resto de este YAML: nadie lo valida antes de subirlo.
 
 ### `pull_request` necesita el tipo `edited`, y eso tiene un precio
 
@@ -182,9 +287,11 @@ originó esto, el del #5—, «Arregla #6», «Soluciona #6», «Ver #6 para con
 
 Es un guard de **forma, no de verdad**: comprueba que la línea casa, no que el
 número sea el ticket correcto. Cubre el fallo que ya ocurrió, que es escribirla
-en el idioma del repo. Si alguna vez molesta —un arreglo del propio harness, un
-bump de dependencias que no cierra ningún ticket—, la salida es una etiqueta
-`sin-ticket` que haga el paso condicional; **no** es quitar el guard.
+en el idioma del repo. Si alguna vez molesta —un arreglo del propio harness que
+no cierra ningún ticket—, la salida es una etiqueta `sin-ticket` que haga el
+paso condicional; **no** es quitar el guard. El caso que se preveía ahí y que ya
+llegó, el del bump de dependencias, se resolvió por autor y no por etiqueta:
+está en el apartado de Dependabot, más arriba.
 
 Hasta dónde llega ese «de forma» se vio al provocar el fallo en la PR del #6:
 basta **mencionar** la palabra clave para pasar. El primer intento de romperlo
