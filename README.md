@@ -466,15 +466,20 @@ Esto es andamio de la plantilla, no de tu web. Si sobrevive al primer commit,
 sobrevive para siempre.
 
 - [ ] **La sección `ANDAMIO TEMPORAL` de [`AGENTS.md`](AGENTS.md), entera.**
-      Es la más importante de esta lista: contiene **una ruta absoluta de la
-      máquina del autor de la plantilla** y un mapa de ficheros del proyecto del
-      que se extrajo todo esto, que a tu web no le sirve de nada. Con ella se
-      van tres cosas más, porque esa misma ruta vive ahí:
-      `scripts/hooks/guard-referencia.sh`, su enganche en el bloque `hooks` de
-      `.claude/settings.json`, y la ruta en `additionalDirectories` del mismo
-      fichero. Y se van también los dos avisos del final de la sección —el de
-      que el proyecto de referencia va en Astro 5 y el de que no tiene
-      oxlint—, que solo tienen sentido mientras se extrae.
+      Es la más importante de esta lista: es el mapa de ficheros del proyecto
+      del que se extrajo todo esto, con las instrucciones para protegerlo
+      mientras se extrae, y a tu web no le sirve de nada. Con ella se van
+      `scripts/hooks/guard-referencia.sh`, su prueba y su enganche en el bloque
+      `hooks` de `.claude/settings.json`. Y se van también los dos avisos del
+      final de la sección —el de que el proyecto de referencia va en Astro 5 y
+      el de que no tiene oxlint—, que solo tienen sentido mientras se extrae.
+
+      Lo que **no** encontrarás es la ruta de ese proyecto en el disco de nadie:
+      nunca va en un fichero versionado, y `pnpm check` falla si alguna entra
+      ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md#adenda-2026-12-04--la-verificación-no-miró-las-rutas-50)).
+      El `.claude/settings.json` que heredas es todo de la plantilla —permisos
+      de `pnpm`, `git` y `gh` sobre tu propio repo, y los worktrees— y lo que sea
+      de tu máquina va en `.claude/settings.local.json`, que no se commitea.
 - [ ] **El resto de `AGENTS.md` y de `CLAUDE.md`, releídos como si fueran
       tuyos.** Lo que habla de la puerta de calidad y de las convenciones te
       vale tal cual; lo que dice «esto es una plantilla en construcción» y

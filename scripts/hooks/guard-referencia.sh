@@ -6,9 +6,26 @@
 #
 # Bloquea el comando (exit 2) cuando menciona la ruta de la referencia Y además
 # escribe en ella. Leer, copiar DESDE ella y los `git` de lectura pasan.
+#
+# La ruta de la referencia es de cada máquina y no va en el repo (#50, adenda
+# del ADR-0012): sale de `PORTFOLIO_REF_PATH`, que se define en el `env` de
+# `.claude/settings.local.json`. Ese fichero se lee también aquí directamente,
+# y no por desconfianza gratuita: que el `env` de los ajustes llegue al proceso
+# del hook es una inferencia de la documentación de Claude Code, no una frase
+# suya, y si no llegara este freno se apagaría sin avisar. `CLAUDE_PROJECT_DIR`
+# apunta a la copia principal también dentro de un worktree, que es justo donde
+# vive el fichero local.
+#
+# Sin ruta en ninguno de los dos sitios no hay referencia que proteger y todo
+# pasa: es lo correcto en un clon que no tiene `pasito-web` al lado.
 set -uo pipefail
 
-REF="${PORTFOLIO_REF_PATH:-/Users/cacaguate/pasito/web}"
+REF="${PORTFOLIO_REF_PATH:-}"
+if [ -z "$REF" ]; then
+  local_json="${CLAUDE_PROJECT_DIR:-.}/.claude/settings.local.json"
+  [ -f "$local_json" ] && REF=$(jq -r '.env.PORTFOLIO_REF_PATH // empty' "$local_json" 2>/dev/null)
+fi
+[ -n "$REF" ] || exit 0
 
 cmd=$(jq -r '.tool_input.command // empty')
 [ -n "$cmd" ] || exit 0
@@ -29,6 +46,13 @@ while IFS= read -r linea; do
   fi
 done <<< "$cmd"
 cmd="$sin_cuerpos"
+
+# Los documentos nombran la referencia por su variable, así que un agente
+# escribe `rm "$PORTFOLIO_REF_PATH/x"` y en el texto no aparece la ruta. Se
+# expande aquí, en el texto, antes de buscarla; si no, la forma documentada
+# sería justo la que pasa sin freno.
+cmd=${cmd//'${PORTFOLIO_REF_PATH}'/$REF}
+cmd=${cmd//'$PORTFOLIO_REF_PATH'/$REF}
 
 case "$cmd" in *"$REF"*) ;; *) exit 0 ;; esac
 
