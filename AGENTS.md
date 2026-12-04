@@ -231,11 +231,14 @@ casilla en otro ticket, por ejemplo— se cierra a mano con `gh issue close <n>
 El repo tiene `delete_branch_on_merge` activado, así que al fusionar la PR
 GitHub borra su rama *head*. **No se deduce leyendo el repo** —es un ajuste del
 lado de GitHub— y por eso está escrito aquí: sin esta línea, lo normal es dejar
-las ramas sin tocar (así se juntaron diecisiete de tickets ya fusionados) o
-correr un `git push origin --delete` que ya no hace nada.
+las ramas sin tocar hasta que se juntan, o correr un `git push origin --delete`
+que ya no hace nada.
 
 Lo que el ajuste **no** cubre, que es la parte que hay que saber:
 
+- **Solo actúa en merges futuros.** Las ramas que ya están en GitHub no se van
+  solas: el día que se activó el ajuste quedaron dieciséis de tickets ya
+  fusionados, y vaciarlas es una limpieza aparte.
 - **No borra nada de tu máquina.** Borra la rama en GitHub, no la copia local ni
   el worktree, así que el `ExitWorktree` con `remove` del final del ticket sigue
   haciendo falta. Lo que se ahorra es el borrado de la rama remota, no la
