@@ -1,69 +1,71 @@
 # CONTEXT.md
 
-Memoria técnica del repo: lo que se averiguó trabajando y que no se deduce
-leyendo el código. Si algo de aquí se convierte en una decisión estructural, su
-sitio es un ADR bajo [`docs/adr/`](docs/adr/) y aquí queda solo el enlace, para
-no mantener dos copias del mismo porqué. Las decisiones que la plantilla **ya
-trae tomadas** están todas escritas: la lista está al final de este índice.
+The repo's technical memory: what was found out while working and can't be
+deduced by reading the code. If something here becomes a structural decision,
+its place is an ADR under [`docs/adr/`](docs/adr/) and only the link stays
+here, so we don't maintain two copies of the same why. The decisions the
+template **already ships with** are all written down: the list is at the end of
+this index.
 
-**Este fichero es un índice, no la memoria.** Cada tema vive en su propio
-fichero bajo [`docs/contexto/`](docs/contexto/). Lee el que te haga falta, no
-todos: entero, esto son unos 20.000 tokens repartidos en **diez** temas, y
-ningún trabajo necesita más de uno o dos.
+**This file is an index, not the memory.** Each topic lives in its own file
+under [`docs/context/`](docs/context/). Read the one you need, not all of them:
+in full, this is about 20,000 tokens spread over **ten** topics, and no job
+needs more than one or two.
 
-La cuenta vive solo aquí, y eso es a propósito: estaba escrita también en
-AGENTS.md y en CLAUDE.md, y las tres copias llevaban dos tickets desactualizadas
-cuando se añadió la décima. Es el mismo bug que un dato del sitio repetido, solo
-que en la documentación.
+The count lives only here, and that is on purpose: it was also written in
+AGENTS.md and in CLAUDE.md, and all three copies had been out of date for two
+tickets when the tenth was added. It is the same bug as a repeated site datum,
+only in the documentation.
 
 ---
 
-## Qué leer según lo que vayas a tocar
+## What to read depending on what you're going to touch
 
-| Si vas a tocar… | Lee |
+| If you're going to touch… | Read |
 |---|---|
-| `astro.config.mjs`, `package.json`, `.nvmrc`, `tsconfig.json`, o portar algo de pasito que vaya en Astro 5 | [`astro-7.md`](docs/contexto/astro-7.md) — qué cambió de 5.18.2 a 7.4.14 y qué muerde al adaptar |
-| las opciones del `astro.config.mjs`: `compressHTML`, `trailingSlash`, imágenes, o el suelo de Node | [`esqueleto.md`](docs/contexto/esqueleto.md) — por qué cada valor es el que es; `compressHTML` y el suelo de Node son punteros a su ADR |
-| `src/config.ts`, `BaseLayout.astro`, `Header`/`Footer`, metadatos de página, el icono del sitio | [`config-y-layout.md`](docs/contexto/config-y-layout.md) — la fuente única de verdad y qué deliberadamente no trae el layout |
-| `.oxlintrc.json`, `.oxfmtrc.json`, los scripts de lint/formato/tipos/pruebas, o `pnpm check` por dentro | [`puerta-estatica.md`](docs/contexto/puerta-estatica.md) — lo que se midió al montarla, los puntos ciegos de cada capa y por qué las pruebas van donde van |
-| `scripts/check.mjs`, sus pruebas, las rutas declaradas, los enlaces internos o el chequeo de dominio | [`chequeo-dist.md`](docs/contexto/chequeo-dist.md) — por qué el seam es `dist/`, qué no puede ver, y cómo se prueba |
-| `wrangler.jsonc`, `public/_headers`, `public/_redirects`, `404.astro`, el dominio o el despliegue | [`cloudflare.md`](docs/contexto/cloudflare.md) — incluidas dos afirmaciones que no se sostuvieron al comprobarlas |
-| `robots.txt.ts`, el sitemap, el JSON-LD, el Open Graph o la imagen de compartir | [`seo.md`](docs/contexto/seo.md) — los fallos que no rompen nada y solo te sacan de Google, y lo que se midió con `curl` contra el runtime de Workers |
-| `.github/workflows/` o `.github/dependabot.yml`: qué puerta corre dónde, los secretos del despliegue, el guard de referencia a ticket, las reglas que protegen `main` o las actualizaciones de dependencias | [`ci.md`](docs/contexto/ci.md) — los dos fallos que el CI comete en silencio, el punto ciego que la puerta no puede tapar, y lo que un bump puede apagar sin ponerse rojo |
-| las páginas legales, el texto de cookies, o meter analítica o un banner de consentimiento | [`legales.md`](docs/contexto/legales.md) — por qué «sin cookies» es una decisión y no un hueco, y el espacio de más que Astro imprime en la prosa |
-| `contacto.astro`, la clave de Web3Forms, el consentimiento RGPD del formulario o las cláusulas de privacidad que cuelgan de él | [`formulario.md`](docs/contexto/formulario.md) — por qué la clave es pública, por qué sin ella no hay formulario, y lo que solo se comprueba enviando de verdad |
+| `astro.config.mjs`, `package.json`, `.nvmrc`, `tsconfig.json`, or port something from pasito that runs on Astro 5 | [`astro-7.md`](docs/context/astro-7.md) — what changed from 5.18.2 to 7.4.14 and what bites when adapting |
+| the `astro.config.mjs` options: `compressHTML`, `trailingSlash`, images, or the Node floor | [`skeleton.md`](docs/context/skeleton.md) — why each value is what it is; `compressHTML` and the Node floor are pointers to their ADR |
+| `src/config.ts`, `BaseLayout.astro`, `Header`/`Footer`, page metadata, the site icon | [`config-and-layout.md`](docs/context/config-and-layout.md) — the single source of truth and what the layout deliberately doesn't include |
+| `.oxlintrc.json`, `.oxfmtrc.json`, the lint/format/types/test scripts, or the insides of `pnpm check` | [`static-gate.md`](docs/context/static-gate.md) — what was measured when setting it up, each layer's blind spots and why the tests sit where they do |
+| `scripts/check.mjs`, its tests, the declared routes, internal links or the domain check | [`dist-check.md`](docs/context/dist-check.md) — why the seam is `dist/`, what it can't see, and how it is tested |
+| `wrangler.jsonc`, `public/_headers`, `public/_redirects`, `404.astro`, the domain or the deploy | [`cloudflare.md`](docs/context/cloudflare.md) — including two claims that didn't hold up when checked |
+| `robots.txt.ts`, the sitemap, the JSON-LD, Open Graph or the share image | [`seo.md`](docs/context/seo.md) — the failures that break nothing and just drop you from Google, and what was measured with `curl` against the Workers runtime |
+| `.github/workflows/` or `.github/dependabot.yml`: which gate runs where, the deploy secrets, the ticket-reference guard, the rules protecting `main` or dependency updates | [`ci.md`](docs/context/ci.md) — the two failures CI commits silently, the blind spot the gate can't cover, and what a bump can switch off without turning red |
+| the legal pages, the cookie text, or adding analytics or a consent banner | [`legal.md`](docs/context/legal.md) — why "no cookies" is a decision and not a gap, and the extra space Astro prints in the prose |
+| `contacto.astro`, the Web3Forms key, the form's RGPD (GDPR) consent or the privacy clauses that hang off it | [`contact-form.md`](docs/context/contact-form.md) — why the key is public, why there's no form without it, and what can only be checked by really sending |
 
 ---
 
-## Las decisiones están en `docs/adr/`
+## The decisions are in `docs/adr/`
 
-Si lo que buscas es **la decisión** y no el cómo se midió, está aquí. Los doce
-son las decisiones que la plantilla ya trae tomadas, y cada uno dice **cuándo
-dejaría de valer**, que es la mitad que suele faltar:
+If what you're looking for is **the decision** and not how it was measured, it
+is here. These twelve are the decisions the template already ships with, and
+each one says **when it would stop holding**, which is the half that is usually
+missing:
 
-| ADR | Decide |
+| ADR | Decides |
 |---|---|
-| [0001](docs/adr/0001-una-forma-canonica-por-url.md) | una sola forma canónica por URL: `trailingSlash` + `build.format` |
-| [0002](docs/adr/0002-puerta-estatica-sobre-oxc.md) | la puerta estática sobre oxc, con los tipos de `astro check` |
-| [0003](docs/adr/0003-el-arranque-es-una-checklist-y-no-un-script.md) | el arranque es una checklist y no un script |
-| [0004](docs/adr/0004-hosting-cloudflare-workers-static-assets.md) | el hosting es Cloudflare Workers static assets |
-| [0005](docs/adr/0005-sin-cms-el-contenido-vive-en-git.md) | sin CMS: el contenido vive en el repo, y **el cliente escribe, el desarrollador aplica** |
-| [0006](docs/adr/0006-astro-7-como-version-de-partida.md) | Astro 7 es la versión de partida, no la 5 de la referencia |
-| [0007](docs/adr/0007-compresshtml-true-contra-el-defecto-nuevo-de-astro-7.md) | `compressHTML: true`: la plantilla se queda donde Astro 7 dejó de estar |
-| [0008](docs/adr/0008-node-24-una-lts-por-detras-a-proposito.md) | Node 24, una LTS por detrás: el techo lo pone el hosting |
-| [0009](docs/adr/0009-el-formulario-lo-entrega-un-servicio-externo.md) | sin backend: el formulario lo entrega un servicio externo |
-| [0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md) | sin cookies y, por tanto, sin banner de consentimiento |
-| [0011](docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md) | la analítica sin cookies se declara en el repo, y mueve los legales |
-| [0012](docs/adr/0012-repo-publico-con-licencia-mit.md) | el repo es público con licencia MIT, y por eso `main` se puede proteger |
+| [0001](docs/adr/0001-one-canonical-form-per-url.md) | a single canonical form per URL: `trailingSlash` + `build.format` |
+| [0002](docs/adr/0002-static-gate-on-oxc.md) | the static gate on oxc, with types from `astro check` |
+| [0003](docs/adr/0003-bootstrap-is-a-checklist-not-a-script.md) | bootstrap is a checklist, not a script |
+| [0004](docs/adr/0004-hosting-cloudflare-workers-static-assets.md) | hosting is Cloudflare Workers static assets |
+| [0005](docs/adr/0005-no-cms-content-lives-in-git.md) | no CMS: content lives in the repo, and **the client writes, the developer applies** |
+| [0006](docs/adr/0006-astro-7-as-the-starting-version.md) | Astro 7 is the starting version, not the reference project's 5 |
+| [0007](docs/adr/0007-compresshtml-true-against-astro-7-new-default.md) | `compressHTML: true`: the template stays where Astro 7 no longer is |
+| [0008](docs/adr/0008-node-24-one-lts-behind-on-purpose.md) | Node 24, one LTS behind: the hosting sets the ceiling |
+| [0009](docs/adr/0009-form-is-delivered-by-an-external-service.md) | no backend: the form is delivered by an external service |
+| [0010](docs/adr/0010-no-cookies-and-therefore-no-banner.md) | no cookies and, therefore, no consent banner |
+| [0011](docs/adr/0011-cookieless-analytics-is-declared-in-the-repo.md) | cookieless analytics is declared in the repo, and it changes the legal pages |
+| [0012](docs/adr/0012-public-repo-with-mit-license.md) | the repo is public with an MIT license, and that is why `main` can be protected |
 
-Si vas a usar esta plantilla para una web de un cliente, el que hay que leer
-antes de decir sí es el **[0005](docs/adr/0005-sin-cms-el-contenido-vive-en-git.md)**:
-dice para quién esta plantilla es la herramienta equivocada.
+If you're going to use this template for a client's site, the one to read
+before saying yes is **[0005](docs/adr/0005-no-cms-content-lives-in-git.md)**:
+it says who this template is the wrong tool for.
 
 ---
 
-## Dónde escribir un hallazgo nuevo
+## Where to write a new finding
 
-En el fichero del tema que toque, no aquí. Este índice solo crece cuando nace un
-tema que no encaja en ninguno de los diez —y entonces se añade una fila, no una
-sección.
+In the file of the relevant topic, not here. This index only grows when a topic
+is born that doesn't fit any of the ten —and then a row is added, not a
+section.

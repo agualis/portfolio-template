@@ -1,52 +1,61 @@
 # CLAUDE.md
 
-Este fichero solo trae las directivas que el harness carga como *memory*, y por
-eso se queda corto a propósito: todo lo que entra aquí se paga en cada sesión,
-incluso en las que no van a tocar el código.
+This file only carries the directives the harness loads as *memory*, and that
+is why it is short on purpose: everything in here is paid for in every session,
+even the ones that won't touch the code.
 
-El resto de la documentación de agentes se lee **cuando hace falta**:
+The rest of the agent documentation is read **when it is needed**:
 
-| Si vas a… | Lee |
+| If you are going to… | Read |
 |---|---|
-| implementar un ticket, extraer algo de pasito, o tocar la puerta de calidad | [`AGENTS.md`](AGENTS.md) — cómo funciona el repo |
-| entender por qué una decisión técnica es la que es | [`CONTEXT.md`](CONTEXT.md), que es un índice: te manda al único fichero de [`docs/contexto/`](docs/contexto/) que te hace falta |
-| responder una pregunta rápida o hacer una edición suelta | nada de lo anterior |
+| implement a ticket, extract something from pasito, or touch the quality gate | [`AGENTS.md`](AGENTS.md) — how the repo works |
+| understand why a technical decision is the way it is | [`CONTEXT.md`](CONTEXT.md), which is an index: it sends you to the one file in [`docs/context/`](docs/context/) you need |
+| answer a quick question or make a one-off edit | none of the above |
 
-No leas `AGENTS.md` «por si acaso», y no leas `docs/contexto/` entero: son
-muchos miles de tokens y ningún trabajo necesita todos los temas a la vez. Abre
-`CONTEXT.md`, que es el índice, y de ahí el que te toque.
+Don't read `AGENTS.md` "just in case", and don't read all of `docs/context/`:
+it is many thousands of tokens and no job needs every topic at once. Open
+`CONTEXT.md`, which is the index, and from there the one you need.
 
-## `pasito-web` es de solo lectura
+## Language
 
-El proyecto de referencia del que se extrae casi todo es `pasito-web`; su copia
-local está en `$PORTFOLIO_REF_PATH`, que cada máquina define en su
-`.claude/settings.local.json`. **No se escribe nunca en él**: publica la web de
-un cliente real en cada push a `main`. Se lee, y lo que se extraiga se escribe
-en este repo. Detalle, configuración y mapa de ficheros en
+The owner talks to agents in Spanish; reply in Spanish. Everything written to
+the repo or to GitHub — code, identifiers, comments, docs, ADRs, commit
+messages, issues, PRs — is in English. The exception is copy a site visitor
+sees (rendered page text and the placeholder values in `src/config.ts`) and
+public routes, which stay in Spanish because the template builds
+Spanish-language sites.
+
+## `pasito-web` is read-only
+
+The reference project almost everything is extracted from is `pasito-web`; its
+local copy is at `$PORTFOLIO_REF_PATH`, which each machine defines in its
+`.claude/settings.local.json`. **Never write to it**: it publishes a real
+client's site on every push to `main`. Read it, and write whatever you extract
+into this repo. Details, configuration and file map in
 [`AGENTS.md`](AGENTS.md).
 
-## Implementar un ticket → worktree
+## Implementing a ticket → worktree
 
-Al implementar un ticket (flujo `/implement`), trabaja en un **git worktree**
-dedicado: llama a `EnterWorktree` al empezar en vez de trabajar sobre la copia
-principal, para que varias tareas avancen en paralelo sin pisarse. Cada worktree
-nace de `origin/main` (baseRef `fresh`) en su propia rama, bajo
-`.claude/worktrees/` (ya ignorado por git).
+When implementing a ticket (the `/implement` flow), work in a dedicated **git
+worktree**: call `EnterWorktree` at the start instead of working on the main
+checkout, so several tasks can move in parallel without stepping on each other.
+Each worktree branches off `origin/main` (baseRef `fresh`) on its own branch,
+under `.claude/worktrees/` (already ignored by git).
 
-Al terminar el ticket: deja la puerta de calidad verde, commitea en la rama del
-worktree, abre la PR con **`Closes #<n>` en inglés** en la primera línea del
-cuerpo —en castellano GitHub no cierra el ticket; el porqué, en
-[`AGENTS.md`](AGENTS.md)— y sal con `ExitWorktree` (`remove` una vez
-fusionado, `keep` si queda trabajo). La puerta es **`pnpm check`**: lint,
-formato, tipos, build y el chequeo sobre `dist/`.
+When the ticket is done: leave the quality gate green, commit on the worktree's
+branch, open the PR with **`Closes #<n>`** on the first line of the body
+—GitHub only recognizes the English keyword; the why is in
+[`AGENTS.md`](AGENTS.md)— and leave with `ExitWorktree` (`remove` once merged,
+`keep` if there is work left). The gate is **`pnpm check`**: lint, format,
+types, build and the dist check.
 
-Esto **no** aplica a preguntas rápidas, revisiones ni ediciones sueltas: solo al
-trabajo de implementación de un ticket.
+This does **not** apply to quick questions, reviews or one-off edits: only to
+the work of implementing a ticket.
 
-## Los tickets están en GitHub issues
+## Tickets are GitHub issues
 
-En este repo, con `gh`. **No** en markdown local bajo `.scratch/`, que es la
-convención del repo de pasito y no la de aquí. Cómo se opera el tracker —y dónde
-va la especificación larga de una tanda— está en
-[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), que es el único
-sitio donde se escribe.
+In this repo, via `gh`. **Not** in local markdown under `.scratch/`, which is
+the convention of the pasito repo and not this one's. How the tracker is
+operated —and where a batch's long spec goes— is in
+[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), which is the
+only place it is written down.

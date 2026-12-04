@@ -1,73 +1,72 @@
-# Documentación de dominio
+# Domain documentation
 
-Cómo deben consumir los skills de ingeniería la documentación de dominio de este
-repo al explorar el código.
+How the engineering skills should consume this repo's domain documentation when
+exploring the code.
 
-## Antes de explorar, lee esto
+## Before exploring, read this
 
-- **[`CONTEXT.md`](../../CONTEXT.md)** en la raíz. Aquí **no** es la memoria: es
-  un **índice** que apunta a un fichero por tema bajo
-  [`docs/contexto/`](../contexto/). Abre el índice y de ahí **solo el tema que te
-  toque**; el porqué de leerlo a trozos y la cuenta de lo que cuesta entero están
-  en el propio índice.
-- **[`docs/adr/`](../adr/)**: los ADR que toquen el área en la que vas a
-  trabajar. `CONTEXT.md` enlaza los que hay al final.
+- **[`CONTEXT.md`](../../CONTEXT.md)** at the root. Here it is **not** the
+  memory: it is an **index** pointing to one file per topic under
+  [`docs/context/`](../context/). Open the index and from there **only the
+  topic you need**; the why of reading it piecemeal and the count of what it
+  costs in full are in the index itself.
+- **[`docs/adr/`](../adr/)**: the ADRs that touch the area you're going to work
+  in. `CONTEXT.md` links the existing ones at the end.
 
-Si alguno de estos ficheros no existe, **procede en silencio**. No señales su
-ausencia y no propongas crearlos por adelantado. Es importante aquí: esto es una
-plantilla, y una web recién estrenada a partir de ella empieza sin memoria
-técnica y sin decisiones. Un agente que abra la sesión pidiendo documentación de
-un proyecto que todavía no existe no está ayudando. El skill
-`/domain-modeling` los crea **de forma diferida**, cuando de verdad se resuelve
-un término o se toma una decisión.
+If any of these files doesn't exist, **proceed silently**. Don't flag its
+absence and don't offer to create them up front. It matters here: this is a
+template, and a site freshly started from it begins with no technical memory
+and no decisions. An agent that opens the session asking for documentation of a
+project that doesn't exist yet isn't helping. The `/domain-modeling` skill
+creates them **lazily**, when a term actually gets resolved or a decision gets
+made.
 
-## La estructura de ficheros
+## The file structure
 
-Un solo contexto (este repo):
+A single context (this repo):
 
 ```
 /
-├── CONTEXT.md            ← índice: tema → fichero
+├── CONTEXT.md            ← index: topic → file
 ├── docs/
-│   ├── contexto/         ← la memoria técnica, un fichero por tema
-│   │   └── <tema>.md
-│   └── adr/              ← las decisiones estructurales
-│       └── NNNN-<decisión>.md
+│   ├── context/          ← the technical memory, one file per topic
+│   │   └── <topic>.md
+│   └── adr/              ← the structural decisions
+│       └── NNNN-<decision>.md
 └── src/
 ```
 
-Si algún día el repo creciera a varios contextos, lo que aparecería es un
-`CONTEXT-MAP.md` en la raíz apuntando a un `CONTEXT.md` por contexto, y ADR con
-alcance de contexto bajo `src/<contexto>/docs/adr/`. **Hoy no es el caso**: no
-busques ninguna de las dos cosas.
+If the repo ever grew into several contexts, what would appear is a
+`CONTEXT-MAP.md` at the root pointing to one `CONTEXT.md` per context, and
+context-scoped ADRs under `src/<context>/docs/adr/`. **That is not the case
+today**: don't look for either.
 
-## Usa el vocabulario del repo
+## Use the repo's vocabulary
 
-Cuando tu salida nombre un concepto del dominio —el título de un issue, una
-propuesta de refactor, una hipótesis, el nombre de un test—, usa el término tal
-como lo define `CONTEXT.md` o el fichero de su tema. No derives a sinónimos: en
-este repo hay términos con un significado estrecho y deliberado —la *puerta de
-calidad*, el *chequeo sobre `dist/`*, la *fuente única de verdad*, el *seam* de
-la puerta— y cambiarlos por un parecido pierde justo la distinción que llevó a
-nombrarlos.
+When your output names a domain concept —an issue title, a refactor proposal, a
+hypothesis, a test name—, use the term as `CONTEXT.md` or its topic file
+defines it. Don't drift to synonyms: this repo has terms with a narrow,
+deliberate meaning —the *quality gate*, the *dist check*, the *single source of
+truth*, the gate's *seam*— and swapping them for something similar loses
+exactly the distinction that led to naming them.
 
-Si el concepto que necesitas no está escrito en ninguna parte, es una señal: o
-estás inventando lenguaje que el proyecto no usa —reconsidéralo— o hay un hueco
-de verdad, y entonces anótalo para `/domain-modeling`.
+If the concept you need isn't written down anywhere, that's a signal: either
+you're inventing language the project doesn't use —reconsider— or there's a
+real gap, and then note it for `/domain-modeling`.
 
-## Señala los conflictos con un ADR
+## Flag conflicts with an ADR
 
-Si tu salida contradice un ADR existente, dilo de forma explícita en vez de
-pasarle por encima en silencio:
+If your output contradicts an existing ADR, say so explicitly instead of
+silently overriding it:
 
-> _Contradice el ADR-0002 (la puerta estática sobre oxc), pero merece la pena
-> reabrirlo porque…_ — citando el ADR por su número y su título, enlazado.
+> _Contradicts ADR-0002 (the static gate on oxc), but it's worth reopening
+> because…_ — citing the ADR by its number and title, linked.
 
-Un ADR posterior **revisa** a otro, no lo borra.
+A later ADR **revises** another one; it doesn't delete it.
 
-## Dónde escribir un hallazgo nuevo
+## Where to write a new finding
 
-Lo averiguado trabajando va al fichero de su tema en `docs/contexto/`; una
-decisión estructural, a un ADR. Las dos reglas, con su porqué, están en
-[`CONTEXT.md`](../../CONTEXT.md#dónde-escribir-un-hallazgo-nuevo) — que es donde
-se mantienen, no aquí.
+What was found out while working goes to its topic file in `docs/context/`; a
+structural decision, to an ADR. Both rules, with their why, are in
+[`CONTEXT.md`](../../CONTEXT.md#where-to-write-a-new-finding) — which is where
+they are maintained, not here.
