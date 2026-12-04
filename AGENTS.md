@@ -265,6 +265,42 @@ Lo que el ajuste **no** cubre, que es la parte que hay que saber:
 - **Una PR cerrada sin fusionar conserva su rama.** Descartar trabajo no es lo
   mismo que terminarlo, y ahí el borrado es decisión de quien lo descarta.
 
+### `main` está protegido, y eso no se deduce leyendo el repo
+
+**No hay push directo a `main`. GitHub lo rechaza.** Trabajar por pull request
+dejó de ser una costumbre que había que recordar y es un requisito mecánico: un
+ruleset sobre `main` exige que el cambio entre por una PR y que el job `puerta`
+de `.github/workflows/pull-request.yml` esté **verde**.
+
+Es el mismo tipo de ajuste que el borrado de rama de arriba —vive del lado de
+GitHub, no en un fichero de aquí— y por eso está escrito. Lo que lo desbloqueó
+fue hacer el repo público: en privado con plan gratuito, las dos APIs que hacen
+falta —rulesets y branch protection— contestan un **403** que manda pagar Pro o
+hacer público el repo. La
+decisión entera, con lo que se miró antes de publicar, está en el
+[ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md); el cómo de la regla,
+en [`docs/contexto/ci.md`](docs/contexto/ci.md).
+
+Qué cambia al trabajar, en concreto:
+
+- **El `pnpm check` local sigue siendo lo que ahorra el viaje**, no lo que
+  autoriza el merge. La diferencia es de minutos: en local falla en segundos, en
+  el CI cuesta un ciclo entero de runner. La regla no sustituye a la puerta de
+  antes de cada commit; hace caro saltársela.
+- **Una rama que no pasa la puerta no entra, y punto.** No hay la salida de
+  «fusiono ahora y lo arreglo en `main`», que es precisamente la que publicaba
+  roto: `main` despliega en cada push.
+- **No hay bypass, ni para el dueño.** El ruleset va sin actores exentos a
+  propósito (`bypass_actors: []`), porque el repo tiene un solo administrador:
+  eximir al rol de admin habría dejado la regla en un cartel que no frena a la
+  única persona que puede saltársela, que es justo el estado que esto venía a
+  terminar. Lo único que queda por encima de la regla es **cambiar la regla**,
+  que se hace con su porqué escrito y no de pasada.
+- **Un job saltado cuenta como aprobado**, y por eso el `if` de Dependabot del
+  apartado anterior tiene que seguir en el **paso** y no en el job. Mover ese
+  `if` abriría la puerta sin poner nada rojo; el porqué, en
+  [`ci.md`](docs/contexto/ci.md).
+
 ---
 
 ## Qué espera el repo de los skills
@@ -295,17 +331,19 @@ ficheros que necesita cualquier agente para orientarse.
 ## Convenciones
 
 - **Castellano** en todo: código, comentarios, commits, documentación, issues.
-  Las dos excepciones son texto que escribe GitHub o que GitHub lee: el
-  `Closes #<n>` del cuerpo de una pull request, y el asunto de los commits de
-  Dependabot («Bump the dependencias group with 3 updates»), que viene en inglés
-  y no se puede traducir.
+  Las excepciones son todas del mismo tipo —texto que escribe GitHub o que
+  GitHub lee— y son tres: el `Closes #<n>` del cuerpo de una pull request; el
+  asunto de los commits de Dependabot («Bump the dependencias group with 3
+  updates»), que viene en inglés y no se puede traducir; y el `LICENSE`, que es
+  el texto canónico de MIT y **se cita literal o no es esa licencia** — GitHub
+  lo lee para reconocerla ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md)).
 - **El comentario explica el *porqué*, no repite la línea.** Es el estilo de
   pasito y es la razón de que su configuración se entienda un año después. Si un
   comentario se limita a narrar lo que el código ya dice, sobra.
 - **Decisiones estructurales → [`docs/adr/`](docs/adr/)**, con el formato de
   pasito: `Status` con fecha, `Owner`, Contexto, Decisión, Consecuencias, y
   **cuándo deja de valer**. Un ADR posterior **revisa** a otro, no lo borra. Los
-  once que la plantilla trae tomados están listados al final de
+  que la plantilla trae tomados están listados al final de
   [`CONTEXT.md`](CONTEXT.md#las-decisiones-están-en-docsadr).
 - **Ningún dato del sitio duplicado**: dominio, contacto, navegación y titular
   salen de `src/config.ts` (issue #4). Si un dato aparece dos veces, es un bug.
