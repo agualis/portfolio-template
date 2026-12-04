@@ -348,6 +348,13 @@ Tres cosas que muerden, y ninguna se ve en la pantalla de ajustes:
 - **No hay `required_approving_review_count`.** Es deliberado y la razón está en
   el [ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md): aquí «protegido»
   quiere decir «pasó la puerta», no «alguien lo leyó».
+- **Y no hay exentos: `bypass_actors` está vacío.** Al crear la regla se le puso
+  el rol de admin como actor exento, que es lo que parece razonable y aquí no lo
+  es: el repo tiene un solo administrador, así que eximir a ese rol deja
+  `current_user_can_bypass: "always"` y la regla no frena a la única persona
+  capaz de saltársela. Vacío, la propia API lo confirma con
+  `current_user_can_bypass: "never"`. Es el campo que conviene mirar al tocar la
+  regla, porque es el que decide si de verdad frena a alguien.
 
 Y una propiedad del conjunto que conviene tener presente: la regla **se cae con
 la visibilidad**. Si el repo volviera a privado, vuelve el 403 y `main` se queda

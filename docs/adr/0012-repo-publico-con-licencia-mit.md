@@ -164,21 +164,33 @@ sobre este repo parte de que su historial es público.
 
 ## Verificación
 
-Las dos llamadas que daban 403 responden, y es la comprobación de que la mitad
-de esta decisión está en pie:
+Hecha el 2026-12-04, no pendiente. Las dos llamadas que daban 403 responden:
 
 ```sh
-gh api repos/agualis/portfolio-template/rulesets          # la regla, en vez del 403
-gh repo view --json visibility,licenseInfo,isTemplate     # PUBLIC, MIT, true
+gh api repos/agualis/portfolio-template/rules/branches/main   # las cuatro reglas
+gh repo view --json visibility,licenseInfo,isTemplate         # PUBLIC, MIT, true
 ```
 
-La otra mitad —que la regla de verdad frena— solo se comprueba intentándolo:
+Y la mitad que de verdad importa —que la regla frena— se comprobó intentándolo,
+empujando a `main` un commit suelto construido con `commit-tree` para no tocar
+ninguna rama:
 
-```sh
-# Desde main, con cualquier commit encima: GitHub lo rechaza.
-git push origin main
-# remote: - Changes must be made through a pull request.
+```
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: - Changes must be made through a pull request.
+remote: - Required status check "puerta" is expected.
+ ! [remote rejected] a618246 -> main (push declined due to repository rule violations)
 ```
 
-Conviene correr eso una vez. Una regla mal configurada se parece mucho a una
-regla que funciona: las dos se ven verdes en la pantalla de ajustes.
+Valía la pena correrlo, y no por formalidad: **la primera versión de la regla no
+frenaba**. Se creó con el rol de admin como actor exento —que es lo que parece
+razonable— y en un repo con un solo administrador eso la deja en un cartel,
+`current_user_can_bypass: "always"`. Una regla mal configurada se parece mucho a
+una que funciona: las dos se ven verdes en la pantalla de ajustes, y la única
+diferencia visible está en un campo de la API que nadie mira. Se corrigió a
+`bypass_actors: []` antes de dar esto por hecho.
+
+Lo que queda sin comprobar, a sabiendas: que el check exigido siga llamándose
+como el job. Eso no se puede verificar de una vez —se rompe el día que alguien
+renombre el job— y por eso está escrito como gotcha en
+[`ci.md`](../contexto/ci.md) en vez de como comprobación aquí.

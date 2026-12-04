@@ -290,9 +290,12 @@ Qué cambia al trabajar, en concreto:
 - **Una rama que no pasa la puerta no entra, y punto.** No hay la salida de
   «fusiono ahora y lo arreglo en `main`», que es precisamente la que publicaba
   roto: `main` despliega en cada push.
-- **El bypass existe y es del dueño del repo.** Un `push --force` sobre `main`
-  no es algo que un agente pueda decidir; si una regla estorba de verdad, se
-  cambia la regla —con su porqué— y no se la rodea.
+- **No hay bypass, ni para el dueño.** El ruleset va sin actores exentos a
+  propósito (`bypass_actors: []`), porque el repo tiene un solo administrador:
+  eximir al rol de admin habría dejado la regla en un cartel que no frena a la
+  única persona que puede saltársela, que es justo el estado que esto venía a
+  terminar. Lo único que queda por encima de la regla es **cambiar la regla**,
+  que se hace con su porqué escrito y no de pasada.
 - **Un job saltado cuenta como aprobado**, y por eso el `if` de Dependabot del
   apartado anterior tiene que seguir en el **paso** y no en el job. Mover ese
   `if` abriría la puerta sin poner nada rojo; el porqué, en
