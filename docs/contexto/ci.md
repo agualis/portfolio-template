@@ -37,8 +37,8 @@ Dos detalles del mismo paso que fallan en silencio, que es la peor clase:
 
 ### Ninguna versión se escribe dos veces
 
-Ni la de Node ni la de pnpm van como literal en el YAML, y en el caso de pnpm no
-es solo higiene:
+Ni la de Node, ni la de pnpm, ni la de wrangler van como literal en el YAML, y
+en el caso de pnpm no es solo higiene:
 
 - **Node** sale de `node-version-file: .nvmrc`. El README de `setup-node` lista
   `.nvmrc` entre los ficheros admitidos, y avisa de que si se dan
@@ -52,6 +52,71 @@ es solo higiene:
   (lo añadió su PR #122 para evitar `ERR_PNPM_BAD_PM_VERSION`). Pasito lleva
   `version: 10` porque su `packageManager` es compatible; aquí, con
   `pnpm@10.28.1` fijado, escribirlo sería crear la discrepancia a mano.
+- **wrangler** sale de `devDependencies`, con la versión **exacta**, y el paso
+  de despliegue la usa con `pnpm exec wrangler deploy`. Tiene su propio
+  apartado, porque elegir dónde fijarla se paga.
+
+### La versión de wrangler se fija en `package.json`, y eso cuesta 267 MB
+
+Hasta el #38, el paso que publica invocaba `npx --yes wrangler@4`: la
+herramienta que despliega se resolvía **en cada ejecución** a lo último del
+major. Nadie tocaba el repo y la versión cambiaba. El modo de fallar era el malo
+de los dos: una regresión de wrangler rompe el despliegue de **todas** las webs
+nacidas de la plantilla a la vez, en un push que no tocaba nada de eso, y el
+primer sitio donde se mira es el commit, que está limpio.
+
+Había dos sitios donde fijarla, y la elección no es gratis:
+
+| | `devDependency` exacta | `npx wrangler@<exacta>` |
+|---|---|---|
+| Fuente única | sí: `package.json`, como Node y pnpm | el YAML, que es el fichero que **nadie revisa** |
+| La sube un bot | sí, es una dependencia más (#37) | no: Dependabot no lee los argumentos de un `npx` |
+| Coste en las puertas | **+267 MB** y +125 entradas de lockfile | cero en la PR; la descarga sigue en cada despliegue |
+| Recetas locales | el mismo pin que publica | seguirían flotando en `@4`, o duplicando la versión |
+
+Se eligió la **devDependency**, y la columna que decide es la última dos veces:
+
+- **Había tres sitios resolviendo en caliente, no uno.** Además de `deploy.yml`,
+  las recetas de [`seo.md`](seo.md) y [`cloudflare.md`](cloudflare.md) llamaban
+  a `npx --yes wrangler@4 dev`. «Un solo sitio» solo se consigue si el pin está
+  donde las tres lo alcanzan, y con `npx` en el YAML las recetas o flotan o
+  repiten la versión —que es el bug de un dato duplicado, en la documentación—.
+- **wrangler no es un extra: es la herramienta del stack.** Quien estrena la
+  plantilla va a correr `wrangler dev` en local siguiendo esas recetas. Tenerlo
+  instalado no es peso muerto, y de paso lo que sirve en local es exactamente lo
+  que publica.
+- **El #37 mete Dependabot.** Es el mismo razonamiento que ya está escrito aquí
+  abajo para los SHAs de las acciones: fijar exacto donde nada lo actualiza
+  cambia un riesgo visible por uno invisible. En `package.json`, el bot lo sube.
+
+El precio, medido en este repo y no estimado, para que nadie lo descubra en un
+runner:
+
+| | Antes | Después |
+|---|---|---|
+| `node_modules` | 271 MB | **538 MB** |
+| Paquetes en el lockfile | 393 | **518** |
+
+Lo gordo es `workerd` (146 MB) y el SDK `cloudflare` (51 MB). Los `workerd-*` y
+`esbuild-*` de otras plataformas aparecen en el lockfile pero **no se instalan**:
+son opcionales por `os`/`cpu`, así que cada máquina se baja solo el suyo.
+
+Dos cosas que conviene saber antes de tocar esto:
+
+- **La puerta de la PR paga esos 267 MB y no invoca wrangler.** Es el coste
+  aceptado a cambio de la fuente única. Lo amortigua el `cache: pnpm` del paso
+  de `setup-node`: la descarga ocurre una vez por clave de caché, y los enlaces
+  desde el store son duros. **Cuándo dejaría de valer**: si el `pnpm install` de
+  `pull-request.yml` se vuelve el cuello de botella, la salida es volver a
+  `npx` con la versión exacta en `deploy.yml` —aceptando que entonces hay que
+  subirla a mano— o sacar wrangler a un paquete aparte del workspace.
+- **pnpm 10 bloquea los scripts de instalación de `workerd` y `esbuild`**, y
+  avisa en cada install. No hay nada que aprobar: se comprobó que con ellos
+  bloqueados funcionan igual `wrangler --version`, `wrangler deploy --dry-run`
+  (lee `wrangler.jsonc` y los 18 ficheros de `dist/`) y `wrangler dev`, que es
+  el que levanta el runtime de verdad y reprodujo la tabla de `/robots.txt` de
+  [`seo.md`](seo.md) entera. Aprobarlos sería ejecutar postinstalls de terceros
+  sin necesidad.
 
 ### Las versiones de las acciones: majors, no SHAs
 

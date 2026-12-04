@@ -72,11 +72,21 @@ jobs:
       # tratamiento de la barra final viven en `wrangler.jsonc`, que es el
       # único sitio donde hay que mirar para saber qué se publica y cómo.
       #
+      # `pnpm exec` y no `npx --yes wrangler@4`, por lo mismo que pnpm sale de
+      # `packageManager` y Node de `.nvmrc`: la versión se escribe una vez, y
+      # aquí se usa la que se escribió. Con `@4`, la herramienta que publica se
+      # resolvía en cada ejecución a lo último del major, así que una regresión
+      # de wrangler podía romper el despliegue en un push que no tocaba nada —y
+      # el primer sitio donde se mira es el commit, que está limpio—. Fijada en
+      # `devDependencies`, sube como cualquier otra dependencia: una PR con su
+      # diff, que pasa la puerta antes de publicar. Lo que cuesta, medido, en
+      # docs/contexto/ci.md.
+      #
       # La primera línea de la salida de este paso dice el nombre del Worker:
       # si sigue siendo `plantilla-sin-renombrar`, es que nadie hizo el ritual
       # de arranque y el sitio acaba de publicarse con ese nombre.
       - name: Publicar en Cloudflare
-        run: npx --yes wrangler@4 deploy
+        run: pnpm exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
