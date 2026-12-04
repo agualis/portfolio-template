@@ -77,9 +77,16 @@ aquí que en la tercera hora de uso.
 
 ## El ritual de arranque
 
-Doce pasos. Los cuatro últimos van en ese orden y no en otro: la puerta en
-verde es requisito del despliegue, y hay cuatro comprobaciones que **no existen
-hasta que la web está publicada**.
+Esta tabla es el índice del resto del README: cada paso enlaza a la sección que
+lo cuenta, y se hacen de arriba abajo. **El final va en ese orden y no en otro**
+—la puerta en verde es requisito del despliegue— y lo de la última fila **no
+existe hasta que la web está publicada**.
+
+<!-- No escribas aquí cuántos pasos son, ni cuántas comprobaciones hay al final,
+     ni remitas a un paso por su número: la tabla gana filas y la cifra caduca
+     sola, y entonces hay que corregirla desde un ticket que no iba de esto —ya
+     pasó dos veces seguidas—. Las remisiones citan la sección y van enlazadas,
+     que es lo que lleva al sitio. El porqué, en el ADR-0003. -->
 
 | # | Paso | Dónde está contado |
 |---|---|---|
@@ -94,11 +101,11 @@ hasta que la web está publicada**.
 | 9 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
 | 10 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
 | 11 | Dar de alta los dos secretos del CI y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
-| 12 | Las cuatro comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
+| 12 | Las comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
 
-El paso 7 **se puede saltar** si la web no va a llevar formulario: sin clave,
-`/contacto/` enseña el correo y dice que el formulario está sin configurar, que
-es un estado válido y no un error.
+El de **[Web3Forms](#el-formulario-de-contacto) se puede saltar** si la web no
+va a llevar formulario: sin clave, `/contacto/` enseña el correo y dice que el
+formulario está sin configurar, que es un estado válido y no un error.
 
 ---
 
@@ -120,7 +127,8 @@ Y lo que hace falta tener instalado:
   [`package.json`](package.json)).
 - **pnpm**, que lo fija `packageManager`. Con Corepack activado
   (`corepack enable`) no hay que instalarlo a mano.
-- Una **cuenta de Cloudflare**, para el paso 11. No hace falta hasta entonces.
+- Una **cuenta de Cloudflare**, para
+  [publicar](#publicar-los-dos-secretos-del-ci). No hace falta hasta entonces.
 - Opcional, pero recomendable: una cuenta en
   [web3forms.com](https://web3forms.com) para el formulario.
 
@@ -219,8 +227,8 @@ Si hay local a la calle, además: `CONTACTO.direccion`, `cp`, `coords`,
 publica — un JSON-LD con campos vacíos es peor que no tenerlo.
 
 La comprobación que da título a esta sección no se puede hacer todavía:
-necesita la web en pie y está en el
-[paso 12](#lo-que-solo-se-comprueba-con-la-web-publicada).
+necesita la web en pie y está entre
+[las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## El icono del sitio
 
@@ -297,7 +305,7 @@ Dicho eso, y no es una fórmula de cortesía:
 > datos de salud, cobra en línea, manda una newsletter o cede datos a terceros,
 > estos textos **no bastan** y conviene que los revise alguien que sepa.
 
-Así que el paso 6 del ritual es **leerse los tres de arriba abajo** con el
+Así que lo que el ritual pide aquí es **leerse los tres de arriba abajo** con el
 config ya rellenado, en `pnpm dev`, comprobando frase por frase que lo que
 dicen es verdad de tu actividad. No es una revisión de formato: es lo único que
 convierte tres plantillas en tres textos tuyos.
@@ -350,8 +358,8 @@ formulario que aceptaría el envío y fallaría en cada intento.
 > en el panel de Web3Forms.
 
 Que la clave esté puesta no quiere decir que las fichas lleguen. Eso se
-comprueba enviando de verdad, y para eso hace falta la web publicada: es el
-[paso 12](#lo-que-solo-se-comprueba-con-la-web-publicada).
+comprueba enviando de verdad, y para eso hace falta la web publicada: está entre
+[las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## Escribir las páginas
 
@@ -428,9 +436,10 @@ sobrevive para siempre.
 
       Los cinco están en `config.ts`; el sexto resultado es un comentario de
       `robots.txt.ts` que habla del dominio y no hay que tocar.
-- [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya en
-      el paso 3.
-- [ ] **El icono de relleno**, si no lo hiciste ya en el paso 5. Es el único de
+- [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya al
+      [renombrar el proyecto](#renombrar-el-proyecto).
+- [ ] **El icono de relleno**, si no lo hiciste ya en
+      [El icono del sitio](#el-icono-del-sitio). Es el único de
       esta lista que no hace falta recordar: mientras siga puesto,
       `pnpm check:release` no publica.
 
@@ -516,7 +525,7 @@ Con los dos secretos puestos y el Worker renombrado, el push a `main` publica.
 
 ## Lo que solo se comprueba con la web publicada
 
-Cuatro comprobaciones, y ninguna la puede hacer la puerta de calidad: su seam es
+Ninguna de estas la puede hacer la puerta de calidad: su seam es
 `dist/`, o sea el disco, y esto es lo que de verdad sirve el CDN y lo que de
 verdad llega a un buzón. Es el modo de fallar más desagradable que tiene este
 stack: **todo en verde y nada roto, solo que Google no te encuentra y los
