@@ -444,14 +444,22 @@ Things that bite, and none of them shows on the settings screen:
 - **There's no `required_approving_review_count`.** It's deliberate and the
   reason is in [ADR-0012](../adr/0012-public-repo-with-mit-license.md): here
   "protected" means "passed the gate", not "someone read it".
-- **And there are no exemptions: `bypass_actors` is empty.** When the rule was
-  created it was given the admin role as an exempt actor, which seems
-  reasonable and here isn't: the repo has a single administrator, so exempting
-  that role leaves `current_user_can_bypass: "always"` and the rule doesn't
-  stop the only person able to bypass it. Empty, the API itself confirms it
-  with `current_user_can_bypass: "never"`. It's the field worth looking at
-  when touching the rule, because it's what decides whether it really stops
-  anyone.
+- **The one exemption is the admin role, and only through a PR.** The bypass
+  *mode* matters more than the actor list. When the rule was created, the admin
+  role was given the default `always` mode. That seemed reasonable and wasn't:
+  the repo has a single administrator, so the API reported
+  `current_user_can_bypass: "always"`. The rule didn't stop the only person
+  able to bypass it, not even on a direct push. It was emptied
+  (`bypass_actors: []`, `"never"`). Since #57 the admin role is back, but in
+  `pull_request` mode, and the API reports `"pull_requests_only"`. Direct
+  pushes, force pushes and deletion are still rejected for everyone. A merge
+  with a red or missing gate is still possible, but it has to be a deliberate
+  click on a PR, where it shows. The case that justified it is a gate that
+  fails for reasons unrelated to the code: the repo-wide translation
+  (#53–#56) had no ticket to close and died at the `Closes #` step without
+  ever running `pnpm check`. `current_user_can_bypass` is still the field
+  worth looking at when touching the rule. `"always"` means the rule is back
+  to being a sign on the wall.
 
 And a property of the whole worth keeping in mind: the rule **goes away with
 the visibility**. If the repo went back to private, the 403 comes back and

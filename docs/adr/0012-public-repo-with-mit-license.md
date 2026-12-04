@@ -271,3 +271,29 @@ history:
 git grep -nIE '/(Users|home)/[A-Za-z0-9._-]+/'               # today's files
 git log -p --all | grep -nE '/(Users|home)/[A-Za-z0-9._-]+/' # the history
 ```
+
+## Addendum (2026-12-04) — The owner can bypass the gate, through a PR only (#57)
+
+**What changed.** The `main` ruleset again has an exempt actor: the admin
+role, in `pull_request` mode. The API now reports
+`current_user_can_bypass: "pull_requests_only"`. This doesn't undo the
+correction recorded under "Verification", which rejected the `always` mode. In
+`always` mode the rule didn't stop the only administrator on any path, direct
+push included. In `pull_request` mode it still does: direct pushes, force
+pushes and deleting `main` are rejected for the owner as for anyone. What's
+new is one door: merging a PR whose gate is red or missing, as a deliberate
+click on the PR.
+
+**Why.** The gate can fail for reasons that have nothing to do with the code.
+The repo-wide translation to English (#53–#56) had no ticket to close, so
+`puerta` died at the `Closes #` step and never ran `pnpm check`. Without an
+exemption, the only way through was to change the rule each time, which is
+more dangerous than a door that's narrow and visible.
+
+**What it costs.** "Protected" no longer means "passed the gate" without
+exception. It means "passed the gate, or the owner merged it knowingly from a
+PR". The exception leaves a trace (the merged PR with a red check), but nothing
+stops it from becoming a habit except the owner. Agents never use it: they
+don't merge, and a red gate is fixed, not waved through. If it starts being
+used for gates that are red *because of the code*, this addendum is the thing
+to reopen.
