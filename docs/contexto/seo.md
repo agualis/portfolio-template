@@ -31,7 +31,7 @@ funcionaría.
 ### Medido, y no contra `dist/`
 
 Esa comprobación **no se puede hacer mirando ficheros**, que es el seam de
-`scripts/check.mjs`. Hace falta el runtime. Se midió con `npx wrangler@4 dev`
+`scripts/check.mjs`. Hace falta el runtime. Se midió con `wrangler dev`
 —que sirve `dist/` con el mismo router de assets que usa Cloudflare en
 producción, leyendo este mismo `wrangler.jsonc`— y `curl` sin `-L`:
 
@@ -53,7 +53,7 @@ Receta, para repetirla cuando se toque `wrangler.jsonc` o el endpoint:
 
 ```sh
 pnpm build
-npx --yes wrangler@4 dev --port 8791 &
+pnpm exec wrangler dev --port 8791 &
 curl -s -o /dev/null -D - http://127.0.0.1:8791/robots.txt   # 200, sin Location
 curl -s -o /dev/null -D - http://127.0.0.1:8791/contacto     # 307, con Location
 ```

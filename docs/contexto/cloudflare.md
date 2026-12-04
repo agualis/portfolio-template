@@ -18,6 +18,11 @@ credenciales): lee `wrangler.jsonc`, resuelve `assets.directory`, reporta
 `html_handling` ni `not_found_handling` le parecen raros, y no echa de menos un
 `main`: un proyecto de solo assets es un caso soportado, no un apaño.
 
+Desde el #38 ese «4.x» ya no es un blanco móvil: la versión está fijada exacta
+en `devDependencies`, así que el comando es `pnpm exec wrangler deploy --dry-run`
+y cuál se está usando se lee en `package.json`. El porqué y lo que cuesta, en
+[`ci.md`](ci.md).
+
 Lo valioso es el límite que salió al comprobarlo. **El *dry run* no valida
 `_redirects` ni `_headers`.** Medido sembrando una línea basura en
 `dist/_redirects`:
