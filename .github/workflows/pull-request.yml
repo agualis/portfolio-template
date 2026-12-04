@@ -48,6 +48,28 @@ jobs:
       # palabra para que `discloses #6` no cuele. Las 34 formas con las que se
       # comprobó, y la salida si algún día molesta, en docs/contexto/ci.md.
       - name: La PR referencia un ticket de forma que GitHub lo cierre
+        # Dependabot queda fuera, y la exención va **por autor**. Su cuerpo
+        # describe un bump —«Bumps astro from 7.4.14 to 7.5.0»— y no cierra
+        # ningún ticket: sin esta línea cada pull request del bot nace en rojo
+        # y en rojo se queda, porque no hay nada que arreglar.
+        #
+        # `pull_request.user.login` es el **autor** de la PR, y lo pone GitHub.
+        # No `github.actor`, que es quien dispara el evento —y que es la forma
+        # que sugiere la documentación de GitHub—: en cuanto una persona edita
+        # el cuerpo del bot o empuja a su rama, `github.actor` pasa a ser esa
+        # persona y el guard vuelve a exigir lo que esa PR no puede tener.
+        #
+        # Nadie se exime poniéndose el nombre: un login de GitHub solo admite
+        # alfanuméricos y guiones, así que `dependabot[bot]` —con corchetes— no
+        # es una cuenta registrable. Y se nombra a un bot, en vez de eximir a
+        # todo `user.type == 'Bot'`: el próximo bot puede ser uno que abra PRs
+        # desde un ticket y sepa escribir su cuerpo, y ese debe cumplir.
+        #
+        # El `if` va en el paso y NO en el job: un job saltado se reporta como
+        # «skipped» y las reglas de protección de rama lo cuentan como
+        # aprobado. Así el bot se salta el guard y sigue pasando `pnpm check`,
+        # que es el punto del #37. El detalle, en docs/contexto/ci.md.
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           # Por `env` y no interpolado en el `run`. Es texto que escribe quien
           # abre la PR: interpolarlo directo en el script sería inyección de
