@@ -197,19 +197,95 @@ publicación**, y es lo buscado —con `ejemplo.com` por dominio no es publicabl
 La puerta de los commits y de las pull requests es `pnpm check`, que sigue en
 verde.
 
-### No hay tests, y es la misma decisión de ADR-0002
+### Antes se verificaba a mano, y ese era el problema (#39)
 
-Cada comprobación del script se verificó a mano sembrando su fallo sobre
-`dist/`: enlace interno roto, ruta declarada sin construir (en los dos modos),
-los cuatro hosts de la tabla de arriba, puerto explícito, `canonical` ajeno,
-sitemap ausente, `dist/` ausente, `SITE_URL` sin esquema, la válvula de
+Hasta el #39, cada comprobación del script se verificó a mano sembrando su fallo
+sobre `dist/`: enlace interno roto, ruta declarada sin construir (en los dos
+modos), los cuatro hosts de la tabla de arriba, puerto explícito, `canonical`
+ajeno, sitemap ausente, `dist/` ausente, `SITE_URL` sin esquema, la válvula de
 permitidos, y un `data-href` que **no** debe contar como enlace. El #25 añadió
 el espaciado de la puntuación, sembrado con una página de usar y tirar que
 reproducía las dos formas del defecto —una coma detrás de un `</a>` y otra
 detrás de un `EnlaceExterno`—: puerta en rojo con la página, verde sin ella, y
-verde también en las cuatro combinaciones de texto condicional. No se añadió
-Vitest por lo que ya dice la sección del empaquetador:
-este repo no tiene ni un test, y traer un ejecutor para estrenarlo con uno es la
-clase de configuración con aspecto de activa que este fichero persigue. Cuando
-el repo tenga una razón para tener tests, estos son los primeros candidatos.
+verde también en las cuatro combinaciones de texto condicional.
+
+Eso dejaba el script con el peor modo de fallar que puede tener una red: si una
+comprobación deja de detectar lo que detectaba, **la puerta sale en verde**. No
+hay error, no hay aviso, no hay señal — hay una red que ya no está, y encima se
+copia en cada web que se clone de la plantilla. Es el razonamiento del #25 un
+paso más allá: una regla que depende de que alguien se acuerde de comprobarla
+es, a plazo, una regla que no existe; una comprobación sin prueba es una regla
+que **parece** existir.
+
+Qué ejecutor se eligió y por qué el paso va donde va, en
+[`puerta-estatica.md`](puerta-estatica.md). Aquí, lo que es de la pieza.
+
+#### El seam fue el prefactor, no las pruebas
+
+Antes no había por dónde meterle un `dist/` de mentira: el directorio salía de
+una constante calculada desde la raíz del repo, y el script se ejecutaba por sus
+efectos —acumulaba fallos y avisos en dos listas de módulo y salía con un
+código—. Ahora el fichero es **un módulo primero y un programa después**:
+`revisaDist({ dist, release })` recibe el directorio y devuelve
+`{ fallos, avisos, paginas }`, y la cáscara del final imprime el informe y elige
+el código de salida. Sin ese corte, cada prueba tendría que lanzar un proceso y
+parsear texto, que es lento y frágil; con él, una prueba son tres líneas.
+
+Dos cosas se quedaron en la cáscara a propósito, porque no son comprobaciones
+del sitio sino de que haya algo que comprobar: que `dist/` exista y que
+`SITE_URL` se pueda parsear. La segunda obligó a mover el cálculo del host
+**dentro** de la función — al nivel del módulo, un `SITE_URL` ilegible reventaba
+con una excepción de `new URL` al importar el fichero, o sea antes de que la
+cáscara pudiera explicar qué forma se esperaba.
+
+Las cuatro salidas se compararon una por una con las de antes del prefactor
+—regresión, release, sin `dist/` y con `SITE_URL` sin esquema—: mismo texto,
+mismo código de salida. E importar el módulo no revisa nada ni imprime nada, que
+es lo que hace falta para poder probarlo.
+
+#### El arnés, y por qué cuenta los fallos
+
+`scripts/check.test.mjs` monta un `dist/` en un directorio temporal a partir de
+un mapa de «ruta → contenido». Se parte de un sitio **sano** —cero fallos y cero
+avisos en las dos puertas— y cada prueba siembra encima **un** defecto. Eso es
+lo que permite afirmar «un solo fallo» en vez de «al menos uno», y esa exigencia
+es media prueba: una comprobación que empiece a disparar donde no debe rompe las
+pruebas de las demás.
+
+Los casos se **derivan** de `config.ts` en vez de escribir `ejemplo.com` a mano
+—el typo es el host del sitio con una letra menos, el subdominio es `www.` y el
+suyo—, así que renombrar el dominio de la plantilla no deja aquí una prueba
+mintiendo.
+
+#### Sembrado al revés: catorce mutaciones
+
+Que las pruebas pasen no demuestra que vigilen nada. Lo que se midió es lo
+contrario: romper el script a propósito, de una en una, y ver si las pruebas se
+ponen rojas. Catorce mutaciones, **las catorce rojas**:
+
+- **Nueve comprobaciones apagadas de raíz**: cobertura de rutas, enlaces
+  internos, heurística de hosts, autorreferencias, `og:image`, sitemap ausente,
+  `robots.txt` ausente, forma canónica e icono de plantilla.
+- **Cuatro detalles de los que depende no tener falsos positivos**: el `\s` que
+  separa `href` de `data-href`, el borrado de `<script>` y `<style>`, el del
+  texto `sr-only` y la excepción de las cifras. Los tres últimos son la décima
+  comprobación —el espaciado—, que así queda cubierta por sus dos lados: dejar
+  de ver su caso y empezar a ver lo que no lo es.
+- **El contrato entre las dos puertas**: quitarle a `--release` el
+  endurecimiento de los avisos.
+
+Es la medición que justifica todo lo anterior. Sin ella, lo único que se sabría
+es que el script pasa sus propias pruebas, que es compatible con no probar nada.
+
+#### Lo que las pruebas no cubren
+
+- **Las dos precondiciones de la cáscara**, por lo dicho arriba: son `console` y
+  `process.exit`, y comprobarlas exige lanzar el proceso que el arnés existe
+  para no lanzar. Siguen verificándose a mano, y están en la lista de lo
+  sembrado del principio de esta sección.
+- **Nada que necesite red**, y al escribirlas no apareció ninguna comprobación
+  que la pidiera: el seam de `check.mjs` es el disco, así que el de sus pruebas
+  es un directorio temporal. Lo que sí necesita red sigue donde estaba —en «lo
+  que este chequeo no puede ver», en la cabecera del script, y en la receta de
+  `curl` de [`seo.md`](seo.md)— y el #39 no lo movió ni un milímetro.
 

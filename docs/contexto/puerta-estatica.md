@@ -9,9 +9,11 @@ comprobaciones, que son lo que no se deduce leyendo la configuración.
 Antes de añadir nada conviene mirar qué hay: `astro@7.4.14` depende de **Vite
 8.4** y **Rolldown 1.3** (`node -e "require('astro/package.json').dependencies"`).
 O sea que la mitad del stack de oxc/VoidZero —la de compilar— ya estaba dentro
-del framework, y lo único que faltaba era la de revisar. No se añade Vitest:
-este repo no tiene ni un test, y un ejecutor de tests sin tests es exactamente
-la clase de configuración con aspecto de activa que este fichero persigue.
+del framework, y lo único que faltaba era la de revisar. No se añadió Vitest:
+entonces este repo no tenía ni un test, y un ejecutor de tests sin tests es
+exactamente la clase de configuración con aspecto de activa que este fichero
+persigue. Cuando los tuvo —el #39— tampoco se añadió, y el porqué está más
+abajo, en [«Las pruebas van con `node:test`»](#las-pruebas-van-con-nodetest-y-delante-del-build-39).
 
 ### `tsrs` no ve el *frontmatter* de los `.astro`
 
@@ -114,9 +116,63 @@ puerta por tres sitios a la vez, y el mensaje que sale no es el del
 comprobador.
 
 
+### Las pruebas van con `node:test`, y delante del build (#39)
+
+El #39 puso a `scripts/check.mjs` quien lo vigile, y eso añadió un quinto paso a
+la cadena. Tres decisiones, con lo que se midió de cada una.
+
+**El ejecutor es `node --test`, que viene en el Node del repo.** Cero
+dependencias y cero configuración, que es exactamente el criterio con el que se
+eligió el resto de la puerta
+([ADR-0002](../adr/0002-puerta-estatica-sobre-oxc.md)): determinista y barata, y
+heredable por cada web que nazca de aquí sin que nadie tenga que entender un
+runner. Lo que aporta uno de terceros —observación continua, dobles, capturas,
+cobertura— no lo necesita un arnés que escribe cuatro ficheros en un directorio
+temporal y lee dos listas; traerlo habría que justificarlo, y no hubo con qué.
+
+**El paso va en `check:previo`, entre `typecheck` y `build`.** Las dos cosas se
+eligieron, y cada una tiene su motivo:
+
+- *En `check:previo`* y no en `pnpm check`, por lo que ese script existe: así la
+  puerta de regresión y la de publicación no pueden divergir al editar una sola.
+- *Delante del build* porque las pruebas **no necesitan `dist/`** —se montan el
+  suyo en un temporal—, así que ponerlas antes hace que un `check.mjs` roto se
+  note en los 0,2 s que tardan en vez de después de construir el sitio. La
+  contrapartida, por si algún día estorba: con el build roto las pruebas corren
+  igual, y eso cuesta esos 0,2 s.
+
+Comprobado que la puerta se pone roja de verdad, que es la mitad que suele
+faltar: sembrado un cambio en un mensaje de `check.mjs`, `pnpm check` sale con 1
+en el paso de pruebas y **el build no llega a correr**.
+
+**Dos detalles que muerden al escribir el script y el fichero de pruebas:**
+
+- El patrón va entrecomillado (`node --test "scripts/**/*.test.mjs"`) y lo
+  expande Node, no el shell. Un directorio a secas **no** vale: `node --test
+  scripts/` intenta cargar `scripts` como fichero de prueba y para con
+  `Cannot find module …/scripts` —medido en Node 24.13.0—, porque en esta
+  versión los argumentos posicionales son patrones y no raíces que recorrer.
+- Cada `test()` lleva un `void` delante. `test()` devuelve una promesa que
+  espera el propio ejecutor, y la regla con tipos `no-floating-promises` la marca
+  como promesa sin atender. Se silencia caso por caso, con el `void` que la
+  regla misma propone, en vez de apagarla para los ficheros de prueba: ahí un
+  `await` olvidado delante de un ayudante asíncrono es un bug de los de verdad,
+  y apagar la regla dejaría de cazarlo.
+
+Lo que no está aquí es cómo son las pruebas por dentro —el seam que hubo que
+abrir, el arnés y lo que deliberadamente no cubren—: eso va con la pieza, en
+[`chequeo-dist.md`](chequeo-dist.md).
+
+Una nota sobre ADR-0002, por si alguien compara: su tabla dice que `pnpm check`
+son «los tres anteriores **y** `pnpm build`», que es lo que se decidió entonces
+y sigue siendo cierto de las piezas que el ADR elige. La cadena viva son
+`package.json` y la tabla de puertas de AGENTS.md; un ADR posterior revisa a
+otro, no se reescribe.
+
 ### `pnpm check` en local no es `pnpm check` en el CI: los tipos generados
 
-El orden de `check:previo` es `lint && format:check && typecheck && build`, y de
+El orden de `check:previo` es `lint && format:check && typecheck && test &&
+build`, y de
 ahí sale un punto ciego que **solo aparece en el CI**: el `lint` corre antes del
 `build`, y hay tipos globales que **los genera el build**.
 
