@@ -88,9 +88,14 @@ publicado.
 
 **Cómo se comprobó.** Ni la puerta ni nada local valida un workflow (ver el
 último apartado), así que se lanzó el `deploy.yml` de la rama del #49 con
-`workflow_dispatch` antes de fusionarla y se miró qué pasos corrían. La rama de
-la web derivada no se puede ejecutar desde este repo; es la negación de la misma
-expresión y no tiene otra lógica.
+`workflow_dispatch` antes de fusionarla (`gh workflow run deploy.yml --ref
+<rama>`, que ejecuta el YAML de la rama): run verde, la puerta de regresión con
+su aviso, y la de publicación y wrangler como *skipped*. Eso prueba que el
+evento `workflow_dispatch` trae `repository.is_template`; que lo traiga también
+el `push` lo confirma el primer merge, y si faltara, la expresión se evaluaría
+como «no es plantilla» y volvería el rojo de antes —falla a la vista, no en
+silencio—. La rama de la web derivada no se puede ejecutar desde este repo; es
+la negación de la misma expresión y no tiene otra lógica.
 
 ### `cache: pnpm` explícito, y pnpm **antes** de `setup-node`
 
