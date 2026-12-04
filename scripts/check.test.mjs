@@ -84,7 +84,7 @@ const SITEMAP_PAGES = "sitemap-0.xml";
 const OG_IMAGE = "/og.png";
 
 /** The marker `check.mjs` looks for inside the template icon. */
-const TEMPLATE_ICON = '<svg viewBox="0 0 32 32"><!-- ICONO SIN SUSTITUIR --></svg>';
+const TEMPLATE_ICON = '<svg viewBox="0 0 32 32"><!-- ICON NOT REPLACED --></svg>';
 const REPLACED_ICON = '<svg viewBox="0 0 32 32"><circle r="16" /></svg>';
 
 /**
@@ -318,7 +318,7 @@ void test("3. domain: URLs that should be ours and aren't fail", (t) => {
   const suspicious = [
     [`https://${withTypo}/`, /probably a typo/],
     [`https://www.${HOST}/`, /shares a domain with/],
-    ["https://plantilla-sin-renombrar.pages.dev/", /preview domain/],
+    ["https://template-not-renamed.pages.dev/", /preview domain/],
     ["http://localhost:4321/", /development host/],
     [`http://${HOST}:4321/`, /explicit port/],
   ];

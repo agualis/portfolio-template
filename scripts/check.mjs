@@ -129,10 +129,10 @@ const TYPO_THRESHOLD = 2;
  * Marker carried inside the icon the template ships with. See check 10, at
  * the end of `checkDist`.
  *
- * Kept in Spanish on purpose: it has to match the comment inside
- * `public/favicon.svg`, and the README tells the reader to look for it.
+ * It has to match the comment inside `public/favicon.svg`, and the README
+ * tells the reader to look for it: changing it means changing all three.
  */
-const TEMPLATE_ICON_MARKER = "ICONO SIN SUSTITUIR";
+const TEMPLATE_ICON_MARKER = "ICON NOT REPLACED";
 
 /**
  * `SITE_URL` is the value touched by the most hands in the whole repo, so its

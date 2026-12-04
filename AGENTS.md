@@ -312,7 +312,7 @@ What the setting does **not** cover, which is the part you need to know:
 **There's no direct push to `main`. GitHub rejects it.** Working via pull
 request stopped being a habit you had to remember and became a mechanical
 requirement: a ruleset on `main` requires the change to come in through a PR
-and the `puerta` job of `.github/workflows/pull-request.yml` to be **green**.
+and the `gate` job of `.github/workflows/pull-request.yml` to be **green**.
 
 It's the same kind of setting as the branch deletion above —it lives on
 GitHub's side, not in a file here— and that's why it's written down. What

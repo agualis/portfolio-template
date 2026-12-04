@@ -9,8 +9,14 @@ this index.
 
 **This file is an index, not the memory.** Each topic lives in its own file
 under [`docs/context/`](docs/context/). Read the one you need, not all of them:
-in full, this is about 20,000 tokens spread over **ten** topics, and no job
+in full, this is about 41,000 tokens spread over **ten** topics, and no job
 needs more than one or two.
+
+That figure was measured, not estimated (#59): the earlier "about 20,000" was
+a guess from the byte count and was off by half. It's the difference in input
+tokens reported by `claude -p --output-format json` for a one-line prompt with
+and without every `docs/context/*.md` appended, on Claude Opus 5.5, in
+December 2026. Another model's tokenizer can give a different number.
 
 The count lives only here, and that is on purpose: it was also written in
 AGENTS.md and in CLAUDE.md, and all three copies had been out of date for two

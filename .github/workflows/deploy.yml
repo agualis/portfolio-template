@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 jobs:
-  despliegue:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -112,7 +112,7 @@ jobs:
       # docs/context/ci.md.
       #
       # The first line of this step's output states the Worker name: if it is
-      # still `plantilla-sin-renombrar`, nobody went through the bootstrap ritual
+      # still `template-not-renamed`, nobody went through the bootstrap ritual
       # and the site has just been published under that name. In the template
       # itself it can't happen, not even given the secrets: the `if` is the same
       # as the publication gate's, and the two go together. Removing only this

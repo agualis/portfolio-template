@@ -207,11 +207,11 @@ Two files, and the second matters more than it seems:
 1. **[`package.json`](package.json)** → `name` and `description`. It's
    cosmetic: the package is private and isn't published.
 2. **[`wrangler.jsonc`](wrangler.jsonc)** → `name`, which comes as
-   `plantilla-sin-renombrar`. **This is not cosmetic.** It's the Worker's name,
+   `template-not-renamed`. **This is not cosmetic.** It's the Worker's name,
    that is, the project's name on Cloudflare, and it's what can't be changed
    later without creating another project. The value is written to be
    annoying: without renaming, the site is published at
-   `plantilla-sin-renombrar.<subdomain>.workers.dev` and you can read it in the
+   `template-not-renamed.<subdomain>.workers.dev` and you can read it in the
    first line of the deploy output.
 
 ## SEO: two decisions and one check
@@ -262,8 +262,7 @@ There's nothing else to touch; the tag is already emitted in
 path.
 
 And the gate won't let you forget it. The template's file has a comment inside
-that starts with `ICONO SIN SUSTITUIR` ("icon not replaced"), and as long as
-that text is there:
+that starts with `ICON NOT REPLACED`, and as long as that text is there:
 
 | Command | What happens |
 |---|---|
@@ -529,7 +528,7 @@ commit, it survives forever.
 
       All five are in `config.ts`; the sixth result is a comment in
       `robots.txt.ts` that talks about the domain and doesn't need touching.
-- [ ] **`plantilla-sin-renombrar`** in `wrangler.jsonc`, if you didn't already
+- [ ] **`template-not-renamed`** in `wrangler.jsonc`, if you didn't already
       do it when you [renamed the project](#rename-the-project).
 - [ ] **The `LICENSE`, which is *replaced*, not deleted.** It's the
       *template's* license —MIT, because the template is meant to be copied

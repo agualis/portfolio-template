@@ -162,7 +162,7 @@ been removed.
 ### The icon is the only placeholder with a brake (#35)
 
 The repo has placeholders everywhere —`ejemplo.com`, `Nombre del sitio`,
-`plantilla-sin-renombrar`— and **none** of them breaks the gate. Careful with
+`template-not-renamed`— and **none** of them breaks the gate. Careful with
 that last point, because there's a sentence that says the opposite: the
 context of [ADR-0003](../adr/0003-bootstrap-is-a-checklist-not-a-script.md)
 treats `https://ejemplo.com` as handled "because it breaks the domain
@@ -175,8 +175,8 @@ empty, and the icon ships in place because a browser without an icon draws
 its own (why it lives in `public/` is in
 [`config-and-layout.md`](config-and-layout.md)).
 
-What's searched for is **a comment inside the SVG** (`ICONO SIN SUSTITUIR`,
-"icon not replaced") and not the file's hash. With the hash, tweaking the
+What's searched for is **a comment inside the SVG** (`ICON NOT REPLACED`)
+and not the file's hash. With the hash, tweaking the
 placeholder's colour —which is exactly what someone does right before
 replacing it— would silently switch off the brake; with the comment, what
 switches it off is replacing the file, which is the usual case, or deleting

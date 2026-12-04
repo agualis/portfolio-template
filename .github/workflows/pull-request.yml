@@ -32,11 +32,11 @@ permissions:
   contents: read
 
 jobs:
-  # The job ID `puerta` ("gate") stays in Spanish on purpose: it has no `name:`,
-  # so it is also the name of the status check, and the `main` ruleset requires
-  # a check with exactly that name. Renaming it means updating the ruleset in
-  # the same go, or every PR waits forever for a check that no longer exists.
-  puerta:
+  # The job ID has no `name:`, so it is also the name of the status check, and
+  # the `main` ruleset requires a check with exactly that name. Renaming it
+  # means updating the ruleset in the same go, or every PR waits forever for a
+  # check that no longer exists (it was `puerta` until #59).
+  gate:
     runs-on: ubuntu-latest
     steps:
       # It goes first and doesn't need the checkout: it costs a second and
