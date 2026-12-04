@@ -70,7 +70,7 @@ aquí que en la tercera hora de uso.
 
 ## El ritual de arranque
 
-Once pasos. Los cuatro últimos van en ese orden y no en otro: la puerta en
+Doce pasos. Los cuatro últimos van en ese orden y no en otro: la puerta en
 verde es requisito del despliegue, y hay cuatro comprobaciones que **no existen
 hasta que la web está publicada**.
 
@@ -80,15 +80,16 @@ hasta que la web está publicada**.
 | 2 | Rellenar `src/config.ts` | [Lo primero y casi lo único](#lo-primero-y-casi-lo-único-srcconfigts) |
 | 3 | Renombrar el proyecto en `package.json` y `wrangler.jsonc` | [Renombrar el proyecto](#renombrar-el-proyecto) |
 | 4 | Decidir las dos cosas de SEO que no tienen buen valor por defecto | [El SEO](#el-seo-dos-decisiones-y-una-comprobación) |
-| 5 | Leer los tres legales y comprobar que dicen la verdad de tu actividad | [La capa legal](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento) |
-| 6 | Dar de alta Web3Forms y pegar la clave | [El formulario de contacto](#el-formulario-de-contacto) |
-| 7 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
-| 8 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
-| 9 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
-| 10 | Dar de alta los dos secretos del CI y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
-| 11 | Las cuatro comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
+| 5 | Sustituir el icono de relleno que la plantilla trae puesto | [El icono del sitio](#el-icono-del-sitio) |
+| 6 | Leer los tres legales y comprobar que dicen la verdad de tu actividad | [La capa legal](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento) |
+| 7 | Dar de alta Web3Forms y pegar la clave | [El formulario de contacto](#el-formulario-de-contacto) |
+| 8 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
+| 9 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
+| 10 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
+| 11 | Dar de alta los dos secretos del CI y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
+| 12 | Las cuatro comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
 
-El paso 6 **se puede saltar** si la web no va a llevar formulario: sin clave,
+El paso 7 **se puede saltar** si la web no va a llevar formulario: sin clave,
 `/contacto/` enseña el correo y dice que el formulario está sin configurar, que
 es un estado válido y no un error.
 
@@ -112,7 +113,7 @@ Y lo que hace falta tener instalado:
   [`package.json`](package.json)).
 - **pnpm**, que lo fija `packageManager`. Con Corepack activado
   (`corepack enable`) no hay que instalarlo a mano.
-- Una **cuenta de Cloudflare**, para el paso 10. No hace falta hasta entonces.
+- Una **cuenta de Cloudflare**, para el paso 11. No hace falta hasta entonces.
 - Opcional, pero recomendable: una cuenta en
   [web3forms.com](https://web3forms.com) para el formulario.
 
@@ -212,7 +213,55 @@ publica — un JSON-LD con campos vacíos es peor que no tenerlo.
 
 La comprobación que da título a esta sección no se puede hacer todavía:
 necesita la web en pie y está en el
-[paso 11](#lo-que-solo-se-comprueba-con-la-web-publicada).
+[paso 12](#lo-que-solo-se-comprueba-con-la-web-publicada).
+
+## El icono del sitio
+
+La plantilla trae **un icono de relleno** en
+[`public/favicon.svg`](public/favicon.svg): un cuadrado con un aro, en el mismo
+gris del resto. Es el único marcador de posición que se entrega **puesto** —los
+de `config.ts` van comentados y la imagen de compartir no se entrega—, y por eso
+tiene paso propio en el ritual: si nadie lo toca, se publica.
+
+Para ponerle el tuyo: deja tu SVG en `public/favicon.svg`, **con ese nombre**.
+No hay nada más que tocar; la etiqueta ya está emitida en
+[`BaseLayout.astro`](src/layouts/BaseLayout.astro) y apunta a esa ruta fija.
+
+Y la puerta no te deja olvidarlo. El fichero de la plantilla lleva dentro un
+comentario que empieza por `ICONO SIN SUSTITUIR`, y mientras ese texto siga ahí:
+
+| Comando | Qué pasa |
+|---|---|
+| `pnpm check` | sale **en verde** y lo cuenta como pendiente |
+| `pnpm check:release` — o sea, el despliegue | **falla**, y no se publica nada |
+
+Sustituir el fichero se lleva la marca por delante, que es el caso corriente. Si
+en vez de sustituirlo lo editas —cambiarle el color para probar—, borra tú ese
+comentario: es lo que la puerta lee, no el dibujo.
+
+**Si tu web no va a llevar icono**, borra el fichero **y** la línea
+`<link rel="icon" …>` del layout. Las dos: con una sola de las dos, `pnpm check`
+falla en todas las páginas por enlace a una ruta que no existe. Es deliberado —
+un `<link>` que apunta al vacío es peor que no tener la etiqueta.
+
+### Un SVG basta, y lo que se queda fuera
+
+Un solo `favicon.svg` cubre Chrome, Firefox, Edge y Safari 16+, que es con lo
+que hoy se mira una web. Los dos huecos que deja son de añadir un fichero a
+`public/` y una línea al layout, y ninguno es obligatorio:
+
+- **Quien pida `/favicon.ico` de oficio** —Safari viejo, lectores de RSS, algún
+  bot— se encuentra un 404 (medido contra el runtime de Cloudflare). Si eso
+  importa en tu caso, un `favicon.ico` de 32×32 en `public/` lo tapa sin tocar
+  el layout: esa ruta se pide sola, sin etiqueta.
+- **El icono de la pantalla de inicio en iOS**: Safari no usa el SVG, quiere un
+  `apple-touch-icon.png` de 180×180. Sin él, iOS pone una captura de la página.
+  Va con su propia línea:
+  `<link rel="apple-touch-icon" href="/apple-touch-icon.png" />`.
+
+Lo que la plantilla **no** trae a propósito es un `manifest.webmanifest`. Es la
+puerta a una web instalable como app —nombre, colores, iconos de todos los
+tamaños, pantalla de arranque— y una web de escaparate no es eso.
 
 ## La capa legal es un punto de partida, no asesoramiento
 
@@ -234,7 +283,7 @@ Dicho eso, y no es una fórmula de cortesía:
 > datos de salud, cobra en línea, manda una newsletter o cede datos a terceros,
 > estos textos **no bastan** y conviene que los revise alguien que sepa.
 
-Así que el paso 5 del ritual es **leerse los tres de arriba abajo** con el
+Así que el paso 6 del ritual es **leerse los tres de arriba abajo** con el
 config ya rellenado, en `pnpm dev`, comprobando frase por frase que lo que
 dicen es verdad de tu actividad. No es una revisión de formato: es lo único que
 convierte tres plantillas en tres textos tuyos.
@@ -288,7 +337,7 @@ formulario que aceptaría el envío y fallaría en cada intento.
 
 Que la clave esté puesta no quiere decir que las fichas lleguen. Eso se
 comprueba enviando de verdad, y para eso hace falta la web publicada: es el
-[paso 11](#lo-que-solo-se-comprueba-con-la-web-publicada).
+[paso 12](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## Escribir las páginas
 

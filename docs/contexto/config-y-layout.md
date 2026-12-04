@@ -57,3 +57,65 @@ entrega el cableado —`src/imagen-og.ts`, una línea que apunta a un fichero de
 se publica justo donde más se ve, que es la tarjeta de WhatsApp. El razonamiento
 entero y lo que se midió al cablearla están en [`seo.md`](seo.md).
 
+## El icono sí se entrega, y por eso vive en `public/` (#35)
+
+La decisión del #35 es la contraria a la de la imagen de compartir, y los dos
+ficheros del repo que las razonan dicen cosas opuestas a propósito. Lo que las
+separa es **quién pide la URL**:
+
+- La imagen de compartir la piden los servidores de WhatsApp o LinkedIn
+  **después** de leer el `<head>`, así que puede llevar hash en el nombre: pasa
+  por `astro:assets`, se optimiza y la cachea el CDN para siempre.
+- El icono lo piden navegadores que a veces **no leen el HTML** (`/favicon.ico`
+  se pide de oficio, y lo mismo hacen lectores de RSS y algún bot), y además no
+  cambia casi nunca. Un nombre con hash es justo lo que no le conviene. Va en
+  `public/`, que Astro copia tal cual, y la etiqueta del layout apunta a una
+  ruta fija.
+
+Y como se entrega **puesto**, el icono no puede repetir el truco de los
+opcionales de `config.ts` —comentar la línea— ni el de `imagen-og.ts` —no
+entregar el fichero—: un navegador sin icono no se queda sin icono, pinta el
+suyo. De ahí el marcador con freno en la puerta, cuyo diseño está en
+[`chequeo-dist.md`](chequeo-dist.md).
+
+### La etiqueta va cableada, y lo que la protege es la puerta
+
+`<link rel="icon">` no está condicionada a nada, al contrario que `og:image`.
+Condicionarla no era posible sin salirse del modelo: `public/` no está en el
+grafo de módulos de Astro, así que el layout no puede «saber» si el fichero
+está sin ir al disco por su cuenta.
+
+No hace falta. Un `<link>` a un fichero que no existe lo caza la comprobación de
+enlaces internos de `check.mjs`, porque `href` es exactamente lo que mira.
+Medido borrando `dist/favicon.svg` con la línea puesta: `pnpm check` sale con 1
+y **seis** fallos, uno por página, diciendo en cuál está el enlace roto. Así que
+el estado «sin icono» sigue siendo legítimo —se borran el fichero y la línea—,
+pero no se puede llegar a él a medias.
+
+### Nadie valida el SVG, y muerde a la primera
+
+El marcador se escribió con la referencia a los colores puesta tal cual
+(`--tinta`, `--fondo`) dentro del comentario de cabecera, y eso **invalida el
+fichero**: un comentario XML no puede contener un doble guion. La puerta no
+abre el SVG —ni `oxfmt` lo formatea, ni `check.mjs` lo mira más allá de buscar
+la marca— y Astro lo copia de `public/` sin leerlo, así que el fallo habría
+viajado hasta el navegador, que sí lo rechaza. Salió al renderizarlo con
+`sharp` para verlo. Si tocas el fichero, ábrelo después.
+
+### Qué `Cache-Control` le cae, medido
+
+Un icono en `public/` no entra en la regla `/_astro/*` de `public/_headers`, y
+la pregunta de si merece una propia se contestó midiendo, con
+`npx wrangler@4 dev` y `curl` (el montaje de [`seo.md`](seo.md)):
+
+| Petición | `Cache-Control` |
+|---|---|
+| `/favicon.svg` | `public, max-age=0, must-revalidate`, con `ETag` |
+| `/_astro/…css` (contraste) | `public, max-age=31536000, immutable` |
+| `/favicon.ico` | — **404**: no hay respaldo, y con el SVG declarado nadie moderno lo pide |
+
+**No se le añade regla**, y la razón es la contraria a la de `/_astro/*`: el
+nombre no lleva hash, así que un `immutable` dejaría el icono viejo cacheado un
+año después de un cambio de marca — la misma trampa que la plantilla comentada
+de `/fuentes/*` en `public/_headers`. Lo que cae por defecto es revalidación con
+`ETag`: un 304 por visita, que para 779 bytes es el reparto correcto.
