@@ -1,155 +1,155 @@
-# ADR-0009 — Sin backend: el formulario de contacto lo entrega un servicio externo
+# ADR-0009 — No backend: the contact form is delivered by an external service
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-Una web de escaparate necesita un formulario de contacto, y un formulario
-necesita que alguien reciba el POST. Eso es lo único que impide que el sitio sea
-enteramente estático, y por eso es una decisión del espinazo y no de cada web.
+A showcase site needs a contact form, and a form needs someone to receive the
+POST. That's the only thing that stops the site from being entirely static, and
+that's why it's a backbone decision and not a per-site one.
 
-Las tres salidas, con su coste real:
+The three ways out, with their real cost:
 
-- **Un backend propio** —una función, un endpoint, un `contacto.php`—. El coste
-  no es escribirlo, que es una tarde: es lo que viene después. Actualizarlo,
-  vigilarlo cuando deje de responder, pagarlo, y acordarse de que existe. Para
-  un endpoint que recibe cuatro mensajes al mes.
-- **Un servicio externo de entrega de formularios**: el navegador hace POST al
-  endpoint del servicio y la ficha llega al correo con el que se dio de alta.
-  Nada que mantener.
-- **Solo un `mailto:`**. Funciona y no cuesta nada, pero pierde a quien usa
-  webmail y no tiene cliente de correo configurado, que es casi todo el mundo.
+- **A backend of our own** —a function, an endpoint, a `contacto.php`—. The
+  cost isn't writing it, which takes an afternoon: it's what comes after.
+  Updating it, monitoring it when it stops responding, paying for it, and
+  remembering it exists. For an endpoint that receives four messages a month.
+- **An external form delivery service**: the browser POSTs to the service's
+  endpoint and the submission arrives at the email address it was registered
+  with. Nothing to maintain.
+- **Just a `mailto:`**. It works and costs nothing, but it loses anyone who
+  uses webmail and has no email client configured, which is almost everyone.
 
-Hay además una consecuencia de arrastre: un backend propio rompería la decisión
-de hosting. Lo que sostiene el
-[ADR-0004](0004-hosting-cloudflare-workers-static-assets.md) —y con él la
-factura cercana a cero y la ausencia de mantenimiento— es que **no hay nada que
-se ejecute por petición**. Añadir un endpoint no es ampliar la config: es
-cambiar de categoría de proyecto.
+There's also a knock-on consequence: a backend of our own would break the
+hosting decision. What holds up
+[ADR-0004](0004-hosting-cloudflare-workers-static-assets.md) —and with it the
+near-zero bill and the absence of maintenance— is that **nothing runs per
+request**. Adding an endpoint isn't extending the config: it's changing the
+category of project.
 
-## Decisión
+## Decision
 
-**El formulario se resuelve con un servicio externo o no se resuelve. Nunca con
-un servidor propio.** El transporte elegido es **Web3Forms**: gratis, sin
-servidor, POST desde el navegador a su endpoint.
+**The form is solved with an external service or not at all. Never with a
+server of our own.** The chosen transport is **Web3Forms**: free, serverless,
+POST from the browser to its endpoint.
 
-Y la segunda mitad de la decisión, que es la que evita el fallo caro: **sin
-clave configurada no hay formulario.** `WEB3FORMS_ACCESS_KEY` nace sin rellenar
-en `src/config.ts`. Con la clave puesta, `/contacto/` pinta el formulario; sin
-ella pinta la invitación a escribir al correo y dice que está sin configurar.
+And the second half of the decision, which is the one that prevents the
+expensive failure: **no key configured, no form.** `WEB3FORMS_ACCESS_KEY` starts
+out unset in `src/config.ts`. With the key set, `/contacto/` renders the form;
+without it, it renders the invitation to write by email and says it isn't
+configured.
 
-Se descarta pintar el formulario con una clave de muestra. Era peor de la forma
-que peor se nota: el formulario *parece* funcionar, acepta el envío, falla, y
-quien escribe se queda creyéndose atendido mientras nadie recibe nada. Y una web
-recién estrenada es exactamente cuando eso pasa.
+Rendering the form with a sample key is rejected. It was worse in the way that
+shows least: the form *seems* to work, accepts the submission, fails, and
+whoever wrote is left believing they've been heard while nobody receives
+anything. And a freshly launched site is exactly when that happens.
 
-Lo que queda acotado a propósito, para que cambiar de servicio no sea rehacer
-nada: la URL del `action` y los campos ocultos de `contacto.astro`, y el nombre
-del encargado del tratamiento en `privacidad.astro`.
+What's deliberately kept contained, so that switching services doesn't mean
+redoing anything: the `action` URL and the hidden fields in `contacto.astro`,
+and the name of the data processor in `privacidad.astro`.
 
-## Consecuencias
+## Consequences
 
-### La clave es pública por diseño, y hay que escribirlo donde se vea
+### The key is public by design, and that has to be written where it's seen
 
-La *access key* **viaja en el HTML que sirve el navegador**. No hay forma de
-esconderla y no hace falta: lo que la protege es que solo puede entregar en la
-cuenta con la que se dio de alta. Quien la copie no puede leer mensajes ni
-redirigir entregas; como mucho, mandar fichas al buzón de su dueño.
+The *access key* **travels in the HTML the browser serves**. There's no way to
+hide it and no need to: what protects it is that it can only deliver to the
+account it was registered with. Whoever copies it can't read messages or
+redirect deliveries; at most, send submissions to its owner's mailbox.
 
-El fallo que esto previene es concreto y previsible: alguien ve una clave en el
-HTML, la trata como un secreto filtrado y la mueve a un secreto de CI. Ahí **no
-sirve de nada** —el build la inlinea igual, porque tiene que estar en el HTML
-para que el formulario funcione— y encima queda un secreto más que mantener. Si
-una clave llega a estorbar, se **revoca** en el panel del servicio. Por eso el
-comentario vive pegado a la constante en `src/config.ts` y no solo en la
-documentación.
+The failure this prevents is concrete and predictable: someone sees a key in
+the HTML, treats it as a leaked secret and moves it to a CI secret. There **it
+does nothing** —the build inlines it all the same, because it has to be in the
+HTML for the form to work— and on top of that there's one more secret to
+maintain. If a key ever becomes a nuisance, it gets **revoked** in the
+service's dashboard. That's why the comment lives right next to the constant in
+`src/config.ts` and not only in the documentation.
 
-### El consentimiento RGPD no puede depender del JavaScript
+### RGPD (GDPR) consent can't depend on JavaScript
 
-Esta es la parte donde la decisión «sin backend» tiene consecuencias legales, y
-por eso va en el ADR y no solo en un comentario:
+This is the part where the "no backend" decision has legal consequences, and
+that's why it goes in the ADR and not just in a comment:
 
-- **El `<form>` lleva `action` y `method` de verdad**, no solo un
-  `addEventListener`. Sin JS el POST lo hace el navegador y el servicio responde
-  con su propia página de gracias: se pierde el acabado, no el mensaje.
-- **Y por eso el formulario no lleva `novalidate`.** Con la validación nativa
-  puesta, el navegador bloquea el envío con la casilla de consentimiento sin
-  marcar **también sin JS**. Con `novalidate`, el consentimiento obligatorio se
-  iría con el script — y es justo la comprobación que no puede depender de que
-  el script llegue.
+- **The `<form>` has a real `action` and `method`**, not just an
+  `addEventListener`. Without JS the browser does the POST and the service
+  responds with its own thank-you page: you lose the polish, not the message.
+- **And that's why the form doesn't carry `novalidate`.** With native
+  validation on, the browser blocks submission with the consent checkbox
+  unticked **even without JS**. With `novalidate`, the mandatory consent would
+  go away with the script — and it's exactly the check that can't depend on the
+  script arriving.
 
-El script solo intercepta para dar el estado sin recargar. Que el camino sin JS
-siga entregando es lo que permite que la validación nativa sea la única guardia
-y no haya que duplicarla.
+The script only intercepts to show the status without reloading. The no-JS
+path still delivering is what allows native validation to be the only guard
+without having to duplicate it.
 
-### El texto de privacidad se parte en dos
+### The privacy text splits in two
 
-Las cláusulas que hablan del formulario —la finalidad con sus campos, la casilla
-de consentimiento, y el **encargado del tratamiento**— cuelgan de que haya
-clave. Sin ella, el texto describe un solo tratamiento (quien escribe al correo)
-y no menciona encargado alguno.
+The clauses that talk about the form —the purpose with its fields, the consent
+checkbox, and the **data processor**— hang on there being a key. Without one,
+the text describes a single processing activity (whoever writes by email) and
+mentions no processor at all.
 
-No es elegancia: un texto de privacidad que describe un formulario que el sitio
-no tiene es **una declaración falsa publicada**. Y nombrar un encargado del
-tratamiento es consecuencia directa de esta decisión — elegir un servicio
-externo es meter a un tercero en el tratamiento de datos personales, y eso hay
-que declararlo. Es el precio legal de no tener backend, y se paga con un
-párrafo.
+It isn't elegance: a privacy text describing a form the site doesn't have is
+**a published false statement**. And naming a data processor is a direct
+consequence of this decision — choosing an external service is bringing a
+third party into the processing of personal data, and that has to be declared.
+It's the legal price of having no backend, and it's paid with a paragraph.
 
-Consecuencia al revisar: `privacidad.astro` son **dos textos y al construir solo
-se ve uno**.
+Consequence when reviewing: `privacidad.astro` is **two texts, and only one
+shows when building**.
 
-### La puerta no construye el camino del formulario
+### The gate doesn't build the form path
 
-`pnpm check` compila la rama sin clave, que es la de serie. Así que un error de
-marcado dentro del `<form>` no lo caza nadie hasta que alguien pone una clave.
-Al tocar esa rama hay que construirla a mano; la receta está en
-[`formulario.md`](../contexto/formulario.md#cómo-se-revisa).
+`pnpm check` builds the keyless branch, which is the default one. So a markup
+error inside the `<form>` isn't caught by anyone until someone sets a key. When
+touching that branch it has to be built by hand; the recipe is in
+[`contact-form.md`](../context/contact-form.md#how-to-review-it).
 
-### Y hay un fallo que no se puede automatizar nunca
+### And there's a failure that can never be automated
 
-**Hay que mandar un mensaje de verdad por el formulario publicado y comprobar
-que llega — y que no cae en spam.** Que el POST devuelva `success: true` solo
-dice que el servicio lo aceptó. Que la ficha aterrice en la bandeja de entrada
-depende del proveedor del buzón de destino, y es un fallo silencioso perfecto:
-todo verde y nadie recibe nada. Está en el ritual de arranque del
-[README](../../README.md#el-formulario-de-contacto) porque es el único paso del
-alta que no se puede comprobar desde el repo.
+**You have to send a real message through the published form and check that it
+arrives — and that it doesn't land in spam.** The POST returning
+`success: true` only says the service accepted it. Whether the submission lands
+in the inbox depends on the destination mailbox's provider, and it's a perfect
+silent failure: everything green and nobody receives anything. It's in the
+bootstrap ritual in the [README](../../README.md#the-contact-form) because it's
+the only setup step that can't be checked from the repo.
 
-## Cuándo deja de valer
+## When it stops holding
 
-- **Cuando el formulario tenga que hacer algo con los datos además de
-  entregarlos**: guardarlos, consultar disponibilidad, cobrar, integrarse con
-  una agenda. Entonces ya no es un formulario de contacto, y un servicio de
-  entrega no da para eso. Reabre también el
-  [ADR-0004](0004-hosting-cloudflare-workers-static-assets.md), porque el
-  hosting estático se sostenía en que no había nada que ejecutar.
-- **Cuando el volumen o la sensibilidad de los datos haga inaceptable al
-  tercero.** Un formulario que recoja datos de salud, por ejemplo, exige mirar
-  el contrato de encargado del tratamiento con otra lupa — y puede que la
-  respuesta sea no usar un servicio gratuito.
-- **Si el servicio cierra, empieza a cobrar o deja de entregar.** Eso **no**
-  reabre esta decisión, solo el transporte: se cambia de servicio tocando los
-  tres sitios acotados arriba. La decisión de fondo —ningún servidor propio—
-  sigue en pie.
-- **Y no deja de valer por esto:** porque la clave esté a la vista en el HTML.
-  Ese es el diseño, no una fuga.
+- **When the form has to do something with the data besides delivering it**:
+  store it, check availability, take payment, integrate with a calendar. Then
+  it's no longer a contact form, and a delivery service doesn't stretch that
+  far. It also reopens
+  [ADR-0004](0004-hosting-cloudflare-workers-static-assets.md), because static
+  hosting rested on there being nothing to run.
+- **When the volume or sensitivity of the data makes the third party
+  unacceptable.** A form that collects health data, for example, requires
+  looking at the data processing agreement with a different lens — and the
+  answer may be not to use a free service.
+- **If the service shuts down, starts charging or stops delivering.** That does
+  **not** reopen this decision, only the transport: you switch services by
+  touching the three contained places above. The underlying decision —no
+  server of our own— still stands.
+- **And it doesn't stop holding because of this:** the key being visible in the
+  HTML. That's the design, not a leak.
 
-## Verificación
+## Verification
 
-Comprobado con un navegador y una clave de muestra:
+Checked with a browser and a sample key:
 
-- con la casilla de consentimiento **sin marcar**, el navegador bloquea el envío
-  y **no sale ninguna petición** al endpoint del servicio;
-- con la casilla marcada, el POST sale;
-- cuando la respuesta no es buena, el estado de error aparece a la vista y
-  ofrece el correo de contacto como salida.
+- with the consent checkbox **unticked**, the browser blocks submission and
+  **no request goes out** to the service's endpoint;
+- with the checkbox ticked, the POST goes out;
+- when the response isn't good, the error state appears on screen and offers
+  the contact email as a way out.
 
-Y las dos ramas del sitio, construidas por separado: sin clave, `/contacto/` no
-contiene ningún `<form>`; con clave, contiene uno. El detalle, las dos ramas del
-texto de privacidad y el espaciado de la prosa que hay que revisar a mano están
-en [`docs/contexto/formulario.md`](../contexto/formulario.md).
+And the site's two branches, built separately: without a key, `/contacto/`
+contains no `<form>`; with a key, it contains one. The detail, the two branches
+of the privacy text and the prose spacing that has to be reviewed by hand are
+in [`docs/context/contact-form.md`](../context/contact-form.md).
 
-Lo que **no** está medido: un envío real contra una cuenta real. Es el paso del
-arranque, no del repo.
+What is **not** measured: a real submission against a real account. That's a
+bootstrap step, not a repo one.

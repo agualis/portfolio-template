@@ -1,131 +1,132 @@
-# ADR-0005 — Sin CMS: el contenido vive en el repo, versionado en git
+# ADR-0005 — No CMS: content lives in the repo, versioned in git
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-Es la decisión más silenciosa de esta plantilla y la que más condiciona para
-quién sirve. No aparece en ninguna línea de configuración: aparece en lo que
-**no** hay — ni panel de administración, ni base de datos, ni editor visual, ni
-usuarios. El contenido de la web son ficheros del repo, y cambiarlo es un
-commit.
+It's the quietest decision in this template and the one that most determines
+who it's for. It doesn't appear in any line of configuration: it appears in
+what **isn't** there — no admin panel, no database, no visual editor, no users.
+The site's content is files in the repo, and changing it is a commit.
 
-Una plantilla que no escribe esto se la encuentra el primer proyecto que la use
-**como resultado y no como razonamiento**, y entonces hace una de dos cosas, las
-dos malas: la cambia por una corazonada —«esto necesita un CMS»— o la mantiene
-sin entenderla y le vende a un cliente una web que no puede editar.
+A template that doesn't write this down gets found by the first project that
+uses it **as a result and not as reasoning**, and then that project does one of
+two things, both bad: it changes it on a hunch —"this needs a CMS"— or it keeps
+it without understanding it and sells a client a site they can't edit.
 
-El público de esta plantilla es una web de escaparate de autónomo o de un
-negocio pequeño: unas pocas páginas, contenido que cambia dos o tres veces al
-año, y una persona al otro lado que no es técnica y que **no tiene tiempo
-sobrante**. El CMS que se le ofrecería —headless con su panel, o WordPress—
-tiene un coste que no se paga una vez:
+This template's audience is a showcase site for a self-employed professional or
+a small business: a few pages, content that changes two or three times a year,
+and a non-technical person on the other end who **has no time to spare**. The
+CMS they'd be offered —headless with its panel, or WordPress— has a cost that
+isn't paid once:
 
-- **Hosting con estado**: ya no basta un CDN. Hay un servicio que mantener
-  encendido, con su plan de pago y su factura mensual.
-- **Mantenimiento perpetuo**: actualizaciones de seguridad que no se pueden
-  posponer, y una superficie de ataque donde antes había ficheros estáticos.
-- **Y el coste que de verdad decide: nadie lo usa.** Un panel que se visita dos
-  veces al año no se aprende. Lo que pasa en la práctica es que el cliente
-  escribe el texto en un correo y pide que se lo cambien — exactamente lo que
-  habría hecho sin CMS, pero pagando el CMS.
+- **Stateful hosting**: a CDN is no longer enough. There's a service to keep
+  running, with its paid plan and its monthly bill.
+- **Perpetual maintenance**: security updates that can't be postponed, and an
+  attack surface where there used to be static files.
+- **And the cost that really decides it: nobody uses it.** A panel visited
+  twice a year doesn't get learned. What happens in practice is that the client
+  writes the text in an email and asks for it to be changed — exactly what
+  they'd have done without a CMS, but paying for the CMS.
 
-Y hay una ventaja del lado contrario que no se nombra lo suficiente: con el
-contenido en git, **el contenido entra por la misma puerta que el código**. La
-puerta de calidad ([ADR-0002](0002-puerta-estatica-sobre-oxc.md)) y el chequeo
-sobre `dist/` revisan los enlaces internos, el dominio y el SEO de cada cambio
-de texto. Un CMS publica directo: un enlace roto escrito en el panel sale a
-producción sin que nada lo mire.
+And there's an advantage on the other side that doesn't get named enough: with
+the content in git, **content comes in through the same gate as the code**. The
+quality gate ([ADR-0002](0002-static-gate-on-oxc.md)) and the dist check review
+the internal links, the domain and the SEO of every text change. A CMS
+publishes directly: a broken link written in the panel goes to production
+without anything looking at it.
 
-## Decisión
+## Decision
 
-**No hay CMS. El contenido vive en el repo —Markdown y `.astro`—, versionado en
-git, y se publica con un push a `main`.** `src/config.ts` es la fuente única de
-verdad de los datos del sitio; el contenido largo, cuando una web lo necesite,
-va en colecciones de Astro que **cada web define** (la plantilla no trae
-ninguna, a propósito).
+**There's no CMS. Content lives in the repo —Markdown and `.astro`—, versioned
+in git, and is published with a push to `main`.** `src/config.ts` is the single
+source of truth for the site's data; long-form content, when a site needs it,
+goes in Astro collections that **each site defines** (the template brings none,
+on purpose).
 
-Y la consecuencia se declara como parte de la decisión, no se deja implícita:
+And the consequence is declared as part of the decision, not left implicit:
 
-> **El modelo de edición es «el cliente escribe, el desarrollador aplica».**
+> **The editing model is "the client writes, the developer applies".**
 
-No es un efecto secundario que haya que disimular: es el contrato. El cliente
-manda el texto por el canal que le resulte natural —un correo, un mensaje— y
-quien mantiene la web lo aplica en un commit. Con los tiempos de respuesta que
-eso implica y la dependencia que eso crea.
+It isn't a side effect to be hidden: it's the contract. The client sends the
+text through whatever channel feels natural to them —an email, a message— and
+whoever maintains the site applies it in a commit. With the response times that
+implies and the dependency it creates.
 
-## Consecuencias
+## Consequences
 
-### Cuándo esta plantilla es la herramienta equivocada
+### When this template is the wrong tool
 
-Esto es lo que hay que leer antes de usarla, y es la mitad útil de este ADR.
-**No la uses** si:
+This is what you need to read before using it, and it's the useful half of this
+ADR. **Don't use it** if:
 
-- **El cliente quiere publicar él, sin intermediario.** Es un requisito legítimo
-  y aquí no se puede cumplir. Prometer que «ya le pasas los textos» a quien
-  pidió autonomía es vender otra cosa.
-- **El contenido cambia a menudo o es urgente.** Precios que se mueven cada mes,
-  disponibilidad, horarios de temporada, un blog con cadencia. Cada cambio es un
-  commit de otra persona: si la web necesita cambiar hoy y esa persona está de
-  vacaciones, la web no cambia.
-- **Hay varias personas editando**, o alguien que no es quien construyó la web.
-  Sin panel no hay permisos ni revisión; hay acceso al repo o nada.
-- **La relación con el cliente se va a terminar.** Una web que solo puede
-  mantener su desarrollador es una web que muere con la relación — a menos que
-  se diga por adelantado y el cliente lo acepte a ojos abiertos. Decirlo es
-  parte del trabajo, no letra pequeña.
+- **The client wants to publish themselves, without an intermediary.** It's a
+  legitimate requirement and it can't be met here. Promising "just send me the
+  texts" to someone who asked for autonomy is selling something else.
+- **The content changes often or is urgent.** Prices that move every month,
+  availability, seasonal opening hours, a blog with a cadence. Every change is
+  someone else's commit: if the site needs to change today and that person is
+  on holiday, the site doesn't change.
+- **Several people edit**, or someone who isn't the one who built the site.
+  Without a panel there are no permissions or review; there's repo access or
+  nothing.
+- **The relationship with the client is going to end.** A site that only its
+  developer can maintain is a site that dies with the relationship — unless
+  it's said up front and the client accepts it with eyes open. Saying it is
+  part of the job, not small print.
 
-Si cualquiera de esos cuatro aplica, el camino es un CMS, y esta plantilla no es
-el punto de partida: es el punto de partida equivocado.
+If any of those four applies, the way to go is a CMS, and this template isn't
+the starting point: it's the wrong starting point.
 
-### Lo que se gana, para no contar solo el coste
+### What you gain, so as not to count only the cost
 
-Factura de hosting cercana a cero, nada que actualizar por seguridad, ninguna
-superficie de ataque con estado, y un historial de git donde **cada cambio de
-texto tiene fecha, autor y la posibilidad de revertirse**. Más la puerta de
-calidad pasando por delante de cada cambio de contenido, que es lo que ningún
-panel ofrece.
+A hosting bill close to zero, nothing to update for security, no stateful
+attack surface, and a git history where **every text change has a date, an
+author and the possibility of being reverted**. Plus the quality gate running
+ahead of every content change, which is what no panel offers.
 
-### La plantilla no trae modelo de contenido, y eso es coherente con esto
+### The template brings no content model, and that's consistent with this
 
-No hay colecciones ni esquemas. Las colecciones se tallan a medida de lo que
-publica cada web, y una plantilla que trajera las de su primer proyecto estaría
-imponiendo la forma de ese proyecto a los siguientes. Está declarado en
-[`AGENTS.md`](../../AGENTS.md) entre lo que el repo deliberadamente no trae y en
-la primera sección del [README](../../README.md#lo-que-esta-plantilla-no-hace).
+There are no collections or schemas. Collections are cut to fit what each site
+publishes, and a template that brought those of its first project would be
+imposing that project's shape on the next ones. It's declared in
+[`AGENTS.md`](../../AGENTS.md) among the things the repo deliberately doesn't
+bring, and in the first section of the
+[README](../../README.md#what-this-template-does-not-do).
 
-### El cliente tiene que enterarse antes de decir sí
+### The client has to find out before saying yes
 
-Consecuencia operativa, no técnica: el modelo de edición se explica **antes** de
-empezar, no cuando llega la primera petición de cambio. Es la conversación que
-evita la única forma seria de que esta decisión salga mal, que es un cliente
-descubriendo en el mes tres que no puede tocar su propia web.
+An operational consequence, not a technical one: the editing model is explained
+**before** starting, not when the first change request arrives. It's the
+conversation that prevents the only serious way this decision can go wrong,
+which is a client discovering in month three that they can't touch their own
+site.
 
-## Cuándo deja de valer
+## When it stops holding
 
-El disparador no es el tamaño del sitio ni el número de páginas: es **quién
-necesita editar**.
+The trigger isn't the size of the site or the number of pages: it's **who
+needs to edit**.
 
-- **Cuando el cliente pida publicar él y eso sea un requisito y no un deseo.**
-  Entonces se reabre con un ADR, y la salida natural no es tirar la plantilla:
-  es un CMS *git-backed* —un editor que commitea en este mismo repo— que
-  conserva el hosting estático, la puerta de calidad y el historial, y solo
-  añade el panel. Es la migración barata, y existe precisamente porque el
-  contenido estaba en git.
-- **Cuando el contenido pase a cambiar varias veces al mes.** El umbral útil es
-  ese: a esa frecuencia, el coste de «el cliente escribe, el desarrollador
-  aplica» supera el de mantener un panel.
-- **Cuando editen varias personas**, porque entonces hacen falta permisos y
-  revisión, y eso no se improvisa sobre accesos al repo.
-- **Y no deja de valer por esto:** porque el sitio crezca a treinta páginas, ni
-  porque haya que añadir un blog. Las dos cosas se resuelven con colecciones de
-  Astro y contenido en Markdown, sin reabrir nada.
+- **When the client asks to publish themselves and that's a requirement, not a
+  wish.** Then it's reopened with an ADR, and the natural way out isn't to
+  throw the template away: it's a *git-backed* CMS —an editor that commits to
+  this same repo— which keeps the static hosting, the quality gate and the
+  history, and only adds the panel. It's the cheap migration, and it exists
+  precisely because the content was in git.
+- **When the content starts changing several times a month.** That's the
+  useful threshold: at that frequency, the cost of "the client writes, the
+  developer applies" exceeds that of maintaining a panel.
+- **When several people edit**, because then permissions and review are
+  needed, and that can't be improvised on top of repo access.
+- **And it doesn't stop holding because of this:** the site growing to thirty
+  pages, or a blog having to be added. Both are solved with Astro collections
+  and Markdown content, without reopening anything.
 
-## Verificación
+## Verification
 
-No hay nada que medir: es una decisión de alcance, no una configuración. Lo que
-sí se puede comprobar es que el repo la respeta —ningún servicio con estado,
-ninguna dependencia de base de datos, ninguna colección de contenido— y que lo
-que la decisión promete está escrito donde lo lee quien estrena la plantilla: la
-primera sección del README, antes de la lista de virtudes.
+There's nothing to measure: it's a scope decision, not a configuration. What
+can be checked is that the repo respects it —no stateful service, no database
+dependency, no content collection— and that what the decision promises is
+written where whoever starts a new site from the template reads it: the first
+section of the README, before the list of virtues.

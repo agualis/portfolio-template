@@ -1,120 +1,123 @@
-# ADR-0001 — Una sola forma canónica por URL: `trailingSlash` + `build.format`
+# ADR-0001 — One canonical form per URL: `trailingSlash` + `build.format`
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-Una web estática se puede servir con dos formas válidas de cada URL: `/sobre-mi`
-y `/sobre-mi/`. Astro no obliga a elegir —su valor por defecto es
-`trailingSlash: "ignore"`— y mientras se desarrolla, las dos funcionan. El
-problema no aparece en local: aparece repartido en producción.
+A static site can serve each URL in two valid forms: `/sobre-mi` and
+`/sobre-mi/`. Astro doesn't force a choice —its default is
+`trailingSlash: "ignore"`— and during development both work. The problem
+doesn't show up locally: it shows up scattered across production.
 
-Con dos formas servibles, cada capa elige la suya y discrepan entre sí:
+With two servable forms, each layer picks its own and they disagree:
 
-- El sitemap publica una, los enlaces internos escriben la otra.
-- Google indexa las dos y las trata como contenido duplicado.
-- El CDN cachea las dos por separado.
-- Y cualquier comprobación automática de enlaces internos tiene que decidir si
-  `/sobre-mi` y `/sobre-mi/` son la misma ruta, sin tener una regla que lo diga.
+- The sitemap publishes one, internal links write the other.
+- Google indexes both and treats them as duplicate content.
+- The CDN caches both separately.
+- And any automated check of internal links has to decide whether `/sobre-mi`
+  and `/sobre-mi/` are the same route, without a rule that says so.
 
-Ese último punto es el que convierte esto en una decisión de infraestructura y
-no de gusto: la plantilla quiere una **puerta de calidad determinista** que
-verifique el sitio mirando lo que se va a servir. Sin una forma canónica, esa
-verificación no tiene contra qué comparar.
+That last point is what makes this an infrastructure decision rather than a
+matter of taste: the template wants a **deterministic quality gate** that
+verifies the site by looking at what is going to be served. Without a canonical
+form, that verification has nothing to compare against.
 
-La referencia (`pasito-web`) ya había tomado esta decisión y es la que hace que
-todo lo demás encaje allí, así que se conserva en lugar de reabrirse.
+The reference project (`pasito-web`) had already made this decision, and it's
+what makes everything else fit together there, so it is kept rather than
+reopened.
 
-## Decisión
+## Decision
 
-**`trailingSlash: "always"` y `build.format: "directory"`, y se tratan como una
-sola decisión, no como dos ajustes independientes.**
+**`trailingSlash: "always"` and `build.format: "directory"`, treated as a
+single decision, not as two independent settings.**
 
 ```js
 trailingSlash: "always",
 build: { format: "directory" },
 ```
 
-Juntos producen dos efectos que se sostienen el uno al otro:
+Together they produce two effects that hold each other up:
 
-1. La forma canónica de toda URL **acaba en `/`**. Es la única que se sirve.
-2. El disco tiene **la misma forma que las URLs**: `/sobre-mi/` se corresponde
-   con `dist/sobre-mi/index.html`.
+1. The canonical form of every URL **ends in `/`**. It's the only one served.
+2. The disk has **the same shape as the URLs**: `/sobre-mi/` maps to
+   `dist/sobre-mi/index.html`.
 
-El segundo es el que paga la decisión. Es lo que permite verificar el sitio
-**mirando ficheros en `dist/`** en vez de levantar un servidor y recorrerlo: si
-una ruta existe, existe como directorio con su `index.html`, y eso se comprueba
-con una llamada al sistema de ficheros.
+The second one is what pays for the decision. It's what makes it possible to
+verify the site **by looking at files in `dist/`** instead of spinning up a
+server and crawling it: if a route exists, it exists as a directory with its
+`index.html`, and that is checked with a single filesystem call.
 
-Van comentadas como una sola decisión en `astro.config.mjs` precisamente para
-que nadie cambie una de las dos por su cuenta.
+They're commented as a single decision in `astro.config.mjs` precisely so that
+nobody changes one of the two on their own.
 
-## Consecuencias
+## Consequences
 
-### Tres sitios que hay que mantener de acuerdo
+### Three places that have to stay in agreement
 
-Esta decisión no vive solo en `astro.config.mjs`. Se replica en:
+This decision doesn't live only in `astro.config.mjs`. It's replicated in:
 
-| Sitio | Qué depende de esto |
+| Place | What depends on this |
 |---|---|
-| `astro.config.mjs` | las dos opciones, que es donde se declara |
-| Chequeo determinista sobre `dist/` ([#3]) | la normalización de rutas: qué forma se considera canónica al comparar enlaces internos contra ficheros |
-| Cloudflare ([#5]) | el `html_handling` del CDN, que tiene que servir una sola forma y redirigir la otra |
+| `astro.config.mjs` | the two options; this is where it's declared |
+| Deterministic dist check ([#3]) | route normalisation: which form is considered canonical when comparing internal links against files |
+| Cloudflare ([#5]) | the CDN's `html_handling`, which has to serve a single form and redirect the other |
 
-**Si se cambia una, hay que revisar las tres.** Un CDN configurado para servir
-las dos formas deshace la decisión sin tocar el config, y en silencio.
+**If one changes, all three must be reviewed.** A CDN configured to serve both
+forms undoes the decision without touching the config, and silently.
 
-### La excepción: endpoints con extensión en el nombre
+### The exception: endpoints with an extension in the name
 
-Desde Astro 6, los endpoints cuyo nombre lleva extensión (`robots.txt`, los
-ficheros de sitemap) se sirven **solo sin barra final**, y eso es así
-*independientemente* de `trailingSlash`. O sea que el sitio tiene una forma
-canónica con `/` y un puñado de excepciones sin ella.
+Since Astro 6, endpoints whose name carries an extension (`robots.txt`, the
+sitemap files) are served **only without a trailing slash**, and that holds
+*regardless* of `trailingSlash`. In other words, the site has a canonical form
+with `/` and a handful of exceptions without it.
 
-No es un fallo y no hay que «arreglarlo»: hay que **preverlo** en el SEO ([#10])
-y en la normalización de rutas del chequeo ([#3]), que si no marcará
-`/robots.txt` como ruta mal formada.
+It isn't a bug and doesn't need "fixing": it needs to be **anticipated** in the
+SEO ([#10]) and in the check's route normalisation ([#3]), which would
+otherwise flag `/robots.txt` as a malformed route.
 
-### Coste de cambiarlo más adelante
+### Cost of changing it later
 
-Mientras ninguna web haya publicado, es reversible: son dos líneas. En cuanto un
-sitio publique URLs, deja de serlo — cambiar la forma canónica obliga a
-redirecciones 301 de todo lo indexado. Por eso se decide en el esqueleto y no se
-deja a cada web.
+While no site has been published, it's reversible: it's two lines. As soon as a
+site publishes URLs, it stops being so — changing the canonical form requires
+301 redirects for everything indexed. That's why it's decided in the skeleton
+and not left to each site.
 
-Para una web nacida de esta plantilla, cambiarlo es una decisión que merece su
-propio ADR, no una edición del config.
+For a site born from this template, changing it is a decision that deserves its
+own ADR, not an edit to the config.
 
-### Lo que no decide este ADR
+### What this ADR doesn't decide
 
-No dice nada sobre `www` ni sobre el dominio canónico: eso sale de `SITE_URL`,
-en `src/config.ts`. Son decisiones ortogonales que se toman por sitio.
+It says nothing about `www` or the canonical domain: that comes from
+`SITE_URL`, in `src/config.ts`. They're orthogonal decisions made per site.
 
-## Cuándo deja de valer
+## When it stops holding
 
-- **Mientras ninguna web haya publicado**, cambiarlo es gratis: son dos líneas.
-  En cuanto un sitio publique URLs, deja de serlo —cambiar la forma canónica
-  obliga a redirecciones 301 de todo lo indexado—, y entonces esto no se revisa:
-  se hereda. Para una web ya publicada, cambiarlo merece su propio ADR.
-- **Si algún día el sitio tuviera que servir las dos formas** —por una
-  integración de un tercero que exija URLs sin barra, por ejemplo—, lo que se
-  cae no es solo esta decisión: es el seam de la puerta. Verificar mirando
-  ficheros en `dist/` depende de que el disco tenga la misma forma que las URLs.
-- **Y no deja de valer** porque Astro cambie su valor por defecto. El defecto
-  (`"ignore"`) ya es distinto del nuestro y esa es precisamente la decisión.
+- **While no site has been published**, changing it is free: it's two lines.
+  As soon as a site publishes URLs, it stops being free —changing the canonical
+  form requires 301 redirects for everything indexed—, and then this isn't
+  reviewed: it's inherited. For a site already published, changing it deserves
+  its own ADR.
+- **If the site ever had to serve both forms** —because of a third-party
+  integration that demands slashless URLs, for example—, what falls isn't just
+  this decision: it's the gate's seam. Verifying by looking at files in `dist/`
+  depends on the disk having the same shape as the URLs.
+- **And it doesn't stop holding** because Astro changes its default. The
+  default (`"ignore"`) is already different from ours, and that is precisely the
+  decision.
 
-## Desbloquea
+## Unblocks
 
-- [#3] — la forma canónica es la regla con la que normaliza rutas.
-- [#5] — el `html_handling` tiene que replicar esto, no inventar su propia regla.
+- [#3] — the canonical form is the rule it normalises routes with.
+- [#5] — `html_handling` has to replicate this, not invent its own rule.
 
-## Verificación
+## Verification
 
-Comprobado en el esqueleto: con `SITE_URL = "https://ejemplo.com"`, el sitemap
-generado contiene `https://ejemplo.com/` —con barra final— y la página de inicio
-sale como `dist/index.html`. El detalle y el resto de comprobaciones del
-esqueleto están en [`docs/contexto/esqueleto.md`](../contexto/esqueleto.md).
+Checked in the skeleton: with `SITE_URL = "https://ejemplo.com"`, the generated
+sitemap contains `https://ejemplo.com/` —with a trailing slash— and the home
+page comes out as `dist/index.html`. The detail and the rest of the skeleton
+checks are in [`docs/context/skeleton.md`](../context/skeleton.md).
 
 [#3]: https://github.com/agualis/portfolio-template/issues/3
 [#5]: https://github.com/agualis/portfolio-template/issues/5

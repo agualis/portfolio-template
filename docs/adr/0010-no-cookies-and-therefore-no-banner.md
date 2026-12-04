@@ -1,132 +1,130 @@
-# ADR-0010 — Sin cookies y, por tanto, sin banner de consentimiento
+# ADR-0010 — No cookies and, therefore, no consent banner
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
-Revisado por: [ADR-0011](0011-la-analitica-sin-cookies-se-declara-en-el-repo.md)
-(2026-12-04), que cablea la analítica sin cookies y deja sin valer **una parte
-de la «Verificación» de abajo**: con analítica enchufada sí hay un tercero
-incrustado. La decisión de este ADR no cambia.
+Owner: developer
+Revised by: [ADR-0011](0011-cookieless-analytics-is-declared-in-the-repo.md)
+(2026-12-04), which wires up cookieless analytics and invalidates **part of the
+"Verification" below**: with analytics plugged in there is an embedded third
+party. This ADR's decision doesn't change.
 
-## Contexto
+## Context
 
-Toda web de escaparate acaba queriendo saber cuánta gente la visita, y el camino
-por defecto del sector —analítica con cookies— arrastra consigo un banner de
-consentimiento. Esta plantilla nace **sin cookies**, y por eso su política de
-cookies es un texto corto que explica justo eso: que no hay ninguna.
+Every showcase site ends up wanting to know how many people visit it, and the
+industry's default path —analytics with cookies— drags a consent banner along
+with it. This template is born **without cookies**, and that's why its cookie
+policy is a short text explaining exactly that: there are none.
 
-Lo que hace de esto una decisión y no un hueco es **cuándo se toma**. El momento
-de decidir que no hay cookies es *antes* de enchufar la analítica, no cuando
-alguien pide el banner. Una vez puesta la analítica con cookies, el banner ya no
-es opcional y lo que entra con él no es un ajuste:
+What makes this a decision and not a gap is **when it's made**. The moment to
+decide there are no cookies is *before* plugging in analytics, not when someone
+asks for the banner. Once analytics with cookies is in, the banner is no longer
+optional and what comes with it isn't a tweak:
 
-- reescribir la política de cookies con la tabla de cookies, su finalidad y su
-  caducidad;
-- implementar el banner **y el bloqueo previo** — las cookies no pueden
-  instalarse antes del consentimiento, que es la parte que casi todas las
-  implementaciones caseras se saltan;
-- y recoger el consentimiento de forma que se pueda **retirar igual de fácil**
-  que darlo.
+- rewriting the cookie policy with the table of cookies, their purpose and
+  their expiry;
+- implementing the banner **and prior blocking** — cookies can't be set before
+  consent, which is the part almost every home-made implementation skips;
+- and collecting consent in a way that can be **withdrawn as easily** as it was
+  given.
 
-O sea: es un ticket, no una línea. Y mientras no esté bien hecho, lo que hay
-publicado es un banner que no cumple, que es peor que no tener banner — porque
-afirma un consentimiento que no se está recogiendo.
+In other words: it's a ticket, not a line. And until it's done properly, what's
+published is a non-compliant banner, which is worse than having no banner —
+because it claims a consent that isn't being collected.
 
-Enfrente hay una opción que el reflejo del sector no considera: **hay analítica
-que no necesita nada de esto**. La que no escribe en el dispositivo ni crea
-identificadores persistentes no requiere consentimiento, y para una web de cinco
-páginas da exactamente la información que alguien va a mirar — cuántas visitas y
-de dónde vienen.
+On the other side there's an option the industry reflex doesn't consider:
+**there's analytics that needs none of this**. The kind that doesn't write to
+the device or create persistent identifiers doesn't require consent, and for a
+five-page site it gives exactly the information someone is going to look at —
+how many visits and where they come from.
 
-## Decisión
+## Decision
 
-**La plantilla no instala cookies. Ninguna. Y por tanto no lleva banner de
-consentimiento.** La analítica, si una web la quiere, tiene que ser **sin
-cookies**: sin escritura en el dispositivo y sin identificadores persistentes.
+**The template sets no cookies. None. And therefore it carries no consent
+banner.** Analytics, if a site wants it, has to be **cookieless**: no writing
+to the device and no persistent identifiers.
 
-El orden de la frase es la decisión: **«sin banner» no es el objetivo, es la
-consecuencia.** Lo que se decide es no instalar cookies; el banner desaparece
-solo. Al revés —querer quitar el banner y arreglarlo por el lado del banner— es
-lo que produce los avisos que no cumplen.
+The order of the sentence is the decision: **"no banner" isn't the goal, it's
+the consequence.** What's decided is not to set cookies; the banner disappears
+on its own. The other way round —wanting to get rid of the banner and fixing it
+from the banner side— is what produces the notices that don't comply.
 
-La política de cookies **existe igualmente** y dice que no hay cookies. No es un
-fichero vacío por descuido: es la respuesta a la pregunta que un visitante tiene
-derecho a hacer, y es lo que hace falsable esta decisión. Si una web mete
-cookies y no toca ese texto, el texto queda mintiendo, y eso se nota.
+The cookie policy **exists anyway** and says there are no cookies. It isn't an
+empty file left out of carelessness: it's the answer to the question a visitor
+has the right to ask, and it's what makes this decision falsifiable. If a site
+adds cookies and doesn't touch that text, the text is left lying, and that
+shows.
 
-## Consecuencias
+## Consequences
 
-### Lo que se renuncia, y por qué se puede renunciar
+### What's given up, and why it can be given up
 
-No hay sesiones, ni preferencias recordadas entre visitas, ni analítica por
-usuario, ni atribución de campañas, ni carrito. Para una web de escaparate
-ninguna de esas cosas se necesita: no hay nada que personalizar y no hay nada
-que vender en el sitio. Si la web necesitara cualquiera de ellas, no es esta
-plantilla lo que necesita.
+There are no sessions, no preferences remembered between visits, no per-user
+analytics, no campaign attribution, no cart. A showcase site needs none of
+those things: there's nothing to personalise and nothing to sell on the site.
+If the site needed any of them, this template isn't what it needs.
 
-### El visitante no ve ninguna advertencia, y eso es parte de la decisión
+### The visitor sees no warning, and that's part of the decision
 
-Las páginas legales no imprimen avisos al visitante sobre su propia posible
-insuficiencia. Decirle que el texto «puede no ser válido» sería peor que no
-tenerlo. La advertencia de que los textos legales no son asesoramiento jurídico
-es para quien **estrena** la plantilla y vive en el
-[README](../../README.md#la-capa-legal-es-un-punto-de-partida-no-asesoramiento).
+The legal pages don't print notices to the visitor about their own possible
+inadequacy. Telling them the text "may not be valid" would be worse than not
+having it. The warning that the legal texts aren't legal advice is for whoever
+**starts a new site from** the template and lives in the
+[README](../../README.md#the-legal-layer-is-a-starting-point-not-legal-advice).
 
-### Esto es lo único que un visitante nota del conjunto de decisiones
+### This is the only thing a visitor notices of the whole set of decisions
 
-Las demás decisiones de esta plantilla afectan a quien la mantiene. Esta cambia
-lo que ve quien entra en la web: no hay nada que aceptar ni cerrar antes de
-leer. Es, de paso, la única que mejora la página de forma visible para su
-público.
+The other decisions in this template affect whoever maintains it. This one
+changes what whoever visits the site sees: there's nothing to accept or close
+before reading. It is, incidentally, the only one that visibly improves the
+page for its audience.
 
-### Hay un tercero recibiendo datos aunque no haya cookies
+### There's a third party receiving data even without cookies
 
-Lo dice el [ADR-0009](0009-el-formulario-lo-entrega-un-servicio-externo.md): el
-formulario lo entrega un servicio externo, que es encargado del tratamiento.
-«Sin cookies» no significa «sin tratamiento de datos personales» — significa que
-no se rastrea al visitante en su dispositivo. Las dos cosas son distintas y las
-dos están declaradas en privacidad.
+[ADR-0009](0009-form-is-delivered-by-an-external-service.md) says it: the form
+is delivered by an external service, which is a data processor. "No cookies"
+doesn't mean "no processing of personal data" — it means the visitor isn't
+tracked on their device. The two things are different and both are declared in
+the privacy policy.
 
-## Cuándo deja de valer
+## When it stops holding
 
-El disparador no es querer analítica: es **necesitar algo que exija escribir en
-el dispositivo del visitante**.
+The trigger isn't wanting analytics: it's **needing something that requires
+writing to the visitor's device**.
 
-- **Cuando haga falta analítica con cookies** —atribución de campañas, embudos,
-  usuarios recurrentes identificados— o **cualquier funcionalidad con estado en
-  el navegador**. Entonces se reabre con un ADR, porque **cambia lo que la web
-  promete al visitante**, y lo que entra es el ticket completo: política
-  reescrita, banner con bloqueo previo, y retirada del consentimiento. No se
-  empieza por el banner.
-- **Cuando se incruste contenido de terceros que ponga cookies por su cuenta** —
-  un vídeo, un mapa, un widget. Este es el que muerde sin avisar: nadie «decide»
-  instalar cookies, llega con el `<iframe>`. Un `<iframe>` de un tercero puede
-  dejar esta decisión incumplida sin que nadie la haya reabierto, y nada en el
-  repo lo va a detectar.
-- **Y no deja de valer por esto:** porque alguien quiera saber cuántas visitas
-  tiene la web. Eso se resuelve con analítica sin cookies y sin tocar nada de
-  esto.
+- **When analytics with cookies is needed** —campaign attribution, funnels,
+  identified returning users— or **any functionality with state in the
+  browser**. Then it's reopened with an ADR, because **it changes what the site
+  promises the visitor**, and what comes in is the full ticket: rewritten
+  policy, banner with prior blocking, and consent withdrawal. You don't start
+  with the banner.
+- **When third-party content that sets cookies on its own is embedded** — a
+  video, a map, a widget. This is the one that bites without warning: nobody
+  "decides" to set cookies, they arrive with the `<iframe>`. A third-party
+  `<iframe>` can leave this decision broken without anyone having reopened it,
+  and nothing in the repo is going to detect it.
+- **And it doesn't stop holding because of this:** someone wanting to know how
+  many visits the site gets. That's solved with cookieless analytics and
+  without touching any of this.
 
-## Verificación
+## Verification
 
-Comprobable, y conviene comprobarlo porque es una afirmación sobre lo que la web
-**no** hace: con el sitio construido y servido, **ninguna respuesta lleva
-`Set-Cookie` y el almacenamiento del navegador queda vacío** tras recorrer todas
-las páginas.
+Checkable, and worth checking because it's a claim about what the site does
+**not** do: with the site built and served, **no response carries `Set-Cookie`
+and the browser's storage stays empty** after going through every page.
 
-Lo que esta plantilla trae hoy lo hace cierto por construcción —no hay
-analítica, ni terceros incrustados, ni código que escriba en el dispositivo—,
-así que la comprobación es trivial ahora y deja de serlo en cuanto una web añada
-algo. Es entonces cuando vale la pena correrla.
+What this template ships today makes it true by construction —no analytics, no
+embedded third parties, no code that writes to the device—, so the check is
+trivial now and stops being so as soon as a site adds something. That's when
+it's worth running.
 
-**Y ya hay un caso en el que deja de ser trivial, dentro de la propia
-plantilla.** Desde el
-[ADR-0011](0011-la-analitica-sin-cookies-se-declara-en-el-repo.md), una web
-puede enchufar analítica sin cookies poniendo un token en `config.ts`, y
-entonces hay analítica y hay un tercero incrustado: de las tres cosas que
-hacían trivial esta comprobación solo queda la que de verdad la sostiene —que
-**no se escribe nada en el dispositivo**—, y esa es justo la que hay que medir.
-Con token puesto, esta verificación pasa de formalidad a trabajo.
+**And there's already a case where it stops being trivial, inside the template
+itself.** Since
+[ADR-0011](0011-cookieless-analytics-is-declared-in-the-repo.md), a site can
+plug in cookieless analytics by putting a token in `config.ts`, and then there
+is analytics and there is an embedded third party: of the three things that
+made this check trivial, only the one that really holds it up remains —that
+**nothing is written to the device**—, and that's exactly the one that has to
+be measured. With a token set, this verification goes from formality to work.
 
-El porqué de cada pieza de la capa legal, y el gotcha de espaciado que hay que
-conocer antes de editar esos tres textos, en
-[`docs/contexto/legales.md`](../contexto/legales.md).
+The why of each piece of the legal layer, and the spacing gotcha you need to
+know before editing those three texts, in
+[`docs/context/legal.md`](../context/legal.md).

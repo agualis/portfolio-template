@@ -1,115 +1,114 @@
-# ADR-0008 — Node 24: una LTS por detrás, y el techo lo pone el hosting
+# ADR-0008 — Node 24: one LTS behind, and the ceiling is set by the hosting
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-Una plantilla tiene que fijar una versión de Node, porque la que no se fija es
-la que tenga instalada quien pase por ahí, y eso convierte «funciona en mi
-máquina» en el modo normal de trabajar. La pregunta es cuál.
+A template has to pin a Node version, because the one that isn't pinned is
+whatever happens to be installed by whoever passes by, and that turns "works on
+my machine" into the normal way of working. The question is which one.
 
-El reflejo es «la LTS activa», y aquí ese reflejo falla. A fecha de esta
-decisión la LTS activa de Node es la **26** (Lithium, v26.14.0), pero la versión
-no la decide Node: la decide **el sitio más restrictivo de los tres por los que
-pasa el código** —Astro, GitHub Actions y Cloudflare—, y el restrictivo es
-Cloudflare.
+The reflex is "the active LTS", and here that reflex fails. As of this
+decision, Node's active LTS is **26** (Lithium, v26.14.0), but the version
+isn't decided by Node: it's decided by **the most restrictive of the three
+places the code goes through** —Astro, GitHub Actions and Cloudflare—, and the
+restrictive one is Cloudflare.
 
-La imagen de compilación de Workers Builds
-[documenta](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/):
+The Workers Builds build image
+[documents](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/):
 
 > The build image preinstalls Node.js 22.23.4 and 24.22.1.
 
-Su valor por defecto es **24.22.1** y **no menciona ninguna versión por encima
-de 24**. Honra `.nvmrc`, `.node-version` y `NODE_VERSION`, pero la página **no
-dice qué pasa si se pide una versión que no viene preinstalada**: ni que se
-descargue al vuelo, ni que falle. Así que pedir la 26 mete el despliegue en
-terreno no documentado, y hacerlo en la pieza que publica la web es un riesgo
-que no paga la pena por un *major*.
+Its default is **24.22.1** and **it doesn't mention any version above 24**. It
+honours `.nvmrc`, `.node-version` and `NODE_VERSION`, but the page **doesn't
+say what happens if you ask for a version that isn't preinstalled**: neither
+that it gets downloaded on the fly, nor that it fails. So asking for 26 puts
+the deploy on undocumented ground, and doing that in the piece that publishes
+the site is a risk not worth taking for one *major*.
 
-Y hay un motivo para no esperar que eso cambie pronto, que es el que convierte
-un dato en un criterio: Cloudflare avisa de que sus saltos de *major* van «to
-the next stable long-term support (LTS) version with 3 months' notice». Es
-decir, **Cloudflare va una LTS por detrás a propósito**.
+And there's a reason not to expect that to change soon, which is what turns a
+data point into a criterion: Cloudflare warns that its *major* jumps go "to the
+next stable long-term support (LTS) version with 3 months' notice". That is,
+**Cloudflare stays one LTS behind on purpose**.
 
-## Decisión
+## Decision
 
-**La plantilla va en Node 24 y acompaña a Cloudflare en su retraso deliberado,
-en vez de ir a la LTS del día.**
+**The template runs on Node 24 and goes along with Cloudflare's deliberate lag,
+rather than chasing the LTS of the day.**
 
-El reparto en dos ficheros no es redundancia: son dos números distintos que
-responden a dos preguntas distintas.
+The split across two files isn't redundancy: they're two different numbers
+answering two different questions.
 
-| Dónde | Valor | Qué significa |
+| Where | Value | What it means |
 |---|---|---|
-| `.nvmrc` | `24` | la versión en la que se desarrolla, se compila en CI y se despliega. Una sola, la misma en los tres sitios |
-| `engines.node` | `>=22.23.4` | el mínimo que de verdad funciona. No es el número que usamos: es la frontera por debajo de la cual el build rompe, y lo pone Astro ([ADR-0006](0006-astro-7-como-version-de-partida.md)) |
+| `.nvmrc` | `24` | the version used for development, CI builds and deploys. Just one, the same in all three places |
+| `engines.node` | `>=22.23.4` | the minimum that actually works. It isn't the number we use: it's the line below which the build breaks, and it's set by Astro ([ADR-0006](0006-astro-7-as-the-starting-version.md)) |
 
-Y una coincidencia que conviene conocer porque es la que hace que todo encaje:
-**las dos versiones que Cloudflare preinstala satisfacen el `engines` del
-proyecto**, porque el suelo de Astro es exactamente `>=22.23.4`. La 22 está
-justo en la raya — un parche menos y no serviría.
+And a coincidence worth knowing, because it's what makes everything fit:
+**both versions Cloudflare preinstalls satisfy the project's `engines`**,
+because Astro's floor is exactly `>=22.23.4`. 22 sits right on the line — one
+patch less and it wouldn't do.
 
-De la misma página sale un dato que no es de Node y muerde igual: la imagen trae
-**pnpm 9.10.0** por defecto y este repo va en 10.28.1. Lo que gana es el campo
-`packageManager` de `package.json`, porque Corepack lo mira antes que a la
-imagen. Ese campo **no es decorativo**: es lo que evita que el hosting compile
-con un gestor de paquetes distinto del local.
+The same page yields a data point that isn't about Node and bites just the
+same: the image ships **pnpm 9.10.0** by default and this repo is on 10.28.1.
+What wins is the `packageManager` field in `package.json`, because Corepack
+looks at it before the image. That field **isn't decorative**: it's what
+prevents the hosting from building with a different package manager from the
+local one.
 
-## Consecuencias
+## Consequences
 
-### El número vive en un sitio, y el CI tiene que leerlo de ahí
+### The number lives in one place, and CI has to read it from there
 
-`.nvmrc` es la fuente, y los workflows leen ese fichero en vez de repetir el
-número. Escrito a mano en los dos sitios, nada impide que divergan, y el fallo
-aparecería en el despliegue y no antes.
+`.nvmrc` is the source, and the workflows read that file instead of repeating
+the number. Written by hand in both places, nothing would stop them diverging,
+and the failure would show up in the deploy and not before.
 
-### Se renuncia a lo que traiga la LTS nueva
+### Whatever the new LTS brings is given up
 
-Cualquier API o mejora de rendimiento que llegue con la 26 no está disponible
-hasta que Cloudflare se mueva. Para una web estática de escaparate eso no cuesta
-nada: el código que corre en Node es el build y un script de chequeo, no un
-servidor.
+Any API or performance improvement arriving with 26 isn't available until
+Cloudflare moves. For a static showcase site that costs nothing: the code that
+runs on Node is the build and a check script, not a server.
 
-### El suelo y el techo los ponen dos sitios distintos, y eso hay que recordarlo
+### The floor and the ceiling are set by two different places, and that has to be remembered
 
-El suelo lo pone Astro y el techo el hosting. Son independientes, y una
-actualización de cualquiera de los dos puede estrechar el hueco sin que la otra
-se mueva. Si alguna vez el suelo de Astro sube por encima de lo que preinstala
-Cloudflare, no hay hueco: manda el hosting, y lo que se queda atrás es la
-versión de Astro.
+The floor is set by Astro and the ceiling by the hosting. They're independent,
+and an update to either one can narrow the gap without the other moving. If
+Astro's floor ever rises above what Cloudflare preinstalls, there's no gap:
+the hosting rules, and what stays behind is the Astro version.
 
-## Cuándo deja de valer
+## When it stops holding
 
-El disparador es concreto, externo y observable, que es lo que una decisión de
-versión necesita para no quedarse congelada por inercia:
+The trigger is concrete, external and observable, which is what a version
+decision needs so it doesn't get frozen by inertia:
 
-> **Cuando Cloudflare anuncie en su *changelog* el salto a la siguiente LTS.**
-> Entonces se sube `.nvmrc` y nada más — `engines` solo cambia si Astro sube su
-> suelo.
+> **When Cloudflare announces in its *changelog* the jump to the next LTS.**
+> Then `.nvmrc` gets bumped and nothing else — `engines` only changes if Astro
+> raises its floor.
 
-Y dos disparadores menores:
+And two minor triggers:
 
-- **Si Cloudflare documenta qué hace con una versión no preinstalada** y resulta
-  que la descarga, el argumento central se cae: entonces se puede pedir la LTS
-  del día sin entrar en terreno no documentado.
-- **Si el hosting deja de ser Cloudflare**
-  ([ADR-0004](0004-hosting-cloudflare-workers-static-assets.md)), este ADR se
-  queda sin su razón de ser: el techo lo pondría otro, y habría que volver a
-  buscar cuál es el sitio más restrictivo.
+- **If Cloudflare documents what it does with a non-preinstalled version** and
+  it turns out to download it, the central argument falls: then the LTS of the
+  day can be requested without stepping onto undocumented ground.
+- **If the hosting stops being Cloudflare**
+  ([ADR-0004](0004-hosting-cloudflare-workers-static-assets.md)), this ADR
+  loses its reason to exist: someone else would set the ceiling, and you'd
+  have to look again for the most restrictive place.
 
-**No deja de valer** porque salga una LTS nueva de Node. Eso es exactamente lo
-que esta decisión dice que hay que ignorar.
+**It doesn't stop holding** because a new Node LTS comes out. That's exactly
+what this decision says to ignore.
 
-## Verificación
+## Verification
 
-- Las versiones preinstaladas y el pnpm de la imagen, leídos de la documentación
-  de Workers Builds citada arriba — no de memoria.
-- El suelo de Astro, con `npm view astro@latest engines`, que es la única fuente
-  que lo dice con exactitud.
-- `pnpm check` en verde en local sobre Node 24, y en el CI leyendo `.nvmrc`.
+- The preinstalled versions and the image's pnpm, read from the Workers Builds
+  documentation cited above — not from memory.
+- Astro's floor, with `npm view astro@latest engines`, which is the only source
+  that states it exactly.
+- `pnpm check` green locally on Node 24, and in CI reading `.nvmrc`.
 
-Lo que **no** está medido: que la 26 falle en el despliegue. No se ha probado, y
-el argumento no es que falle — es que **la documentación no dice qué hace**, que
-es un motivo distinto y más débil. Si alguien lo prueba, el resultado entra en
-este ADR.
+What is **not** measured: that 26 fails in the deploy. It hasn't been tried,
+and the argument isn't that it fails — it's that **the documentation doesn't
+say what it does**, which is a different and weaker reason. If someone tries
+it, the result goes into this ADR.

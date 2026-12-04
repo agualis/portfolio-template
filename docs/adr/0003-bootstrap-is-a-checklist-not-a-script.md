@@ -1,143 +1,150 @@
-# ADR-0003 — El ritual de arranque es una checklist que lee un humano, no un script que sustituye
+# ADR-0003 — The bootstrap ritual is a checklist a human reads, not a script that substitutes
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-El [#11] convierte un repo copiable en una plantilla de verdad, y su parte
-técnica es una pregunta que se podía responder de dos maneras: **cómo se
-personaliza una web recién estrenada**.
+[#11] turns a copyable repo into a real template, and its technical part is a
+question that could be answered in two ways: **how a freshly started site gets
+customised**.
 
-Lo que hay que personalizar está acotado y es conocido: los campos de
-`src/config.ts` —dominio, identidad, contacto, titular, navegación—, el `name`
-de `wrangler.jsonc` y el de `package.json`, la clave de Web3Forms, el
-`TIPO_ENTIDAD` del JSON-LD, y el borrado del andamio que la plantilla arrastra
-(la sección `ANDAMIO TEMPORAL` de `AGENTS.md`, con la ruta absoluta de la
-máquina del autor, el hook que la vigila y su directorio adicional).
+What has to be customised is bounded and known: the fields in `src/config.ts`
+—domain, identity, contact, owner, navigation—, the `name` in `wrangler.jsonc`
+and the one in `package.json`, the Web3Forms key, the JSON-LD `ENTITY_TYPE`,
+and deleting the scaffolding the template drags along (the
+`TEMPORARY SCAFFOLDING` section of `AGENTS.md`, with the absolute path on the
+author's machine, the hook that guards it and its additional directory).
 
-Eso se puede automatizar. Un `scripts/init.mjs` que pregunte y sustituya es más
-cómodo que una lista, no es difícil de escribir y es lo que hacen casi todas las
-plantillas que uno se encuentra.
+That can be automated. A `scripts/init.mjs` that asks and substitutes is more
+comfortable than a list, isn't hard to write, and is what almost every template
+you come across does.
 
-Las dos restricciones que mueven la decisión no son de comodidad:
+The two constraints that drive the decision aren't about comfort:
 
-- **El repo solo se va a estrenar dos veces en el horizonte conocido.** Esta
-  plantilla nace de un único proyecto real (`pasito-web`), y su propio alcance
-  —«solo espinazo»— se eligió porque una plantilla sacada de un único proyecto
-  es una conjetura. Con dos usos previstos no hay muestra para saber qué parte
-  del ritual es repetitiva de verdad.
-- **Lo que hay que rellenar cambia, y el que cambia no es el script.** Añadir un
-  campo a `config.ts` es la operación más corriente del repo: la hicieron el #4,
-  el #8, el #9 y el #10. Un script de arranque que pregunte campo a campo se
-  queda corto en cuanto alguien añade uno, y **se queda corto en silencio**: no
-  falla, no avisa, simplemente deja ese campo sin preguntar y la web se publica
-  con el marcador puesto. Es el modo de fallar que este repo persigue en todas
-  las demás decisiones (el `og:image` roto, el `tel:` que marca el número
-  viejo, la ruta declarada y sin construir), y aquí lo introduciríamos a mano.
+- **The repo will only be used to start a site twice in the known horizon.**
+  This template comes from a single real project (`pasito-web`), and its own
+  scope —"backbone only"— was chosen because a template extracted from a single
+  project is a guess. With two planned uses there's no sample to know which part
+  of the ritual is genuinely repetitive.
+- **What has to be filled in changes, and what changes isn't the script.**
+  Adding a field to `config.ts` is the most common operation in the repo: #4,
+  #8, #9 and #10 all did it. A bootstrap script that asks field by field falls
+  short as soon as someone adds one, and **falls short silently**: it doesn't
+  fail, doesn't warn, it simply leaves that field unasked and the site gets
+  published with the placeholder in place. That's the failure mode this repo
+  chases in every other decision (the broken `og:image`, the `tel:` that dials
+  the old number, the declared route that was never built), and here we'd be
+  introducing it by hand.
 
-Una checklist no tiene la segunda propiedad. **Puede envejecer, pero no puede
-desincronizarse en silencio**, porque quien la ejecuta está mirando el fichero
-mientras la lee: si `config.ts` tiene un campo que la lista no menciona, lo ve.
-Y la lista no es la única defensa: la puerta de calidad ya ataja los marcadores
-que importan —`https://ejemplo.com` rompe la coherencia de dominio de
-`scripts/check.mjs`— y `plantilla-sin-renombrar` está escrito para que se lea en
-la primera línea del despliegue.
+A checklist doesn't have the second property. **It can age, but it can't fall
+out of sync silently**, because whoever runs it is looking at the file while
+reading it: if `config.ts` has a field the list doesn't mention, they see it.
+And the list isn't the only defence: the quality gate already catches the
+placeholders that matter —`https://ejemplo.com` breaks the domain consistency
+check in `scripts/check.mjs`— and `plantilla-sin-renombrar` is written to be
+read on the first line of the deploy.
 
-## Decisión
+## Decision
 
-**El ritual de arranque es documentación ejecutada por una persona: una lista
-de pasos numerados en el README, con una checklist de «qué borrar». No hay
-`scripts/init.mjs`, ni plantillas con marcas de sustitución, ni un paso de
-andamiaje.**
+**The bootstrap ritual is documentation executed by a person: a list of
+numbered steps in the README, with a "what to delete" checklist. There's no
+`scripts/init.mjs`, no templates with substitution markers, and no scaffolding
+step.**
 
-Cuántos pasos son no se escribe aquí, y la omisión es deliberada: esta frase
-dijo «once» y luego «doce» en dos tickets seguidos, y las dos veces hubo que
-editarla desde otro ticket que no iba de esto. Es la misma regla que esta
-decisión ya aplicaba a sus propias anclas, abajo — la lista crece y la cifra
-caduca sola.
+How many steps there are isn't written here, and the omission is deliberate:
+this sentence said "eleven" and then "twelve" in two consecutive tickets, and
+both times it had to be edited from another ticket that wasn't about this. It's
+the same rule this decision already applied to its own anchors, below — the
+list grows and the number goes stale on its own.
 
-Con ello, el README deja de ser la lista de trabajo de la plantilla —que es lo
-que era mientras se construía— y pasa a estar escrito para quien la estrena.
+With this, the README stops being the template's work list —which is what it
+was while it was being built— and becomes written for whoever starts a new
+site from it.
 
-**El disparador de revisión queda escrito, que es la mitad que suele faltar:**
-si al estrenar la **tercera** web la checklist se nota repetitiva, entonces se
-escribe el script. El [#11] recomendaba la segunda; se mueve a la tercera por su
-propio argumento —«dos usos son poca base para automatizar un ritual»—: la
-segunda web es el primer momento en que la lista se repite, y una sola
-repetición es justo la evidencia que no basta. Con la tercera hay dos
-repeticiones y, más importante, hay constancia de **qué** se repitió.
+**The review trigger is written down, which is the half that's usually
+missing:** if, when starting the **third** site, the checklist feels
+repetitive, then the script gets written. [#11] recommended the second; it's
+moved to the third by its own argument —"two uses are too thin a basis for
+automating a ritual"—: the second site is the first moment the list repeats,
+and a single repetition is exactly the evidence that isn't enough. With the
+third there are two repetitions and, more importantly, there's a record of
+**what** was repeated.
 
-## Consecuencias
+## Consequences
 
-### El arranque es más largo y eso se dice en voz alta
+### Bootstrapping takes longer, and that's said out loud
 
-Estrenar la plantilla cuesta una sesión de trabajo, no un comando. El README lo
-declara arriba, entre lo que la plantilla **no** hace, junto a que no trae
-modelo de contenido ni diseño: es más barato decepcionar en el primer párrafo
-que en la tercera hora de uso.
+Starting a new site from the template costs a work session, not a command. The
+README declares it up top, among the things the template does **not** do,
+alongside the fact that it brings no content model or design: it's cheaper to
+disappoint in the first paragraph than in the third hour of use.
 
-### La checklist hereda una obligación de mantenimiento
+### The checklist inherits a maintenance obligation
 
-Que no se desincronice en silencio no quiere decir que no envejezca. Dos cosas
-la mantienen honesta y conviene no perderlas de vista:
+Not falling out of sync silently doesn't mean it doesn't age. Two things keep
+it honest and are worth keeping in view:
 
-- Los `grep` que ofrece están **comprobados contra el repo** y con sus cuentas
-  escritas (dieciséis referencias a issues en el código, cinco marcadores en
-  `config.ts`). Una cuenta que deja de cuadrar es la señal de que la lista se ha
-  quedado atrás.
-- La casilla del andamio y la propia sección de `AGENTS.md` **se apuntan la una
-  a la otra**, para que borrar una sin la otra se note.
+- The `grep`s it offers are **checked against the repo** with their counts
+  written down (sixteen references to issues in the code, five placeholders in
+  `config.ts`). A count that stops adding up is the signal that the list has
+  fallen behind.
+- The scaffolding checkbox and the `AGENTS.md` section itself **point to each
+  other**, so that deleting one without the other gets noticed.
 
-### Lo que hereda cada web que nazca de aquí
+### What every site born from here inherits
 
-Un README que hay que reescribir —está en la checklist— y ningún código de
-andamiaje que mantener ni que borrar. Esa es la ventaja silenciosa de no haber
-escrito el script: no hay un `scripts/init.mjs` inútil viajando en el repo de
-cada web estrenada, pidiendo a gritos que alguien lo ejecute por segunda vez.
+A README that has to be rewritten —it's on the checklist— and no scaffolding
+code to maintain or delete. That's the quiet advantage of not having written
+the script: there's no useless `scripts/init.mjs` travelling in the repo of
+every new site, begging for someone to run it a second time.
 
-### Deudas que esto deja abiertas
+### Debts this leaves open
 
-- **La primera casilla no está automatizada ni vigilada**: borrar la sección
-  `ANDAMIO TEMPORAL` de `AGENTS.md` y, con ella, `guard-referencia.sh`, su hook
-  y el directorio adicional de `.claude/settings.json`. Si alguien se la salta,
-  nada falla: la web se publica con la ruta del ordenador de otra persona en su
-  documentación. Es el punto más débil de esta decisión, y la razón de que esa
-  casilla vaya primera y con el porqué escrito.
-  *Pagada en parte con el #50*: la ruta ya no vive en ningún fichero
-  versionado y `pnpm check` falla si vuelve a entrar, así que saltarse la
-  casilla deja un andamio sobrante, no la ruta de nadie. El detalle, en la
-  adenda del [ADR-0012](0012-repo-publico-con-licencia-mit.md).
-- **El recorrido completo del README por alguien que no ha visto el repo está
-  sin medir.** Lo que se ha comprobado es cada afirmación verificable por
-  separado (los `grep`, los enlaces, las anclas, que `pnpm check` sale verde sin
-  tocar nada); lo que no se ha hecho es sentar a alguien delante. Hasta que
-  ocurra con la segunda web, esa casilla del [#11] está afirmada y no medida.
+- **The first checkbox is neither automated nor guarded**: deleting the
+  `TEMPORARY SCAFFOLDING` section of `AGENTS.md` and, with it,
+  `guard-reference.sh`, its hook and the additional directory in
+  `.claude/settings.json`. If someone skips it, nothing fails: the site gets
+  published with the path of someone else's computer in its documentation. It's
+  the weakest point of this decision, and the reason that checkbox goes first
+  and with its why written down.
+  *Partly paid off by #50*: the path no longer lives in any versioned file and
+  `pnpm check` fails if it comes back in, so skipping the checkbox leaves
+  leftover scaffolding, not anybody's path. The detail is in the addendum to
+  [ADR-0012](0012-public-repo-with-mit-license.md).
+- **A full walk-through of the README by someone who hasn't seen the repo is
+  unmeasured.** What has been checked is each verifiable claim separately (the
+  `grep`s, the links, the anchors, that `pnpm check` comes out green without
+  touching anything); what hasn't been done is sitting someone down in front of
+  it. Until that happens with the second site, that checkbox in [#11] is
+  asserted, not measured.
 
-## Cuándo deja de valer
+## When it stops holding
 
-El disparador está en la decisión y se repite aquí porque es lo que se viene a
-buscar: **cuando al estrenar la tercera web la checklist se note repetitiva.**
-Con la tercera hay dos repeticiones y, más importante, hay constancia de **qué**
-se repitió — que es lo que un script necesita saber para no quedarse corto.
+The trigger is in the decision and is repeated here because it's what people
+come looking for: **when, starting the third site, the checklist feels
+repetitive.** With the third there are two repetitions and, more importantly,
+there's a record of **what** was repeated — which is what a script needs to
+know so it doesn't fall short.
 
-Y dos disparadores que no son la cuenta de usos:
+And two triggers that aren't the usage count:
 
-- **Si la plantilla pasa a usarla alguien que no la escribió.** El argumento de
-  la checklist —que no se desincroniza en silencio porque quien la ejecuta está
-  mirando el fichero— supone un lector que entiende lo que mira.
-- **Si `src/config.ts` crece hasta que la lista no quepa de un vistazo.** Lo que
-  hace honesta a la checklist es poder compararla con el fichero; una lista de
-  cuarenta campos ya no se compara, se obedece a medias.
+- **If the template starts being used by someone who didn't write it.** The
+  checklist's argument —that it doesn't fall out of sync silently because
+  whoever runs it is looking at the file— assumes a reader who understands what
+  they're looking at.
+- **If `src/config.ts` grows until the list no longer fits in one glance.**
+  What keeps the checklist honest is being able to compare it with the file; a
+  forty-field list isn't compared any more, it's half-obeyed.
 
-## Verificación
+## Verification
 
-- `pnpm check` en verde con la plantilla sin tocar, que es lo que el paso 1 del
-  ritual promete.
-- Los dos `grep` de la checklist, ejecutados contra el repo: dan exactamente las
-  cuentas que el README dice que dan.
-- Las anclas internas del README y sus enlaces relativos resuelven (la cuenta
-  no se escribe: el ritual gana pasos y la cifra caduca sola).
+- `pnpm check` green with the template untouched, which is what step 1 of the
+  ritual promises.
+- The checklist's two `grep`s, run against the repo: they give exactly the
+  counts the README says they give.
+- The README's internal anchors and relative links resolve (the count isn't
+  written down: the ritual gains steps and the number goes stale on its own).
 - `gh repo view --json isTemplate` → `true`.
 
 [#11]: https://github.com/agualis/portfolio-template/issues/11

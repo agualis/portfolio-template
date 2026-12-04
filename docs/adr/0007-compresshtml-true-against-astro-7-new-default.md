@@ -1,119 +1,121 @@
-# ADR-0007 — `compressHTML: true`: la plantilla se queda donde Astro 7 dejó de estar
+# ADR-0007 — `compressHTML: true`: the template stays where Astro 7 no longer is
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-Astro 7 cambió el valor por defecto de `compressHTML` de `true` a `'jsx'`, que
-aplica las reglas de espacios en blanco de JSX al comprimir el HTML. Reproducido
-en este repo con una página de prueba, mismo fuente y cambiando solo la opción:
+Astro 7 changed the default of `compressHTML` from `true` to `'jsx'`, which
+applies JSX whitespace rules when compressing the HTML. Reproduced in this repo
+with a test page, same source and changing only the option:
 
 ```astro
 <p>
-  <em>uno</em>
-  <em>dos</em>
+  <em>one</em>
+  <em>two</em>
 </p>
 ```
 
-| `compressHTML` | Sale |
+| `compressHTML` | Output |
 |---|---|
-| `'jsx'` (por defecto en 7) | `<p><em>uno</em><em>dos</em></p>` → **«unodos»** |
-| `true` (lo que usamos) | `<p> <em>uno</em> <em>dos</em> </p>` → «uno dos» |
+| `'jsx'` (default in 7) | `<p><em>one</em><em>two</em></p>` → **"onetwo"** |
+| `true` (what we use) | `<p> <em>one</em> <em>two</em> </p>` → "one two" |
 
-`'jsx'` conserva el espacio solo si los dos elementos están en la **misma
-línea**; si el separador es un salto de línea, se lo come.
+`'jsx'` keeps the space only if the two elements are on the **same line**; if
+the separator is a line break, it swallows it.
 
-Y aquí está lo que convierte un detalle de formato en una decisión estructural:
-**el salto de línea no lo pone quien escribe la frase, lo pone el formateador**.
-`oxfmt` parte las líneas largas por su cuenta al correr `pnpm format`, así que
-el defecto se introduce **después** de escribir el texto, en prosa que ya estaba
-bien. En castellano con enlaces y negritas —que es justo lo que hay en una web
-de escaparate y en sus páginas legales— eso ocurre solo.
+And here's what turns a formatting detail into a structural decision: **the
+line break isn't put there by whoever writes the sentence, it's put there by
+the formatter**. `oxfmt` splits long lines on its own when running
+`pnpm format`, so the defect is introduced **after** the text is written, in
+prose that was already fine. In Spanish prose with links and bold text —which
+is exactly what a showcase site and its legal pages contain— it happens on its
+own.
 
-El modo de fallar es el peor de los posibles: **no rompe el build**. Ninguna
-capa de la puerta de calidad lo ve —la puerta no opina sobre marcado— y el
-fichero fuente se lee perfecto. Sale como un error visual que alguien tiene que
-cazar leyendo la página publicada, palabra por palabra.
+The failure mode is the worst possible: **it doesn't break the build**. No
+layer of the quality gate sees it —the gate has no opinion on markup— and the
+source file reads perfectly. It comes out as a visual error someone has to
+catch by reading the published page, word by word.
 
-## Decisión
+## Decision
 
-**`compressHTML: true`, fijado explícitamente en `astro.config.mjs` con el
-porqué al lado.**
+**`compressHTML: true`, set explicitly in `astro.config.mjs` with the why next
+to it.**
 
-Esta plantilla se sale del valor por defecto de Astro en cinco opciones
-—`trailingSlash` y `build.format` son el [ADR-0001](0001-una-forma-canonica-por-url.md),
-e `image.layout` con `image.responsiveStyles` van juntas y su porqué está en
-[`esqueleto.md`](../contexto/esqueleto.md#imageresponsivestyles-no-hace-nada-sin-imagelayout)—,
-pero `compressHTML` es la única donde **Astro se movió y nosotros nos
-quedamos**: las otras cuatro eligen un valor sobre un defecto que nunca
-cambió. Esa diferencia es lo que le da ADR propio en vez de una línea de
-comentario, porque es la que crea el riesgo: un valor que contradice el defecto
-**nuevo** es exactamente lo que alguien «arregla» más adelante —un agente que
-normaliza la configuración, o una persona leyendo las notas de la versión—
-devolviéndolo al defecto sin saber qué estaba comprando.
+This template departs from Astro's default in five options
+—`trailingSlash` and `build.format` are [ADR-0001](0001-one-canonical-form-per-url.md),
+and `image.layout` with `image.responsiveStyles` go together and their why is in
+[`skeleton.md`](../context/skeleton.md#imageresponsivestyles-does-nothing-without-imagelayout)—,
+but `compressHTML` is the only one where **Astro moved and we stayed**: the
+other four pick a value over a default that never changed. That difference is
+what earns it its own ADR rather than a line of comment, because it's the one
+that creates the risk: a value that contradicts the **new** default is exactly
+what someone "fixes" later —an agent normalising the configuration, or a person
+reading the release notes— by putting it back to the default without knowing
+what it was buying.
 
-Se descarta la alternativa real, que existe: dejar `'jsx'` y sembrar `{" "}` a
-mano donde haga falta. Exige acordarse en cada párrafo de cada página, para
-siempre, en un repo cuyo contenido lo va a escribir gente que no ha leído este
-documento.
+The real alternative, which exists, is rejected: keep `'jsx'` and sprinkle
+`{" "}` by hand where needed. It requires remembering it in every paragraph of
+every page, forever, in a repo whose content will be written by people who
+haven't read this document.
 
-## Consecuencias
+## Consequences
 
-### Lo que se renuncia, dicho claro
+### What's given up, stated plainly
 
-Las reglas de espacios de JSX. No se pueden usar, y con ellas se va la
-posibilidad de controlar el espaciado colocando los elementos en la misma línea
-o no. Aquí no hacen falta: no hay JSX en este repo, y `true` comprime sin
-pérdida.
+JSX whitespace rules. They can't be used, and with them goes the ability to
+control spacing by placing elements on the same line or not. They aren't
+needed here: there's no JSX in this repo, and `true` compresses losslessly.
 
-### Esto no tapa el otro problema del espaciado, que es distinto
+### This doesn't cover the other spacing problem, which is a different one
 
-Conviene no confundirlos, porque los dos son «un espacio donde no debería».
-`compressHTML: 'jsx'` **quita** un espacio que hacía falta. El gotcha de la
-prosa en Astro —documentado en [`legales.md`](../contexto/legales.md) y ampliado
-en [`formulario.md`](../contexto/formulario.md)— **añade** uno delante de un
-signo de puntuación, porque en una plantilla de Astro el salto de línea se emite
-como espacio de verdad.
+It's worth not confusing them, because both are "a space where there shouldn't
+be one". `compressHTML: 'jsx'` **removes** a space that was needed. The Astro
+prose gotcha —documented in [`legal.md`](../context/legal.md) and expanded in
+[`contact-form.md`](../context/contact-form.md)— **adds** one before a
+punctuation mark, because in an Astro template the line break is emitted as a
+real space.
 
-`compressHTML: true` es la causa de que el segundo exista: el espacio se
-conserva. Son la misma moneda y hay que aceptar las dos caras. La cara buena —no
-perder espacios en la prosa— paga mejor que la mala, porque el espacio de más se
-puede cazar con una comprobación sobre el HTML construido y el espacio de menos
-no se distingue de una palabra compuesta. Esa comprobación está camino de ser
-mecánica en el [issue
+`compressHTML: true` is the reason the second one exists: the space is kept.
+They're the same coin and both sides have to be accepted. The good side —not
+losing spaces in prose— pays better than the bad one, because the extra space
+can be caught with a check on the built HTML and the missing space can't be
+told apart from a compound word. That check is on its way to being mechanical
+in [issue
 #25](https://github.com/agualis/portfolio-template/issues/25).
 
-### Si una web quiere el comportamiento de JSX
+### If a site wants the JSX behaviour
 
-Es un cambio de una línea en `astro.config.mjs`. Lo que no es de una línea es lo
-que viene detrás: revisar la prosa de todas las páginas buscando palabras
-pegadas, y adquirir la costumbre de los `{" "}`. Por eso no se deja como «ajusta
-esto si quieres» sino como una decisión que se reabre.
+It's a one-line change in `astro.config.mjs`. What isn't one line is what
+comes after: reviewing the prose of every page looking for words stuck
+together, and picking up the `{" "}` habit. That's why it isn't left as "tweak
+this if you like" but as a decision that gets reopened.
 
-## Cuándo deja de valer
+## When it stops holding
 
-- **Cuando Astro deje de ofrecer `true`** y `'jsx'` sea el único comportamiento.
-  Entonces esto no se puede sostener y lo que entra es la disciplina de los `{"
-  "}`, con una comprobación sobre `dist/` que busque palabras pegadas — que es
-  trabajo nuevo y no una línea de config.
-- **Cuando el espaciado de la prosa deje de depender del formateador.** Si algún
-  día `oxfmt` dejara de partir líneas dentro de párrafos, o la documentación y
-  el contenido dejaran de pasar por él, el argumento central —«el defecto lo
-  introduce el formateador, no el autor»— se cae y la decisión se puede reabrir
-  sin coste.
-- **Y no deja de valer por esto:** porque alguien note que `'jsx'` es el defecto
-  del framework y que ir contra el defecto es raro. Ese es el motivo por el que
-  este ADR existe, no un argumento para revisarlo.
+- **When Astro stops offering `true`** and `'jsx'` is the only behaviour. Then
+  this can't be sustained and what comes in is the `{" "}` discipline, with a
+  check on `dist/` that looks for words stuck together — which is new work and
+  not a line of config.
+- **When prose spacing stops depending on the formatter.** If `oxfmt` ever
+  stopped splitting lines inside paragraphs, or the documentation and content
+  stopped going through it, the central argument —"the defect is introduced by
+  the formatter, not the author"— falls and the decision can be reopened at no
+  cost.
+- **And it doesn't stop holding because of this:** someone noticing that
+  `'jsx'` is the framework's default and that going against the default is odd.
+  That's the reason this ADR exists, not an argument for revising it.
 
-## Verificación
+## Verification
 
-Reproducido en este repo, no deducido de la documentación: la tabla de arriba
-sale de construir la misma página de prueba con las dos opciones y leer el HTML
-emitido. Esa medición es toda la que hay, y vive aquí — `esqueleto.md` tenía la
-suya y se redujo a un puntero a este ADR para no mantener dos copias.
+Reproduced in this repo, not deduced from the documentation: the table above
+comes from building the same test page with both options and reading the
+emitted HTML. That measurement is all there is, and it lives here —
+`skeleton.md` had its own and was reduced to a pointer to this ADR so as not
+to maintain two copies.
 
-El otro lado del espaciado —el espacio que **sobra** delante de un signo de
-puntuación, que esta decisión hace posible— está medido en
-[`legales.md`](../contexto/legales.md) y en
-[`formulario.md`](../contexto/formulario.md), con la receta para cazarlo.
+The other side of spacing —the **extra** space before a punctuation mark, which
+this decision makes possible— is measured in
+[`legal.md`](../context/legal.md) and in
+[`contact-form.md`](../context/contact-form.md), with the recipe for catching
+it.

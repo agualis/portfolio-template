@@ -1,194 +1,201 @@
-# ADR-0004 — El hosting es Cloudflare Workers static assets
+# ADR-0004 — Hosting is Cloudflare Workers static assets
 
 Status: Accepted (2026-12-03)
-Owner: desarrollador
+Owner: developer
 
-## Contexto
+## Context
 
-Una web de escaparate estática necesita un sitio donde servirse, y la elección
-arrastra consigo casi todo lo demás de la plantilla: cómo se publica, dónde
-viven las redirecciones, qué puede hacer el formulario y qué hay que tocar el
-día del cutover de un dominio. Por eso se decide en el espinazo y no en cada
-web.
+A static showcase site needs somewhere to be served from, and the choice drags
+along almost everything else in the template: how it's published, where the
+redirects live, what the form can do and what has to be touched on the day of a
+domain cutover. That's why it's decided in the backbone and not per site.
 
-Los requisitos son los de una web de autónomo, no los de una aplicación:
+The requirements are those of a self-employed professional's site, not an
+application's:
 
-- **Publicar con un push a `main`**, sin un paso manual que alguien tenga que
-  recordar.
-- **HTTPS y CDN sin coste** y sin administrar nada.
-- **Redirecciones 301 versionadas en el repo.** Una web que sustituye a otra
-  llega con un mapa de URLs antiguas, y ese mapa tiene que vivir en git, no en
-  el panel de nadie.
-- **Cabeceras por host**, para que el dominio de pruebas no se indexe.
-- **Sin servidor propio**, que es la decisión del
-  [ADR-0009](0009-el-formulario-lo-entrega-un-servicio-externo.md).
+- **Publish with a push to `main`**, without a manual step someone has to
+  remember.
+- **HTTPS and CDN at no cost** and with nothing to administer.
+- **301 redirects versioned in the repo.** A site that replaces another arrives
+  with a map of old URLs, and that map has to live in git, not in anybody's
+  dashboard.
+- **Per-host headers**, so the staging domain doesn't get indexed.
+- **No server of our own**, which is the decision in
+  [ADR-0009](0009-form-is-delivered-by-an-external-service.md).
 
-El candidato clásico —FTP a un hosting compartido, `.htaccess` para las 301, PHP
-para el formulario— cumple los dos primeros a medias y cuesta un despliegue
-manual. Y arrastra PHP para un endpoint que recibe cuatro mensajes al mes.
+The classic candidate —FTP to shared hosting, `.htaccess` for the 301s, PHP for
+the form— meets the first two halfway and costs a manual deploy. And it drags
+in PHP for an endpoint that receives four messages a month.
 
-La parte que no se deduce leyendo la documentación de hace un año: **Cloudflare
-fusionó Pages dentro de Workers**. `wrangler pages deploy` y `wrangler pages
-project create` ya no hacen lo que dicen —lo anuncian por consola, *«Delegating
-to the latest version of Cloudflare Pages, now part of Cloudflare Workers»*— y
-delegan en Workers static assets. El flag `--force` sigue ejecutando el Pages
-clásico. Cloudflare **no** ha anunciado deprecación ni fecha de apagado de
-Pages, así que no hay migración forzosa; la dirección, en cambio, es inequívoca.
+The part you won't deduce from reading year-old documentation: **Cloudflare
+merged Pages into Workers**. `wrangler pages deploy` and `wrangler pages
+project create` no longer do what they say —they announce it on the console,
+*"Delegating to the latest version of Cloudflare Pages, now part of Cloudflare
+Workers"*— and delegate to Workers static assets. The `--force` flag still runs
+classic Pages. Cloudflare has **not** announced a deprecation or a shutdown
+date for Pages, so there's no forced migration; the direction, on the other
+hand, is unmistakable.
 
-La referencia (`pasito-web`) recorrió esto en dos pasos: eligió Pages y seis
-semanas después se mudó a Workers static assets al toparse con ese mensaje. Esta
-plantilla **nace en el destino**, así que la decisión se escribe desde el final
-y no se hereda el camino intermedio.
+The reference project (`pasito-web`) went through this in two steps: it chose
+Pages and six weeks later moved to Workers static assets after running into
+that message. This template **is born at the destination**, so the decision is
+written from the end and the intermediate path isn't inherited.
 
-## Decisión
+## Decision
 
-**El sitio se sirve como Cloudflare Workers static assets**, configurado en
-[`wrangler.jsonc`](../../wrangler.jsonc) y publicado con un `wrangler deploy`
-sin opciones desde GitHub Actions, con `pnpm check:release` de puerta delante.
+**The site is served as Cloudflare Workers static assets**, configured in
+[`wrangler.jsonc`](../../wrangler.jsonc) and published with a plain
+`wrangler deploy` from GitHub Actions, with `pnpm check:release` as the gate in
+front.
 
-**Se descarta quedarse en el Pages clásico con `--force`.** Funciona hoy y no
-cambia nada, pero deja cada web nacida de aquí en el camino que Cloudflare está
-abandonando, y la migración habría que hacerla igual más adelante — con el
-dominio ya apuntando, que es justo cuando sale cara.
+**Staying on classic Pages with `--force` is rejected.** It works today and
+changes nothing, but it leaves every site born from here on the path Cloudflare
+is abandoning, and the migration would have to be done later anyway — with the
+domain already pointing, which is exactly when it gets expensive.
 
-La duda seria que podía tumbar la elección se resolvió antes de tomarla:
-**`public/_redirects` y `public/_headers` funcionan de forma nativa en Workers
-static assets**, los dos, con los mismos ficheros en el mismo sitio. Se copian
-literal de `public/` a `dist/` en el build y Cloudflare los interpreta desde
-ahí. Eran el motivo por el que esta familia de hosting ganaba al FTP, así que si
-se hubieran perdido en la fusión, la decisión sería otra. Los límites que impone
-Workers según sus docs —2.100 redirecciones y 100 reglas de cabeceras— son
-holgados para una web de escaparate: no se han medido ni hace falta, porque una
-web de escaparate usa un puñado de las primeras y una de las segundas.
+The serious doubt that could have sunk the choice was resolved before making
+it: **`public/_redirects` and `public/_headers` work natively in Workers static
+assets**, both of them, with the same files in the same place. They're copied
+verbatim from `public/` to `dist/` in the build and Cloudflare interprets them
+from there. They were the reason this family of hosting beat FTP, so if they'd
+been lost in the merge, the decision would be a different one. The limits
+Workers imposes according to its docs —2,100 redirects and 100 header rules—
+are generous for a showcase site: they haven't been measured and don't need to
+be, because a showcase site uses a handful of the former and one of the latter.
 
-Tres opciones de `wrangler.jsonc` no son el valor por defecto, y van comentadas
-allí:
+Three options in `wrangler.jsonc` aren't the default, and they're commented
+there:
 
-| Opción | Por qué no el defecto |
+| Option | Why not the default |
 |---|---|
-| `assets.directory: "./dist"` | es lo único que ata el Worker a la salida del build |
-| `html_handling: "force-trailing-slash"` | es la mitad del [ADR-0001](0001-una-forma-canonica-por-url.md) del lado del CDN: el defecto serviría la misma página en `/contacto` y en `/contacto/` |
-| `not_found_handling: "404-page"` | sin esto, Workers sirve su página de error genérica y la del proyecto se queda sin usar |
+| `assets.directory: "./dist"` | it's the only thing tying the Worker to the build output |
+| `html_handling: "force-trailing-slash"` | it's the CDN side of [ADR-0001](0001-one-canonical-form-per-url.md): the default would serve the same page at `/contacto` and at `/contacto/` |
+| `not_found_handling: "404-page"` | without this, Workers serves its generic error page and the project's own goes unused |
 
-## Consecuencias
+## Consequences
 
-### Se publica desde Actions, no con la integración Git del panel
+### It's published from Actions, not with the dashboard's Git integration
 
-Es la otra mitad de esta decisión y viene de la referencia, que la razonó
-aparte: `dist/` lo sube **un workflow de GitHub Actions** con la puerta de
-calidad delante, no la integración Git del panel de Cloudflare. Tres motivos, y
-el primero es el que la hace valer para una plantilla:
+This is the other half of this decision and comes from the reference project,
+which reasoned it separately: `dist/` is uploaded by **a GitHub Actions
+workflow** with the quality gate in front, not by the Cloudflare dashboard's
+Git integration. Three reasons, and the first is what makes it hold for a
+template:
 
-- **Basta un token con un permiso** (`Account · Workers Scripts · Edit`) en vez
-  de dar acceso OAuth al repo. Importa cuando la cuenta de Cloudflare es de un
-  tercero —del cliente, por ejemplo—, que es un caso corriente en este tipo de
-  encargo.
-- **La puerta es condición para publicar.** `pnpm check:release` corre delante
-  del despliegue, en el mismo workflow. Con la integración del panel, quien
-  compila es Cloudflare y la puerta se queda fuera del camino.
-- **El destino vive en `wrangler.jsonc`**, no en la línea de comandos ni en un
-  formulario del panel: `wrangler deploy` a secas.
+- **A token with a single permission is enough** (`Account · Workers Scripts ·
+  Edit`) instead of granting OAuth access to the repo. That matters when the
+  Cloudflare account belongs to a third party —the client, for example—, which
+  is a common case in this kind of job.
+- **The gate is a condition for publishing.** `pnpm check:release` runs before
+  the deploy, in the same workflow. With the dashboard integration, Cloudflare
+  does the building and the gate is left out of the path.
+- **The destination lives in `wrangler.jsonc`**, not on the command line or in
+  a dashboard form: plain `wrangler deploy`.
 
-El coste, que se asume: **las *previews* por rama dejan de ser automáticas.** La
-integración del panel las da gratis; aquí habría que montarlas como un job
-aparte, y no se ha hecho. Para una web de escaparate que revisa una persona en
-local, no se ha echado en falta.
+The cost, which is accepted: **per-branch *previews* stop being automatic.**
+The dashboard integration gives them for free; here they'd have to be set up as
+a separate job, and that hasn't been done. For a showcase site reviewed by one
+person locally, they haven't been missed.
 
-### Los nameservers se mueven, y por eso el correo entra en la operación
+### The nameservers move, and that's why email becomes part of the operation
 
-Esta es la consecuencia cara y la que no se ve al elegir — y la que más fácil se
-escribe mal: la primera versión de este razonamiento, en la referencia y aquí,
-decía que los nameservers **no** se movían, y hubo que revisarla. Lo que la
-sostiene es un requisito documentado de Cloudflare más el cutover real de la
-referencia, no una medición de este repo.
+This is the expensive consequence, the one you don't see when choosing — and
+the easiest to get wrong in writing: the first version of this reasoning, in
+the reference project and here, said the nameservers did **not** move, and it
+had to be revised. What backs it is a documented Cloudflare requirement plus
+the reference project's real cutover, not a measurement from this repo.
 
-Los *custom domains* de Workers **exigen la zona DNS en Cloudflare**, y el apex
-de un dominio no admite `CNAME` desde un DNS externo. O sea que servir en el
-apex —que es lo que quiere una web de autónomo— obliga a mover los nameservers.
+Workers *custom domains* **require the DNS zone to be on Cloudflare**, and a
+domain's apex doesn't accept a `CNAME` from external DNS. So serving at the
+apex —which is what a self-employed professional's site wants— forces moving
+the nameservers.
 
-Y mover los nameservers de un dominio que ya tiene correo es la forma habitual
-de tirar el buzón del cliente el día del cutover. La regla, que no cabe en
-ningún fichero del repo y por eso vive aquí:
+And moving the nameservers of a domain that already has email is the usual way
+of taking down the client's mailbox on cutover day. The rule, which fits in no
+file in the repo and therefore lives here:
 
-> **No se tocan los MX ni se proxean los registros del correo.** Se recrean en
-> Cloudflare los registros que lo sostienen —el `MX`, el DKIM, y los `A` de
-> `mail`, `autodiscover`, `autoconfig`— con los `A` en **DNS only**: proxearlos
-> es lo que rompe el SMTP. Lo que se reapunta es solo el host de la web.
+> **Don't touch the MX records and don't proxy the email records.** Recreate on
+> Cloudflare the records that support it —the `MX`, the DKIM, and the `A`
+> records for `mail`, `autodiscover`, `autoconfig`— with the `A` records set to
+> **DNS only**: proxying them is what breaks SMTP. Only the web host gets
+> repointed.
 
-El dominio sigue registrado a nombre de quien lo tenía; cambia quién sirve los
-registros. A cambio, Cloudflare hace *CNAME flattening* en el apex de forma
-nativa, así que el canónico puede ser el dominio desnudo sin `www`.
+The domain stays registered to whoever had it; what changes is who serves the
+records. In exchange, Cloudflare does *CNAME flattening* at the apex natively,
+so the canonical can be the bare domain without `www`.
 
-### Las 301 entre dominios no van en `_redirects`
+### Cross-domain 301s don't go in `_redirects`
 
-`public/_redirects` enruta por path y **no discrimina por hostname** — la tabla
-de *Advanced redirects* de Cloudflare marca los *domain-level redirects* como no
-soportados. `public/_headers` sí, con host absoluto o con placeholders.
+`public/_redirects` routes by path and **doesn't discriminate by hostname** —
+Cloudflare's *Advanced redirects* table marks *domain-level redirects* as
+unsupported. `public/_headers` does, with an absolute host or with
+placeholders.
 
-De ahí el error que esta plantilla quiere que nadie repita: la 301 de un dominio
-viejo al canónico escrita en `_redirects` **no falla, no hace nada**, y el
-dominio viejo sigue sirviendo una copia entera del sitio. Se resuelve con una
-*Redirect Rule* de zona en el panel, que **no está versionada en ningún fichero
-del repo**: es trabajo del cutover y hay que apuntarlo donde se apunte el resto
-de la operación.
+Hence the mistake this template wants nobody to repeat: a 301 from an old
+domain to the canonical one written in `_redirects` **doesn't fail, it does
+nothing**, and the old domain keeps serving an entire copy of the site. It's
+solved with a zone *Redirect Rule* in the dashboard, which **isn't versioned in
+any file in the repo**: it's cutover work and has to be noted wherever the rest
+of the operation is noted.
 
-### Lo que esta elección deja sin vigilar
+### What this choice leaves unwatched
 
-- **La sintaxis de `_redirects` y `_headers` no la comprueba nadie**: ni la
-  puerta de calidad ni `wrangler deploy --dry-run`, que ante una línea basura
-  sale con la misma salida de éxito (medido, en
-  [`cloudflare.md`](../contexto/cloudflare.md)). Los errores de parseo los
-  reporta Cloudflare con la web ya publicándose.
-- **El redirect de barra final sale como 307, no como 301**, y Cloudflare lo
-  tiene fijo. No se arregla: se **evita**, escribiendo los orígenes de
-  `_redirects` con barra final, que es como están indexadas las URLs que tienen
-  SEO real.
+- **Nobody checks the syntax of `_redirects` and `_headers`**: neither the
+  quality gate nor `wrangler deploy --dry-run`, which given a garbage line
+  exits with the same success output (measured, in
+  [`cloudflare.md`](../context/cloudflare.md)). Parse errors are reported by
+  Cloudflare with the site already being published.
+- **The trailing-slash redirect comes out as a 307, not a 301**, and
+  Cloudflare has it hard-wired. It isn't fixed: it's **avoided**, by writing
+  the `_redirects` sources with a trailing slash, which is how the URLs with
+  real SEO are indexed.
 
-### Lo que hereda cada web que nazca de aquí
+### What every site born from here inherits
 
-- Un `wrangler.jsonc` con un `name` que **molesta a propósito**
-  (`plantilla-sin-renombrar`): el nombre del Worker no se puede cambiar después
-  sin crear otro proyecto, así que un nombre verosímil sin renombrar sería el
-  fallo silencioso.
-- Un token de despliegue con permiso `Account · Workers Scripts · Edit`.
-- Una URL de pruebas de la forma `<proyecto>.<subdominio>.workers.dev`, que **no
-  debe indexarse**. La regla de `noindex` de `public/_headers` la cubre con
-  placeholders (`https://:proyecto.:subdominio.workers.dev/*`), así que entra
-  activa y sin nada que rellenar — a diferencia de la referencia, que lleva el
-  host literal y obliga a editarlo tras el primer despliegue.
+- A `wrangler.jsonc` with a `name` that **is annoying on purpose**
+  (`plantilla-sin-renombrar`): the Worker's name can't be changed later without
+  creating another project, so a plausible-looking name left unrenamed would be
+  the silent failure.
+- A deploy token with the `Account · Workers Scripts · Edit` permission.
+- A staging URL of the form `<project>.<subdomain>.workers.dev`, which **must
+  not be indexed**. The `noindex` rule in `public/_headers` covers it with
+  placeholders (`https://:proyecto.:subdominio.workers.dev/*`), so it comes in
+  active with nothing to fill in — unlike the reference project, which carries
+  the literal host and forces editing it after the first deploy.
 
-## Cuándo deja de valer
+## When it stops holding
 
-- **Si la web necesita ejecutar algo por petición** —un endpoint, una API,
-  renderizado en servidor—, esto deja de ser una web estática y la elección
-  entera se reabre. Aquí no hay `main` ni código de Worker: añadirlo es cambiar
-  de categoría de proyecto, no ampliar la config.
-- **Si Cloudflare anuncia la deprecación de los ficheros `_redirects` y
-  `_headers`** en favor de configuración solo-panel. Son la mitad del motivo de
-  esta decisión; sin ellos versionados en git, el FTP con `.htaccess` vuelve a
-  estar en la mesa.
-- **Si el sitio tiene que servirse desde una cuenta ajena** que no acepta mover
-  la zona DNS. Sin zona en Cloudflare no hay custom domain en el apex, y servir
-  en `www.` con una 301 del apex es otra decisión, con su propio ADR.
-- **Y no deja de valer por esto:** que Cloudflare resucite Pages como camino
-  recomendado. Workers static assets sirve lo mismo con los mismos ficheros;
-  volver sería trabajo sin ganancia.
+- **If the site needs to run something per request** —an endpoint, an API,
+  server-side rendering—, this stops being a static site and the whole choice
+  is reopened. There's no `main` or Worker code here: adding it is changing the
+  category of project, not extending the config.
+- **If Cloudflare announces the deprecation of the `_redirects` and `_headers`
+  files** in favour of dashboard-only configuration. They're half the reason
+  for this decision; without them versioned in git, FTP with `.htaccess` is
+  back on the table.
+- **If the site has to be served from someone else's account** that won't
+  accept moving the DNS zone. Without a zone on Cloudflare there's no custom
+  domain at the apex, and serving on `www.` with a 301 from the apex is another
+  decision, with its own ADR.
+- **And it doesn't stop holding because of this:** Cloudflare reviving Pages as
+  the recommended path. Workers static assets serves the same thing with the
+  same files; going back would be work with no gain.
 
-## Verificación
+## Verification
 
-- `wrangler deploy --dry-run` (no necesita credenciales) lee `wrangler.jsonc`,
-  resuelve `assets.directory` y sale sin un aviso: un proyecto de solo assets es
-  un caso soportado, no un apaño.
-- La regla de `noindex` con placeholders, reproducida con `wrangler dev` y `curl
-  -H "Host: …"`: el host de `workers.dev` recibe `X-Robots-Tag: noindex`, el
-  dominio real **no lo hereda** —que es el fallo caro— y un host con tres
-  etiquetas no casa.
-- `not_found_handling: "404-page"` encaja sin configurar nada: Astro emite
-  `404.astro` en `dist/404.html` y no en `dist/404/index.html`, aunque el sitio
-  vaya en `build.format: "directory"`.
+- `wrangler deploy --dry-run` (needs no credentials) reads `wrangler.jsonc`,
+  resolves `assets.directory` and exits without a single warning: an
+  assets-only project is a supported case, not a hack.
+- The `noindex` rule with placeholders, reproduced with `wrangler dev` and
+  `curl -H "Host: …"`: the `workers.dev` host gets `X-Robots-Tag: noindex`, the
+  real domain **doesn't inherit it** —which is the expensive failure— and a
+  host with three labels doesn't match.
+- `not_found_handling: "404-page"` fits without configuring anything: Astro
+  emits `404.astro` as `dist/404.html` and not as `dist/404/index.html`, even
+  though the site uses `build.format: "directory"`.
 
-Lo que **no** está medido: un despliegue real contra un dominio de verdad. Todo
-lo anterior se comprobó contra el runtime de Workers en local y contra la
-documentación. El detalle de cada comprobación, y las tres afirmaciones que se
-escribieron de memoria y hubo que contrastar —una no se sostuvo—, en
-[`docs/contexto/cloudflare.md`](../contexto/cloudflare.md).
+What is **not** measured: a real deploy against a real domain. Everything above
+was checked against the Workers runtime locally and against the documentation.
+The detail of each check, and the three claims that were written from memory
+and had to be verified —one didn't hold up—, in
+[`docs/context/cloudflare.md`](../context/cloudflare.md).

@@ -1,213 +1,222 @@
-# ADR-0011 — La analítica sin cookies se declara en el repo, y mueve los legales
+# ADR-0011 — Cookieless analytics is declared in the repo, and it moves the legal pages
 
 Status: Accepted (2026-12-04)
-Owner: desarrollador
-Revisa: [ADR-0010](0010-sin-cookies-y-por-tanto-sin-banner.md), cuya sección
-«Verificación» daba por hecho que la plantilla no incrusta terceros.
+Owner: developer
+Revises: [ADR-0010](0010-no-cookies-and-therefore-no-banner.md), whose
+"Verification" section took for granted that the template embeds no third
+parties.
 
-## Contexto
+## Context
 
-El [ADR-0010](0010-sin-cookies-y-por-tanto-sin-banner.md) decidió que la
-analítica, si una web la quiere, tiene que ser **sin cookies**, y dejó dicho que
-querer saber cuántas visitas hay **no** reabre la decisión. Lo que no dejó es
-una sola línea de código: el dato que un cliente pide la primera semana no tenía
-camino en la plantilla, así que la primera web lo iba a resolver a mano y la
-segunda de otra manera.
+[ADR-0010](0010-no-cookies-and-therefore-no-banner.md) decided that analytics,
+if a site wants it, has to be **cookieless**, and stated that wanting to know
+how many visits there are does **not** reopen the decision. What it didn't
+leave was a single line of code: the data point a client asks for in the first
+week had no path in the template, so the first site was going to solve it by
+hand and the second some other way.
 
-Y había algo peor que un hueco. Los tres legales no dicen «sin cookies»: dicen
-**sin medición de audiencia**, en plano y en dos sitios.
+And there was something worse than a gap. The three legal pages don't say "no
+cookies": they say **no audience measurement**, flatly and in two places.
 
-- `cookies.astro`: «tampoco emplea herramientas de analítica o de medición de
-  audiencia que requieran almacenar información en tu dispositivo», y la
-  `descripcion` de la página afirmaba lo mismo sin matices.
-- `privacidad.astro`, apartado 7: «Esta web no utiliza cookies ni herramientas
-  de medición de audiencia».
+- `cookies.astro`: "tampoco emplea herramientas de analítica o de medición de
+  audiencia que requieran almacenar información en tu dispositivo" ("nor does
+  it use analytics or audience measurement tools that require storing
+  information on your device"), and the page's `description` claimed the same
+  without nuance.
+- `privacidad.astro`, section 7: "Esta web no utiliza cookies ni herramientas
+  de medición de audiencia" ("This website uses no cookies or audience
+  measurement tools").
 
-La primera frase aguanta leída con lupa si la analítica no escribe en el
-dispositivo. **La segunda no.** Una web con analítica enchufada y ese apartado
-publicado está publicando un legal falso — y es la clase de fallo que no rompe
-nada, no sale en la puerta de calidad y puede vivir años.
+The first sentence holds up under close reading if the analytics doesn't write
+to the device. **The second doesn't.** A site with analytics plugged in and
+that section published is publishing a false legal text — and it's the kind of
+failure that breaks nothing, doesn't show up in the quality gate and can live
+for years.
 
-### Qué se comprobó antes de añadir un script
+### What was checked before adding a script
 
-La pregunta previa era si hacía falta tocar el HTML, porque el hosting ya es
-Cloudflare ([ADR-0004](0004-hosting-cloudflare-workers-static-assets.md)) y un
-panel que ya cuenta peticiones sería la mejor versión de esto: documentación y
-nada más. **No sirve**, y por dos motivos distintos:
+The prior question was whether the HTML needed touching at all, because the
+hosting is already Cloudflare
+([ADR-0004](0004-hosting-cloudflare-workers-static-assets.md)) and a dashboard
+that already counts requests would be the best version of this: documentation
+and nothing more. **It doesn't work**, for two different reasons:
 
-- **Las analíticas de zona del panel no responden la pregunta en el plan
-  gratuito.** Cloudflare documenta que el plan Free da *Requests*, *Bandwidth* y
-  *Unique Visitors*; **«Page views», «Visits» y el filtro por «Path» están en
-  Pro, Business y Enterprise**. «Peticiones» no es «visitas»: cuenta cada hoja
-  de estilo, cada imagen y cada bot, y no se puede desglosar por página.
-- **Las métricas de Workers no cubren este caso, y los docs no lo niegan: lo
-  callan.** Un sitio de solo assets sirve los ficheros *sin ejecutar* el Worker
-  («without invoking Worker code», dicen los docs de static assets), y la página
-  de métricas de Workers no dice en ningún sitio si esas peticiones aparecen.
-  No es una medición nuestra, es un silencio de la documentación — y sobre un
-  silencio no se construye.
+- **The dashboard's zone analytics don't answer the question on the free
+  plan.** Cloudflare documents that the Free plan gives *Requests*,
+  *Bandwidth* and *Unique Visitors*; **"Page views", "Visits" and the "Path"
+  filter are in Pro, Business and Enterprise**. "Requests" isn't "visits": it
+  counts every stylesheet, every image and every bot, and can't be broken down
+  by page.
+- **Workers metrics don't cover this case, and the docs don't deny it: they're
+  silent.** An assets-only site serves the files *without running* the Worker
+  ("without invoking Worker code", say the static assets docs), and the
+  Workers metrics page doesn't say anywhere whether those requests show up.
+  It's not a measurement of ours, it's a silence in the documentation — and you
+  don't build on a silence.
 
-Así que medir exige un fragmento en el cliente. Lo que quedaba por decidir no
-era *si* hay script, sino **quién lo escribe**.
+So measuring requires a client-side snippet. What was left to decide wasn't
+*whether* there's a script, but **who writes it**.
 
-### Las dos instalaciones de Cloudflare Web Analytics, y por qué da igual para la privacidad
+### The two Cloudflare Web Analytics installations, and why it makes no difference for privacy
 
-Cloudflare ofrece dos caminos, y el reflejo es pensar que el automático es más
-limpio porque no toca el repo. No lo es:
+Cloudflare offers two paths, and the reflex is to think the automatic one is
+cleaner because it doesn't touch the repo. It isn't:
 
-| | Automática (inyección en el borde) | Manual (en el layout) |
+| | Automatic (injected at the edge) | Manual (in the layout) |
 |---|---|---|
-| Quién mete el fragmento | Cloudflare, al servir | esta plantilla, al construir |
-| De dónde carga el script | `static.cloudflareinsights.com` | `static.cloudflareinsights.com` |
-| A dónde reporta | `tudominio.com/cdn-cgi/rum` | `cloudflareinsights.com/cdn-cgi/rum` |
-| Visible en `dist/` | **no** | sí |
-| Exige la zona proxeada | sí | no |
+| Who adds the snippet | Cloudflare, when serving | this template, when building |
+| Where the script loads from | `static.cloudflareinsights.com` | `static.cloudflareinsights.com` |
+| Where it reports to | `yourdomain.com/cdn-cgi/rum` | `cloudflareinsights.com/cdn-cgi/rum` |
+| Visible in `dist/` | **no** | yes |
+| Requires the zone to be proxied | yes | no |
 
-La fila que decide es la segunda: **el script lo descarga el navegador del mismo
-tercero en los dos casos**, porque así lo documenta Cloudflare («The Web
-Analytics performance beacon loads from
-`https://static.cloudflareinsights.com/beacon.min.js`»). La inyección automática
-no evita el tercero; solo hace primera-parte el *reporte*. Así que no compra
-privacidad: compra invisibilidad.
+The deciding row is the second one: **the browser downloads the script from
+the same third party in both cases**, because that's how Cloudflare documents
+it ("The Web Analytics performance beacon loads from
+`https://static.cloudflareinsights.com/beacon.min.js`"). Automatic injection
+doesn't avoid the third party; it only makes the *reporting* first-party. So it
+doesn't buy privacy: it buys invisibility.
 
-## Decisión
+## Decision
 
-**La analítica sin cookies se enchufa con un token en `src/config.ts`
-(`CLOUDFLARE_ANALYTICS_TOKEN`), el servicio es Cloudflare Web Analytics, y el
-mismo token que emite el fragmento es el que reescribe los párrafos legales que
-afirman que no hay medición.**
+**Cookieless analytics is plugged in with a token in `src/config.ts`
+(`CLOUDFLARE_ANALYTICS_TOKEN`), the service is Cloudflare Web Analytics, and
+the same token that emits the snippet is the one that rewrites the legal
+paragraphs claiming there's no measurement.**
 
-Tres partes, y cada una resuelve algo distinto:
+Three parts, and each one solves something different:
 
-1. **Un token y no un booleano**, porque el token *causa* la medición. Un
-   interruptor que solo dijera «esta web mide» sería una afirmación sin
-   falsar: podría estar puesto sin medir, o quitado midiendo. El token no: con
-   él se mide, sin él no se emite nada.
-2. **Instalación manual y no automática.** Es la decisión que no se ve, y va
-   contra el camino por defecto del panel, que viene en automático al dar de
-   alta un sitio proxeado. Se elige la manual porque **el repo tiene que poder
-   ver que esta web mide**: es lo único que mantiene atados el fragmento y la
-   prosa legal. Con la inyección automática la medición vive solo en un panel,
-   `dist/` no la contiene, y nada —ni la puerta, ni una revisión, ni un `grep`—
-   puede notar que los legales la están negando.
-3. **Los legales cuelgan del mismo token.** No es una comodidad: es lo que hace
-   imposible el fallo que origina este ADR. Con un solo origen, o están la
-   medición y su texto, o no está ninguna de las dos.
+1. **A token and not a boolean**, because the token *causes* the measurement.
+   A switch that only said "this site measures" would be an unfalsifiable
+   claim: it could be on without measuring, or off while measuring. The token
+   can't: with it there's measurement, without it nothing is emitted.
+2. **Manual installation, not automatic.** It's the decision you don't see, and
+   it goes against the dashboard's default path, which is automatic when you
+   register a proxied site. Manual is chosen because **the repo has to be able
+   to see that this site measures**: it's the only thing that keeps the snippet
+   and the legal prose tied together. With automatic injection the measurement
+   lives only in a dashboard, `dist/` doesn't contain it, and nothing —not the
+   gate, not a review, not a `grep`— can notice the legal pages are denying it.
+3. **The legal pages hang off the same token.** It isn't a convenience: it's
+   what makes the failure that gave rise to this ADR impossible. With a single
+   source, either the measurement and its text are both there, or neither is.
 
-   Son **tres** los sitios que cambian, y el tercero es el que no estaba en el
-   ticket y apareció revisando: además del párrafo de `cookies.astro` y del
-   apartado 7 de `privacidad.astro`, el **apartado 2** de privacidad afirmaba de
-   pasada que «los únicos datos que se tratan son los que tú facilitas», y eso
-   deja de ser verdad en cuanto la web mide. Es el mismo fallo escrito sin
-   darse cuenta, y es el argumento de que esto no era un interruptor: una
-   afirmación de ausencia se cuela en cualquier frase.
+   There are **three** places that change, and the third is the one that
+   wasn't in the ticket and turned up during review: besides the paragraph in
+   `cookies.astro` and section 7 of `privacidad.astro`, **section 2** of the
+   privacy policy claimed in passing that "los únicos datos que se tratan son
+   los que tú facilitas" ("the only data processed is what you provide"), and
+   that stops being true as soon as the site measures. It's the
+   same failure written without noticing, and it's the argument that this
+   wasn't a switch: a claim of absence sneaks into any sentence.
 
-Dicho al revés, que es como se entiende: **lo que no se declara en el repo no
-existe para los legales**, así que lo que mide tiene que estar declarado en el
-repo.
+Put the other way round, which is how it's understood: **what isn't declared in
+the repo doesn't exist for the legal pages**, so whatever measures has to be
+declared in the repo.
 
-## Consecuencias
+## Consequences
 
-### Entra un tercero en el HTML, y eso revisa al ADR-0010
+### A third party enters the HTML, and that revises ADR-0010
 
-El [ADR-0010](0010-sin-cookies-y-por-tanto-sin-banner.md) decía en
-«Verificación» que la plantilla hace cierta su promesa por construcción porque
-no hay «ni analítica, ni terceros incrustados, ni código que escriba en el
-dispositivo». Con un token puesto, **dos de esas tres cosas dejan de ser
-verdad**: hay analítica y hay un tercero incrustado.
+[ADR-0010](0010-no-cookies-and-therefore-no-banner.md) said in "Verification"
+that the template makes its promise true by construction because there are "no
+analytics, no embedded third parties, no code that writes to the device". With
+a token set, **two of those three things stop being true**: there's analytics
+and there's an embedded third party.
 
-La tercera —la que sostiene la decisión— sigue en pie: **no se escribe nada en
-el dispositivo.** Y es la única que importa para el banner, porque lo que exige
-consentimiento es almacenar o acceder a información en el equipo del visitante.
-Así que el ADR-0010 **no queda revocado, queda revisado**: su decisión aguanta
-intacta y su verificación pasa de trivial a necesaria. Lo que hay que
-comprobar, abajo.
+The third —the one that holds up the decision— still stands: **nothing is
+written to the device.** And it's the only one that matters for the banner,
+because what requires consent is storing or accessing information on the
+visitor's equipment. So ADR-0010 **isn't revoked, it's revised**: its decision
+holds intact and its verification goes from trivial to necessary. What has to
+be checked, below.
 
-Dos cosas que este ADR **no** autoriza, para que no se lea como una puerta
-abierta:
+Two things this ADR does **not** authorise, so it isn't read as an open door:
 
-- **Analítica con cookies sigue fuera.** Ese disparador es el del ADR-0010 y
-  arrastra el banner con bloqueo previo. No ha cambiado.
-- **Incrustar terceros en general sigue fuera.** Lo que entra es un fragmento
-  de medición que no escribe en el dispositivo. Un `<iframe>` de un vídeo o de
-  un mapa pone cookies por su cuenta y sigue siendo el disparador que muerde
-  sin avisar.
+- **Analytics with cookies is still out.** That trigger belongs to ADR-0010 and
+  drags in the banner with prior blocking. It hasn't changed.
+- **Embedding third parties in general is still out.** What comes in is a
+  measurement snippet that doesn't write to the device. A video or map
+  `<iframe>` sets cookies on its own and is still the trigger that bites
+  without warning.
 
-### La puerta no comprueba esto, y no debería
+### The gate doesn't check this, and shouldn't
 
-La coherencia entre la medición y la prosa **no se verifica, se construye**:
-las dos salen de la misma constante, así que no pueden divergir. Una
-comprobación en `scripts/check.mjs` que buscase la frase «no utiliza cookies
-ni herramientas de medición de audiencia» en `dist/` no añadiría ninguna
-garantía y sí una fragilidad: cambiar una palabra del legal dejaría la puerta
-en rojo por un motivo que no es un fallo. Se decidió no añadirla.
+The consistency between the measurement and the prose **isn't verified, it's
+built**: both come from the same constant, so they can't diverge. A check in
+`scripts/check.mjs` that looked for the phrase "no utiliza cookies ni
+herramientas de medición de audiencia" in `dist/` would add no guarantee and
+would add fragility: changing one word of the legal text would turn the gate
+red for a reason that isn't a failure. It was decided not to add it.
 
-Lo que sí queda sin red, y no se puede tapar desde aquí:
+What is left without a safety net, and can't be covered from here:
 
-- **La inyección automática activada en el panel sin token en el repo.** Mide,
-  y los legales lo niegan. El fragmento no está en `dist/` —aparece al
-  servir—, así que la puerta no puede verlo ni en principio. Vive como aviso en
-  el comentario de la constante y en el README.
-- **Las dos instalaciones a la vez.** Cuenta cada visita dos veces. Tampoco se
-  ve desde el repo.
+- **Automatic injection enabled in the dashboard with no token in the repo.**
+  It measures, and the legal pages deny it. The snippet isn't in `dist/` —it
+  appears when serving—, so the gate can't see it even in principle. It lives
+  as a warning in the constant's comment and in the README.
+- **Both installations at once.** Every visit counts twice. That can't be seen
+  from the repo either.
 
-### Hoy no hay CSP, y el día que la haya el fragmento necesita dos líneas
+### There's no CSP today, and the day there is one the snippet needs two lines
 
-Comprobado al implementarlo: `public/_headers` no declara ninguna
-`Content-Security-Policy`, así que nada bloquea el fragmento. Si alguna web
-añade una —y es una buena idea—, el beacon necesita
-`static.cloudflareinsights.com` en `script-src` y, en instalación manual,
-`cloudflareinsights.com` en `connect-src`. Queda escrito aquí porque el síntoma
-de olvidarlo es el peor de los posibles: la web funciona, el panel no recibe
-nada, y el único rastro está en la consola del navegador de quien visita.
+Checked when implementing it: `public/_headers` declares no
+`Content-Security-Policy`, so nothing blocks the snippet. If a site adds one
+—and it's a good idea—, the beacon needs `static.cloudflareinsights.com` in
+`script-src` and, with manual installation, `cloudflareinsights.com` in
+`connect-src`. It's written down here because the symptom of forgetting it is
+the worst possible: the site works, the dashboard receives nothing, and the
+only trace is in the browser console of whoever visits.
 
-### Cambiar de servicio es cambiar tres sitios, y está escrito
+### Switching services means changing three places, and it's written down
 
-El servicio está nombrado en los dos legales a propósito: un texto que dijera
-«una herramienta de analítica» sin decir cuál no cumple lo que el RGPD pide. Si
-una web se va a Plausible o a Umami, lo que se toca es la constante, la etiqueta
-del layout y los tres párrafos. Son cinco sitios y no uno, y es el precio de que
-los legales digan la verdad en vez de una generalidad.
+The service is named in both legal pages on purpose: a text that said "an
+analytics tool" without saying which doesn't meet what the RGPD (GDPR)
+requires. If a site moves to Plausible or Umami, what gets touched is the
+constant, the layout tag and the three paragraphs. That's five places and not
+one, and it's the price of the legal pages telling the truth rather than a
+generality.
 
-## Cuándo deja de valer
+## When it stops holding
 
-- **Cuando Cloudflare deje de servir el beacon desde su propio dominio** y
-  pase a inyectarlo como primera parte también en instalación manual. Entonces
-  desaparece la única desventaja de este camino y conviene revisar la tabla de
-  arriba.
-- **Cuando el plan de la web incluya las HTTP Analytics de pago.** Con *Page
-  views*, *Visits* y filtro por *Path* en el panel, la pregunta «cuántas visitas
-  tengo» se responde **sin fragmento y sin tercero**, y entonces lo correcto es
-  quitar el token y dejar los legales en su versión sin medición. Es la versión
-  de esto que hoy no está disponible gratis.
-- **Cuando haga falta medir algo que exija estado en el navegador** —embudos,
-  usuarios recurrentes, atribución de campañas—. Ese disparador no es de este
-  ADR: es el del [ADR-0010](0010-sin-cookies-y-por-tanto-sin-banner.md), y lo
-  que entra con él es el ticket del banner completo.
+- **When Cloudflare stops serving the beacon from its own domain** and starts
+  injecting it as first-party in manual installation too. Then the only
+  downside of this path disappears and the table above is worth revisiting.
+- **When the site's plan includes the paid HTTP Analytics.** With *Page views*,
+  *Visits* and the *Path* filter in the dashboard, the question "how many
+  visits do I get" is answered **without a snippet and without a third party**,
+  and then the right thing is to remove the token and leave the legal pages in
+  their no-measurement version. It's the version of this that isn't available
+  for free today.
+- **When something needs measuring that requires state in the browser**
+  —funnels, returning users, campaign attribution—. That trigger isn't this
+  ADR's: it's [ADR-0010](0010-no-cookies-and-therefore-no-banner.md)'s, and
+  what comes in with it is the full banner ticket.
 
-## Verificación
+## Verification
 
-Lo que afirma este ADR es comprobable, y conviene comprobarlo en **los dos
-estados**, porque son dos sitios distintos:
+What this ADR claims is checkable, and worth checking in **both states**,
+because they're two different sites:
 
-- **Sin token.** Lo medido al implementarlo: `dist/` sale idéntico al de antes
-  del cambio en los seis ficheros servidos —idéntico de contenido; las únicas
-  diferencias son blancos entre etiquetas que ningún navegador distingue— y no
-  queda ni una aparición de `cloudflareinsights` en todo `dist/`.
-- **Con token.** El fragmento aparece una vez por página en las seis, los dos
-  apartados legales describen la medición en vez de negarla, y `pnpm check` y
-  `pnpm check:release` siguen en verde. Las **dos puertas en los dos estados**
-  —cuatro pasadas— se corrieron al implementar el #36.
-- **Y lo que solo se ve publicado:** que el panel de Cloudflare recibe visitas
-  y que **ninguna respuesta lleva `Set-Cookie`** ni deja nada en el
-  almacenamiento del navegador. Esa es la comprobación del ADR-0010 que dejó de
-  ser trivial, y está entre las que el
-  [README](../../README.md#lo-que-solo-se-comprueba-con-la-web-publicada) deja
-  para cuando la web está en pie.
+- **Without a token.** What was measured when implementing it: `dist/` comes
+  out identical to before the change in the six served files —identical in
+  content; the only differences are whitespace between tags that no browser
+  distinguishes— and there's not a single occurrence of `cloudflareinsights`
+  anywhere in `dist/`.
+- **With a token.** The snippet appears once per page in all six, the two
+  legal sections describe the measurement instead of denying it, and
+  `pnpm check` and `pnpm check:release` stay green. **Both gates in both
+  states** —four runs— were run when implementing #36.
+- **And what can only be seen once published:** that the Cloudflare dashboard
+  receives visits and that **no response carries `Set-Cookie`** or leaves
+  anything in the browser's storage. That's the ADR-0010 check that stopped
+  being trivial, and it's among the ones the
+  [README](../../README.md#what-can-only-be-checked-with-the-site-published)
+  leaves for when the site is up.
 
-Una advertencia sobre las fuentes, porque afecta a un texto legal: que Cloudflare
-Web Analytics no use cookies ni almacenamiento del navegador **no está en la
-documentación técnica**. Está en su web de producto y en el blog del
-lanzamiento, y la prosa legal de la plantilla lo atribuye —«Cloudflare
-declara que…»— en vez de afirmarlo en nombre propio. El detalle de qué página
-dice qué, en [`docs/contexto/legales.md`](../contexto/legales.md).
+A warning about sources, because it affects a legal text: that Cloudflare Web
+Analytics uses no cookies or browser storage **isn't in the technical
+documentation**. It's on its product page and in the launch blog post, and the
+template's legal prose attributes it —"Cloudflare declara que…" ("Cloudflare
+states that…")— rather than asserting it in its own name. The detail of which
+page says what, in [`docs/context/legal.md`](../context/legal.md).
