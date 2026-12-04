@@ -1,8 +1,8 @@
 # CI: lo que se averiguó al montar los dos workflows
 
 Dos ficheros bajo `.github/workflows/`: `deploy.yml` (push a `main` → puerta de
-release → Cloudflare) y `pull-request.yml` (puerta de regresión + el guard de
-referencia a ticket). Y un tercero al lado, `.github/dependabot.yml`, que es
+release → Cloudflare; en la plantilla misma, solo la de regresión) y
+`pull-request.yml` (puerta de regresión + el guard de referencia a ticket). Y un tercero al lado, `.github/dependabot.yml`, que es
 quien abre las pull requests de actualización que esos dos tienen que dejar
 pasar. El reparto de puertas está en la tabla de AGENTS.md, y el porqué de cada
 línea, en la cabecera de cada fichero. Aquí queda lo que no cabe en un
@@ -23,6 +23,85 @@ Importa porque es la casilla del #6 que dice *«un fallo provocado en
 de la puerta, sin `continue-on-error` ni `if: always()`, así que un exit 1 mata
 el job antes de que el despliegue empiece. Si alguien añade ahí un
 `continue-on-error`, la puerta deja de ser una puerta.
+
+### En la plantilla misma no se despliega, y el `if` va en los pasos
+
+Hasta el #49, `main` de la plantilla estaba en rojo **siempre**: ningún run
+de `Despliegue` sobre `main` había salido verde. Primero moría en wrangler, porque este repo no tiene
+los secretos de Cloudflare —y está bien que no los tenga: la plantilla no es una
+web—. Desde el #35 moría antes, en la puerta, por el icono de relleno. Cada
+motivo era correcto por separado; juntos daban un rojo **estructural**:
+`check:release` no puede pasar en la plantilla por construcción, porque la
+plantilla es precisamente el repo que no ha sustituido sus marcadores. Y un rojo
+permanente es el modo de fallar que la cabecera de `scripts/check.mjs` nombra
+para justificar dos puertas: es como se aprende a ignorar una.
+
+Lo que hay ahora en `deploy.yml`: una sola expresión, `is_template`, tal cual
+en un paso y negada en los otros dos:
+
+| Paso | En la plantilla | En una web derivada |
+|---|---|---|
+| `pnpm check` (+ un `::notice::` que dice que no se publica) | corre | saltado |
+| `pnpm check:release` | saltado | corre, igual que antes |
+| `wrangler deploy` | saltado | corre, igual que antes |
+
+**Por qué `is_template` y no el nombre del Worker.** Las dos opciones no son
+equivalentes. `github.event.repository.is_template` dice «este repo es la
+plantilla»; `plantilla-sin-renombrar` en `wrangler.jsonc` diría «nadie ha hecho
+el ritual», que cubre además a una web derivada que se despistó. Se eligió la
+primera por la propiedad que la hace limpia: **se apaga sola**. Un repo creado
+con «Use this template» no es plantilla, así que hereda el workflow funcionando
+y no hay un paso que haya que acordarse de borrar. La segunda, usada como
+condición de salto, haría algo peor que lo de hoy en la web despistada: un run
+**verde** que no ha publicado nada. Si algún día se quiere frenar ese caso, la
+forma es un fallo —un freno como el del icono—, no un salto.
+
+Un apunte, por si alguien hace de su web una plantilla propia: marcar un repo
+como *template* en sus ajustes también apaga su despliegue. Es lo coherente —una
+plantilla no es una web—, pero no se ve desde el YAML.
+
+**Por qué el `if` va en los pasos y no en el job.** Saltar el job entero era más
+corto y tenía dos costes:
+
+- **Un job saltado cuenta como aprobado.** Es lo mismo que obliga a poner en el
+  paso el `if` de Dependabot de `pull-request.yml` (más abajo). Hoy no afecta a
+  las reglas de rama —este workflow corre en `push`, no en `pull_request`—, pero
+  si algún día se convierte en check requerido, un «skipped» lo daría por bueno
+  sin haber mirado nada.
+- **La plantilla se quedaba sin señal en `main`.** Y esa señal no es redundante
+  con la de la PR: el ruleset tiene `strict_required_status_checks_policy:
+  false`, o sea que no exige que la rama esté al día antes de fusionar. Dos PRs
+  verdes por separado pueden romper `main` juntas, y lo único que lo vería es
+  una puerta sobre el `main` ya fusionado. Ahora la hay, y su rojo significa
+  algo.
+
+**Lo que la plantilla deja de exigirse en `main`, medido.** `pnpm check` sobre la
+plantilla sin tocar sale con 0 y **un** pendiente, el icono. Así que la
+diferencia con `check:release` aquí es que los avisos no frenan, y hoy el único
+aviso es el icono. Mañana, una ruta declarada sin página en la plantilla
+aparecería como aviso y **no** pondría `main` en rojo: es lo que se pierde, y se
+acepta porque la cobertura es una exigencia de publicar, y aquí no se publica. En cualquier
+repo que no sea este, la puerta de publicación es la misma que antes, sin
+`continue-on-error`, y el icono de relleno frena igual.
+
+**Lo que hace que no se pueda publicar `plantilla-sin-renombrar` desde aquí**,
+ni dándole los secretos: el paso de wrangler lleva el mismo `if` que la puerta
+de publicación. Son dos `if` que tienen que ir juntos —quitar solo el de
+wrangler publicaría desde la plantilla sin puerta delante—, y el comentario del
+paso lo dice. Antes, el
+comentario de `deploy.yml` avisaba de ese nombre **después** de haberlo
+publicado.
+
+**Cómo se comprobó.** Ni la puerta ni nada local valida un workflow (ver
+[«El punto ciego: nadie revisa este YAML»](#el-punto-ciego-nadie-revisa-este-yaml)), así que se lanzó el `deploy.yml` de la rama del #49 con
+`workflow_dispatch` antes de fusionarla (`gh workflow run deploy.yml --ref
+<rama>`, que ejecuta el YAML de la rama): run verde, la puerta de regresión con
+su aviso, y la de publicación y wrangler como *skipped*. Eso prueba que el
+evento `workflow_dispatch` trae `repository.is_template`; que lo traiga también
+el `push` lo confirma el primer merge, y si faltara, la expresión se evaluaría
+como «no es plantilla» y volvería el rojo de antes —falla a la vista, no en
+silencio—. La rama de la web derivada no se puede ejecutar desde este repo; es
+la negación de la misma expresión y no tiene otra lógica.
 
 ### `cache: pnpm` explícito, y pnpm **antes** de `setup-node`
 

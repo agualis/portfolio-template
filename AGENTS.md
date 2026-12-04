@@ -156,7 +156,7 @@ así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 | Comando | Cuándo | Dónde corre | Qué exige |
 |---|---|---|---|
 | `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, **las pruebas de `scripts/`** (las de `check.mjs` y la que impide versionar la ruta del disco de alguien), build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
-| `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`) | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos, así que aquí el icono de relleno frena la publicación |
+| `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`). **En la plantilla misma, no**: ahí ese workflow corre `pnpm check` y no publica | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos, así que aquí el icono de relleno frena la publicación |
 
 La asimetría de la columna de la derecha es el reparto entero: una ruta
 declarada en `config.ts` que aún no tiene página **deja pasar la PR** y **frena
@@ -168,7 +168,10 @@ Y una consecuencia que conviene saber antes de correr nada: **este repo, sin
 estrenar, no pasa su propia puerta de publicación** — el icono que entrega es un
 marcador con freno (#35). La que tiene que estar verde al commitear y en cada
 pull request es `pnpm check`; el porqué y lo sembrado, en
-[`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md).
+[`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md). Por eso
+mismo, en la plantilla `deploy.yml` no publica y corre `pnpm check`: un rojo en
+su `main` es un fallo de verdad, no el icono
+([`docs/contexto/ci.md`](docs/contexto/ci.md)).
 
 Las dos comparten un tercer script, `pnpm check:previo` —todo lo que enumera
 la tabla de arriba menos el chequeo sobre `dist/`—, que no se corre a mano: está para que las dos puertas no

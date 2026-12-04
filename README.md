@@ -627,6 +627,15 @@ saber en cuál publicar, y el fallo aparece en el CI y no en local.
 
 Con los dos secretos puestos y el Worker renombrado, el push a `main` publica.
 
+Mientras falte algo de eso, o siga puesto el
+[icono de relleno](#el-icono-del-sitio), **el workflow `Despliegue` de tu repo
+sale en rojo en cada push a `main`**, y es lo esperado: lo frena la puerta, o
+wrangler sin secretos. Que la plantilla de la que sale tu repo tenga `main` en verde no
+quiere decir que el tuyo nazca así: la plantilla no es una web, y en ella ese
+workflow no publica —corre solo `pnpm check`—. En tu repo esa excepción no
+existe, ni hay nada que borrar para quitarla: se apaga sola porque tu repo no
+es plantilla ([`docs/contexto/ci.md`](docs/contexto/ci.md)).
+
 ## Las dependencias se actualizan solas (los avisos de seguridad, no)
 
 [`.github/dependabot.yml`](.github/dependabot.yml) viaja con tu repo y no hay
