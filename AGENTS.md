@@ -329,15 +329,19 @@ What changes when working, concretely:
   authorizes the merge. The difference is minutes: locally it fails in
   seconds, in CI it costs a whole runner cycle. The rule doesn't replace the
   before-every-commit gate; it makes skipping it expensive.
-- **A branch that doesn't pass the gate doesn't get in, period.** There's no
-  "merge now and fix it on `main`" way out, which is precisely the one that
-  published broken builds: `main` deploys on every push.
-- **No bypass, not even for the owner.** The ruleset has no exempt actors on
-  purpose (`bypass_actors: []`), because the repo has a single admin:
-  exempting the admin role would have turned the rule into a sign that doesn't
-  stop the only person who can skip it, which is exactly the state this was
-  meant to end. The only thing above the rule is **changing the rule**, which
-  is done with its why written down and not in passing.
+- **A branch that doesn't pass the gate doesn't get in — unless the owner
+  says so on purpose.** There's no "merge now and fix it on `main`" habit,
+  which is precisely the one that published broken builds: `main` deploys on
+  every push.
+- **The owner can bypass, but only through a PR.** Since #57 the admin role
+  is an exempt actor in `pull_request` mode (`current_user_can_bypass:
+  "pull_requests_only"`). Direct pushes, force pushes and deleting `main` are
+  still rejected for everyone, the owner included. The only new door is the
+  merge button on a PR whose gate is red or missing. It exists for gates that
+  fail for reasons unrelated to the code, such as a repo-wide chore with no
+  ticket to close. **An agent never uses it**: agents don't merge, and a red
+  gate gets fixed, not waved through. Why this isn't the `always` mode that
+  was rejected when the rule was created, in [`ci.md`](docs/context/ci.md).
 - **A skipped job counts as passed**, and that's why the Dependabot `if` from
   the previous section has to stay on the **step** and not on the job. Moving
   that `if` would open the gate without turning anything red; the why, in
