@@ -1,384 +1,392 @@
 # AGENTS.md
 
-## Qué es este repo
+## What this repo is
 
-**`portfolio-template`**: el **espinazo de infraestructura** de una web estática
-de escaparate (portfolio, web de autónomo, folleto sin CMS ni backend). Es una
-plantilla, no un proyecto: lo que entra aquí tiene que valer para la siguiente
-web, no solo para la primera.
+**`portfolio-template`**: the **infrastructure backbone** of a static showcase
+site (portfolio, freelancer's site, brochure with no CMS or backend). It is a
+template, not a project: whatever goes in here has to work for the next site,
+not just for the first one.
 
-Stack: **Astro 7 estático** (pnpm) · **Cloudflare Workers static assets** ·
-GitHub Actions · puerta de calidad determinista sobre `dist/`.
+Stack: **static Astro 7** (pnpm) · **Cloudflare Workers static assets** ·
+GitHub Actions · deterministic quality gate on `dist/`.
 
-**Estado: el espinazo está en pie** —las dos puertas, el despliegue, la capa
-legal y el SEO base— y lo que queda abierto vive en los
-[issues](https://github.com/agualis/portfolio-template/issues). El
-[README](README.md) ya no es la lista de trabajo: es el **ritual de arranque**
-de quien estrena la plantilla, y se lee desde ese lado.
+**Status: the backbone is up** —both gates, the deploy, the legal layer and the
+base SEO— and whatever is still open lives in the
+[issues](https://github.com/agualis/portfolio-template/issues). The
+[README](README.md) is no longer the work list: it is the **bootstrap ritual**
+for whoever starts a site from the template, and it reads from that side.
 
-Lo que este repo **deliberadamente no trae** — no lo añadas sin reabrir la
-decisión en un ADR: modelo de contenido (las colecciones las define cada web) y
-diseño o paleta (solo un layout mínimo y legible).
-
----
-
-## La memoria técnica se lee a trozos
-
-Lo que se averiguó trabajando —y que no se deduce leyendo el código— vive en
-[`docs/contexto/`](docs/contexto/), un fichero por tema.
-[`CONTEXT.md`](CONTEXT.md) es el índice: una tabla de «si vas a tocar esto, lee
-aquello».
-
-**Abre el índice y de ahí el tema que te toque; no todos.** Juntos son bastantes
-miles de tokens —la cuenta exacta la lleva CONTEXT.md, que es el índice, y no se
-copia aquí para que no envejezca— y ningún ticket necesita más de uno o dos. Si
-estás tocando código,
-el camino corto suele ser el comentario del propio fichero, que ya enlaza al
-tema concreto.
-
-Un hallazgo nuevo se escribe en el fichero de su tema. Si se convierte en
-decisión estructural, su sitio es un ADR bajo [`docs/adr/`](docs/adr/) y en
-`docs/contexto/` queda solo el enlace.
+What this repo **deliberately doesn't include** — don't add it without
+reopening the decision in an ADR: a content model (each site defines its own
+collections) and design or palette (just a minimal, readable layout).
 
 ---
 
-## ANDAMIO TEMPORAL · El proyecto de referencia
+## The technical memory is read piecemeal
 
-> **Esta sección se borra al estrenar la plantilla** —es la primera casilla de
-> [«Qué borrar»](README.md#qué-borrar-de-la-plantilla), en el README—: es el
-> mapa de un proyecto del que a tu web no le hace falta nada. Con ella se van
-> `scripts/hooks/guard-referencia.sh`, su prueba (`guard-referencia.test.mjs`,
-> al lado) y su enganche en el bloque `hooks` de `.claude/settings.json`.
+What was found out while working —and can't be deduced by reading the code—
+lives in [`docs/context/`](docs/context/), one file per topic.
+[`CONTEXT.md`](CONTEXT.md) is the index: a table of "if you're going to touch
+this, read that".
 
-Casi todo lo que se construye aquí se **extrae** de la web de Terapia Pasito a
-Paso, que es el primer sitio real hecho con este stack:
+**Open the index and from there the topic you need; not all of them.** Together
+they're quite a few thousand tokens —the exact count is kept by CONTEXT.md,
+which is the index, and isn't copied here so it doesn't go stale— and no ticket
+needs more than one or two. If you're touching code,
+the short path is usually the file's own comment, which already links to the
+specific topic.
 
-- **Copia local:** la de `$PORTFOLIO_REF_PATH` — cada máquina la tiene en un
-  sitio y la declara una vez, [abajo](#cómo-se-configura-en-tu-máquina)
+A new finding is written in its topic file. If it becomes a structural
+decision, its place is an ADR under [`docs/adr/`](docs/adr/) and only the link
+stays in `docs/context/`.
+
+---
+
+## TEMPORARY SCAFFOLDING · The reference project
+
+> **This section is deleted when starting a site from the template** —it's the
+> first checkbox of ["What to delete"](README.md#what-to-delete-from-the-template),
+> in the README—: it's the map of a project your site needs nothing from. With
+> it go `scripts/hooks/guard-reference.sh`, its test
+> (`guard-reference.test.mjs`, next to it) and its hook entry in the `hooks`
+> block of `.claude/settings.json`.
+
+Almost everything built here is **extracted** from the Terapia Pasito a Paso
+site, which is the first real site made with this stack:
+
+- **Local copy:** the one at `$PORTFOLIO_REF_PATH` — each machine has it
+  somewhere and declares it once, [below](#how-to-configure-it-on-your-machine)
 - **GitHub:** [`agualis/pasito-web`](https://github.com/agualis/pasito-web)
 
-### Es de SOLO LECTURA. No se escribe en él.
+### It is READ-ONLY. Don't write to it.
 
-No es una preferencia de estilo: **ese repo publica en cada push a `main`**
-(`.github/workflows/deploy.yml`, `on: push: branches: [main]`) y sirve la web de
-un cliente real en producción. Un commit distraído durante una extracción la
-republica. Se lee, se copia lo que haga falta, y se escribe **aquí**.
+It's not a style preference: **that repo publishes on every push to `main`**
+(`.github/workflows/deploy.yml`, `on: push: branches: [main]`) and serves a
+real client's site in production. A careless commit during an extraction
+republishes it. Read it, copy what's needed, and write **here**.
 
-La regla tiene un freno mecánico, porque trabajando con pocos prompts de permiso
-la atención no basta: el hook `scripts/hooks/guard-referencia.sh`
-(`PreToolUse`/`Bash`, enganchado en `.claude/settings.json`) bloquea el comando
-cuando menciona la ruta de la referencia **y** escribe en ella. Leer, copiar
-desde ella y los `git` de lectura pasan.
+The rule has a mechanical brake, because when working with few permission
+prompts attention isn't enough: the `scripts/hooks/guard-reference.sh` hook
+(`PreToolUse`/`Bash`, wired in `.claude/settings.json`) blocks the command
+when it mentions the reference path **and** writes to it. Reading, copying
+from it and read-only `git` commands go through.
 
-### Cómo se configura en tu máquina
+### How to configure it on your machine
 
-**La ruta de la referencia no va en ningún fichero versionado** (#50): el repo
-es público, y una web derivada heredaría un directorio que en su máquina no
-existe. Va en `.claude/settings.local.json`, el sobrescrito personal que no se
-commitea, en la raíz de la copia principal —los worktrees de los tickets leen
-ese mismo fichero—:
+**The reference path doesn't go in any versioned file** (#50): the repo is
+public, and a derived site would inherit a directory that doesn't exist on its
+machine. It goes in `.claude/settings.local.json`, the personal override that
+isn't committed, at the root of the main checkout —the ticket worktrees read
+that same file—:
 
 ```json
 {
-  "env": { "PORTFOLIO_REF_PATH": "/ruta/a/pasito/web" },
+  "env": { "PORTFOLIO_REF_PATH": "/path/to/pasito/web" },
   "permissions": {
-    "additionalDirectories": ["/ruta/a/pasito/web"],
-    "deny": ["Edit(//ruta/a/pasito/web/**)"]
+    "additionalDirectories": ["/path/to/pasito/web"],
+    "deny": ["Edit(//path/to/pasito/web/**)"]
   }
 }
 ```
 
-La misma ruta tres veces, porque los ajustes de Claude Code no interpolan, y
-cada una hace una cosa:
+The same path three times, because Claude Code settings don't interpolate, and
+each one does one thing:
 
-- **`env`** le da nombre a la ruta. La lee el hook y la lees tú: los documentos
-  dicen `$PORTFOLIO_REF_PATH` en vez de una ruta.
-- **`additionalDirectories`** deja al agente leer pasito sin pedir permiso.
-- **`deny`** es el segundo freno: el hook solo vigila `Bash`, y la herramienta
-  de editar ficheros no pasa por él. Las dos barras del principio son las de
-  una ruta absoluta en una regla de permisos.
+- **`env`** gives the path a name. The hook reads it and so do you: the docs
+  say `$PORTFOLIO_REF_PATH` instead of a path.
+- **`additionalDirectories`** lets the agent read pasito without asking for
+  permission.
+- **`deny`** is the second brake: the hook only watches `Bash`, and the file
+  editing tool doesn't go through it. The two leading slashes are those of an
+  absolute path in a permission rule.
 
-El hook lee la variable y, si no le llega, el propio `settings.local.json`; y
-trata `$PORTFOLIO_REF_PATH` escrito en un comando igual que la ruta, porque es
-como la escribe un agente que ha leído esto.
+The hook reads the variable and, if it doesn't get it, the
+`settings.local.json` itself; and it treats `$PORTFOLIO_REF_PATH` written in a
+command the same as the path, because that's how an agent that has read this
+writes it.
 
-**Sin ese fichero, el hook no frena nada**, porque no sabe qué proteger. Es lo
-correcto en un clon que no tiene pasito al lado, y es el fallo silencioso en
-una máquina que sí lo tiene. Antes de la primera extracción, comprueba que
-frena, desde la raíz de la copia principal —no escribe nada, solo le pregunta
-al hook—:
+**Without that file, the hook stops nothing**, because it doesn't know what to
+protect. That's correct in a clone that doesn't have pasito next to it, and
+it's the silent failure on a machine that does. Before the first extraction,
+check that it brakes, from the root of the main checkout —it writes nothing,
+it just asks the hook—:
 
 ```sh
-echo '{"tool_input":{"command":"touch $PORTFOLIO_REF_PATH/x"}}' | ./scripts/hooks/guard-referencia.sh; echo $?
-# Bloqueado: …   2   → frena. Un 0 es que no sabe dónde está la referencia.
+echo '{"tool_input":{"command":"touch $PORTFOLIO_REF_PATH/x"}}' | ./scripts/hooks/guard-reference.sh; echo $?
+# Blocked: …   2   → it brakes. A 0 means it doesn't know where the reference is.
 ```
 
-Lánzalo desde tu terminal: desde el agente, el hook ve ese mismo texto y lo
-bloquea antes de que corra, que también demuestra que frena. Después basta con
-abrir `claude` en la raíz de este repo.
+Run it from your terminal: from the agent, the hook sees that same text and
+blocks it before it runs, which also proves it brakes. After that, just open
+`claude` at the root of this repo.
 
-### Dónde está cada cosa en pasito
+### Where each thing is in pasito
 
-Rutas relativas a la raíz de pasito, `$PORTFOLIO_REF_PATH`:
+Paths relative to pasito's root, `$PORTFOLIO_REF_PATH`:
 
-| En pasito | Alimenta |
+| In pasito | Feeds |
 |---|---|
-| `package.json`, `astro.config.mjs`, `tsconfig.json` | #1 esqueleto |
-| `scripts/check.mjs` | #3 chequeo determinista — **la pieza más valiosa** |
-| `src/config.ts` | #4 fuente única de verdad |
-| `src/layouts/BaseLayout.astro`, `src/components/{Header,Footer}.astro` | #4 layout mínimo |
+| `package.json`, `astro.config.mjs`, `tsconfig.json` | #1 skeleton |
+| `scripts/check.mjs` | #3 deterministic check — **the most valuable piece** |
+| `src/config.ts` | #4 single source of truth |
+| `src/layouts/BaseLayout.astro`, `src/components/{Header,Footer}.astro` | #4 minimal layout |
 | `wrangler.jsonc`, `public/_headers`, `public/_redirects` | #5 Cloudflare |
 | `.github/workflows/deploy.yml` | #6 CI |
 | `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, `docs/contexto/`, `docs/agents/` | #7 harness |
-| `src/pages/{aviso-legal,privacidad,cookies}.astro` | #8 legales |
-| `src/pages/contacto.astro` | #9 formulario |
+| `src/pages/{aviso-legal,privacidad,cookies}.astro` | #8 legal pages |
+| `src/pages/contacto.astro` | #9 contact form |
 | `src/pages/robots.txt.ts` | #10 SEO |
-| `docs/adr/` | #12 ADRs semilla |
+| `docs/adr/` | #12 seed ADRs |
 
-**No se porta**: sus colecciones de contenido (`src/content.config.ts`, talladas
-a medida de ese centro), su paleta y fuentes, `PaginaFicha.astro`,
-`WhatsAppFloat`, `InstagramFloat`, y todo lo específico del cliente.
+**Not ported**: its content collections (`src/content.config.ts`, tailored to
+that practice), its palette and fonts, `PaginaFicha.astro`, `WhatsAppFloat`,
+`InstagramFloat`, and everything client-specific.
 
-Y dos avisos sobre la referencia: pasito va en **Astro 5.18.2** y esto nace en
-**7.x** — lo que se extraiga hay que adaptarlo, no copiarlo literal (los cambios
-que nos afectan están listados en el #1). Pasito **no tiene oxlint ni typecheck
-enchufado**: el #2 es trabajo nuevo, ahí no hay nada que leer.
+And two warnings about the reference: pasito runs on **Astro 5.18.2** and this
+was born on **7.x** — whatever is extracted has to be adapted, not copied
+literally (the changes that affect us are listed in #1). Pasito **has no oxlint
+or typecheck wired in**: #2 is new work, there's nothing to read there.
 
 ---
 
-## La puerta de calidad
+## The quality gate
 
-**`pnpm check` verde antes de cada commit.** Es el único comando que hay que
-recordar: encadena los pasos de la tabla de abajo —que es donde se mantienen,
-en un solo sitio— y falla con el primero que falle. Lo que corre cada pieza y por qué está elegida
-así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
+**`pnpm check` green before every commit.** It's the only command to remember:
+it chains the steps in the table below —which is where they're maintained, in
+a single place— and fails on the first one that fails. What each piece runs and
+why it was chosen that way, in [ADR-0002](docs/adr/0002-static-gate-on-oxc.md).
 
-| Comando | Cuándo | Dónde corre | Qué exige |
+| Command | When | Where it runs | What it requires |
 |---|---|---|---|
-| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, **las pruebas de `scripts/`** (las de `check.mjs` y la que impide versionar la ruta del disco de alguien), build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
-| `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`). **En la plantilla misma, no**: ahí ese workflow corre `pnpm check` y no publica | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos, así que aquí el icono de relleno frena la publicación |
+| `pnpm check` | before every commit | locally, and on **every pull request** (`.github/workflows/pull-request.yml`) | lint, format, types, **the `scripts/` tests** (those for `check.mjs` and the one that prevents versioning someone's disk path), build and **regression** on `dist/`: internal links to routes nobody declared (typos), URLs to a host that isn't the site's, `og:image` pointing to a nonexistent file, missing sitemap or `robots.txt`, a `Sitemap:` that doesn't resolve, sitemap URLs outside their canonical form and a space before a punctuation mark in the served text. Pending bootstrap work **warns, doesn't fail**: a route declared but not built, and the template icon not yet replaced |
+| `pnpm check:release` | before publishing | on the **push to `main`**, ahead of the deploy (`.github/workflows/deploy.yml`). **Not in the template itself**: there that workflow runs `pnpm check` and doesn't publish | the same plus **coverage**: every route in `NAV` and `EXTRA_ROUTES` exists in `dist/`. Warnings become failures, so here the placeholder icon blocks publishing |
 
-La asimetría de la columna de la derecha es el reparto entero: una ruta
-declarada en `config.ts` que aún no tiene página **deja pasar la PR** y **frena
-la publicación**. Es deliberado — así se puede declarar la navegación antes de
-escribir las páginas sin tener la rama en rojo— y está comprobado sembrando esa
-ruta: `pnpm check` sale con 0 y un aviso, `pnpm check:release` con 1.
+The asymmetry in the right-hand column is the whole split: a route declared in
+`config.ts` that doesn't have a page yet **lets the PR through** and **blocks
+publishing**. It's deliberate — that way you can declare the navigation before
+writing the pages without having the branch red— and it was checked by seeding
+that route: `pnpm check` exits with 0 and a warning, `pnpm check:release` with
+1.
 
-Y una consecuencia que conviene saber antes de correr nada: **este repo, sin
-estrenar, no pasa su propia puerta de publicación** — el icono que entrega es un
-marcador con freno (#35). La que tiene que estar verde al commitear y en cada
-pull request es `pnpm check`; el porqué y lo sembrado, en
-[`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md). Por eso
-mismo, en la plantilla `deploy.yml` no publica y corre `pnpm check`: un rojo en
-su `main` es un fallo de verdad, no el icono
-([`docs/contexto/ci.md`](docs/contexto/ci.md)).
+And a consequence worth knowing before running anything: **this repo, before
+starting a site from it, doesn't pass its own publishing gate** — the icon it
+ships is a placeholder with a brake (#35). The one that has to be green on
+commit and on every pull request is `pnpm check`; the why and what was seeded,
+in [`docs/context/dist-check.md`](docs/context/dist-check.md). For that same
+reason, in the template `deploy.yml` doesn't publish and runs `pnpm check`: a
+red on its `main` is a real failure, not the icon
+([`docs/context/ci.md`](docs/context/ci.md)).
 
-Las dos comparten un tercer script, `pnpm check:previo` —todo lo que enumera
-la tabla de arriba menos el chequeo sobre `dist/`—, que no se corre a mano: está para que las dos puertas no
-puedan divergir al editar una sola. Las pruebas van ahí —y delante del build—
-por lo que explica
-[`docs/contexto/puerta-estatica.md`](docs/contexto/puerta-estatica.md).
+Both share a third script, `pnpm check:pre` —everything the table above lists
+except the dist check—, which isn't run by hand: it exists so the two gates
+can't diverge when only one is edited. The tests go there —and ahead of the
+build— for the reasons explained in
+[`docs/context/static-gate.md`](docs/context/static-gate.md).
 
-Si algo sale desalineado, no se arregla a mano: `pnpm format` lo formatea.
+If something comes out misaligned, don't fix it by hand: `pnpm format` formats
+it.
 
-### Qué revisa cada capa — y qué no revisa nadie
+### What each layer checks — and what nobody checks
 
-Esto es lo importante para un agente: **la puerta no opina sobre el marcado de
-los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
-`---`; la plantilla se le queda fuera, igual que en `.vue` y `.svelte`.
+This is the important part for an agent: **the gate has no opinion on the
+markup of `.astro` files**. Oxlint only reads the script block, the
+*frontmatter* between `---`; the template is left out, just as in `.vue` and
+`.svelte`.
 
-| Capa | Qué cubre |
+| Layer | What it covers |
 |---|---|
-| `oxlint` | JS/TS del *frontmatter* y de `scripts/`. Las reglas con tipos (vía `tsrs`) solo alcanzan `.ts` y `.mjs` |
-| `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.jsonc` (conserva los comentarios), `.css`. El markdown queda fuera a propósito |
-| `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
-| compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
-| `scripts/check.mjs` | enlaces internos, cobertura de rutas, coherencia de dominio, el SEO que falla en silencio (sitemap, `robots.txt`, `og:image`), el espaciado de la puntuación en el **texto** emitido y el icono de relleno sin sustituir, sobre `dist/` |
-| `node --test` (`pnpm test`) | **al propio `check.mjs`**: cada una de sus comprobaciones tiene un caso que falla y uno que pasa, sobre un `dist/` de mentira montado en un directorio temporal (`scripts/check.test.mjs`). Es la capa que impide que la fila de arriba se convierta en una red que ya no está sin que nada se ponga rojo |
-| `node --test` (`pnpm test`) | **al repo como plantilla pública**: ningún fichero versionado contiene `/Users/<nombre>/` ni `/home/<nombre>/` (`scripts/rutas-de-maquina.test.mjs`, #50). Lo que es de una máquina va en `.claude/settings.local.json`. No mira secretos: eso sigue sin dueño ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md)) |
-| **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`**. La única regla de prosa que sí tiene dueño es el espaciado de la puntuación, y lo tiene porque el defecto no está en el `.astro` sino en el HTML emitido, que es el seam de `check.mjs` ([`docs/contexto/legales.md`](docs/contexto/legales.md)) |
-| **nadie** | **el SVG del icono** (`public/favicon.svg`). `oxfmt` no entra en `.svg`, Astro lo copia sin leerlo y `check.mjs` solo busca dentro la marca de la plantilla: un comentario XML con un doble guion lo invalida y el fallo no aparece hasta el navegador (pasó, ver [`docs/contexto/config-y-layout.md`](docs/contexto/config-y-layout.md)) |
-| **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar. Su **comportamiento** sí se puede observar en local, que es otra cosa: `wrangler dev` + `curl`, receta en [`docs/contexto/seo.md`](docs/contexto/seo.md) |
-| **nadie** | **si el CDN sirve de verdad lo que hay en `dist/`**. El seam de la puerta es el disco, y `/robots.txt` es el caso donde no basta: existe como fichero y aun así podría llegar redirigido a `/robots.txt/`. Se mide con `curl` (misma receta) |
-| **nadie** | **el YAML de `.github/`**: ni los workflows ni `dependabot.yml`. `oxfmt` no entra en `.yml` y la puerta no lo abre: un workflow mal indentado pasa `pnpm check` y falla en GitHub, y una clave inventada en `dependabot.yml` no falla en ninguna parte — solo aparece en el log del bot. Y la puerta **no puede** cubrir los workflows, porque quien la corre es el propio workflow (ver [`docs/contexto/ci.md`](docs/contexto/ci.md)) |
+| `oxlint` | JS/TS in the *frontmatter* and in `scripts/`. Type-aware rules (via `tsrs`) only reach `.ts` and `.mjs` |
+| `oxfmt` | formatting of `.astro` (template included), `.ts`, `.mjs`, `.json`, `.jsonc` (keeps the comments), `.css`. Markdown is left out on purpose |
+| `astro check` | types in `.astro`, `.ts` and `.mjs` (including those in `scripts/`): component props, collection schemas, imports that don't resolve, names a module doesn't export |
+| Astro 7 compiler | invalid markup: an unclosed tag is a build error |
+| `scripts/check.mjs` | internal links, route coverage, domain consistency, the SEO that fails silently (sitemap, `robots.txt`, `og:image`), punctuation spacing in the emitted **text** and the placeholder icon not yet replaced, on `dist/` |
+| `node --test` (`pnpm test`) | **`check.mjs` itself**: each of its checks has a failing case and a passing case, on a fake `dist/` built in a temporary directory (`scripts/check.test.mjs`). It's the layer that stops the row above from turning into a safety net that's no longer there without anything going red |
+| `node --test` (`pnpm test`) | **the repo as a public template**: no versioned file contains `/Users/<name>/` or `/home/<name>/` (`scripts/machine-routes.test.mjs`, #50). Anything machine-specific goes in `.claude/settings.local.json`. It doesn't look for secrets: that still has no owner ([ADR-0012](docs/adr/0012-public-repo-with-mit-license.md)) |
+| **nobody** | **template rules: a11y, attribute order, `<img>` without `alt`**. The only prose rule that does have an owner is punctuation spacing, and it has one because the defect isn't in the `.astro` but in the emitted HTML, which is `check.mjs`'s seam ([`docs/context/legal.md`](docs/context/legal.md)) |
+| **nobody** | **the icon's SVG** (`public/favicon.svg`). `oxfmt` doesn't touch `.svg`, Astro copies it without reading it and `check.mjs` only looks inside it for the template marker: an XML comment with a double hyphen invalidates it and the failure doesn't show up until the browser (it happened, see [`docs/context/config-and-layout.md`](docs/context/config-and-layout.md)) |
+| **nobody** | **the syntax of `public/_redirects` and `public/_headers`**. Neither the gate nor `wrangler --dry-run`: a garbage line passes both silently (measured, in [`docs/context/cloudflare.md`](docs/context/cloudflare.md)). Errors are reported by Cloudflare on deploy. Their **behaviour** can be observed locally, which is a different thing: `wrangler dev` + `curl`, recipe in [`docs/context/seo.md`](docs/context/seo.md) |
+| **nobody** | **whether the CDN really serves what's in `dist/`**. The gate's seam is the disk, and `/robots.txt` is the case where that isn't enough: it exists as a file and could still arrive redirected to `/robots.txt/`. It's measured with `curl` (same recipe) |
+| **nobody** | **the YAML in `.github/`**: neither the workflows nor `dependabot.yml`. `oxfmt` doesn't touch `.yml` and the gate doesn't open it: a badly indented workflow passes `pnpm check` and fails on GitHub, and a made-up key in `dependabot.yml` fails nowhere — it only shows up in the bot's log. And the gate **can't** cover the workflows, because what runs it is the workflow itself (see [`docs/context/ci.md`](docs/context/ci.md)) |
 
-Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
-`<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú. Lo
-mismo si tocas los dos ficheros de Cloudflare.
+Practical consequence: if you write markup, **nothing is going to warn you**
+about an `<img>` without `alt` or a `<button>` without an accessible name.
+Check it yourself. Same if you touch the two Cloudflare files.
 
-El seam de `scripts/check.mjs` es `dist/`, no el código: se comprueba lo que de
-verdad se va a servir. Su cabecera explica las dos puertas y, más útil para un
-agente, **lo que no puede ver**. Las rutas que espera no se mantienen ahí: las
-lee de `src/config.ts`, que importa de verdad — así que añadir una página es
-declararla en `NAV` o `RUTAS_EXTRA` y nada más.
+The seam of `scripts/check.mjs` is `dist/`, not the code: it checks what is
+really going to be served. Its header explains the two gates and, more useful
+for an agent, **what it can't see**. The routes it expects aren't maintained
+there: it reads them from `src/config.ts`, which it actually imports — so adding
+a page means declaring it in `NAV` or `EXTRA_ROUTES` and nothing else.
 
 ---
 
 ## Tickets
 
-Viven como **GitHub issues en este repo**. No hay markdown local de tickets.
+They live as **GitHub issues in this repo**. There is no local markdown for
+tickets.
 
 ```sh
-gh issue list                 # el frente de trabajo
-gh issue view <n>             # leer un ticket entero
-gh issue comment <n> -b "…"   # dejar constancia de una decisión
+gh issue list                 # the work front
+gh issue view <n>             # read a whole ticket
+gh issue comment <n> -b "…"   # record a decision
 ```
 
-El resto —dónde va la especificación larga de una tanda, cómo se marca el
-estado, dónde se comenta, qué **no** va en un ticket— vive en un solo sitio,
-[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), que es lo que
-leen los skills. Incluido el aviso de en qué se diferencia esto de pasito, que
-es donde muerde si vienes de allí.
+The rest —where a batch's long spec goes, how status is marked, where to
+comment, what does **not** go in a ticket— lives in a single place,
+[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), which is what
+the skills read. Including the warning about how this differs from pasito,
+which is where it bites if you come from there.
 
-### Al mergear, el ticket se cierra solo — pero la palabra clave va en inglés
+### On merge, the ticket closes itself — but only with the English keyword
 
-El cuerpo de la pull request abre con la referencia al ticket, y **se escribe
-`Closes #<n>`, en inglés**, aunque todo lo demás del repo vaya en castellano:
+The pull request body opens with the ticket reference, and **it's written
+`Closes #<n>`**:
 
 ```
 Closes #5.
 
-Deja el sitio desplegable en Cloudflare…
+Makes the site deployable on Cloudflare…
 ```
 
-Es la única excepción deliberada a la convención de «castellano en todo», y
-tiene una razón que no se ve: esa línea no es prosa, **es una instrucción para
-GitHub**, y GitHub solo reconoce el juego de palabras clave en inglés
+It used to be the one deliberate exception back when the repo was written in
+Spanish; now it's simply consistent with everything else, but the reason behind
+it doesn't show: that line isn't prose, **it's an instruction to GitHub**, and
+GitHub only recognizes the English keyword set
 (`close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
-`resolve`/`resolves`/`resolved`). Escrito en castellano —«Cierra #5»— queda un
-enlace bonito que **no cierra nada**, y el modo de fallar es el malo: la PR se
-mergea, el trabajo entra en `main`, y el ticket se queda abierto fingiendo que
-hay trabajo pendiente. Pasó con el #5, y los anteriores se fueron cerrando a
-mano sin que nadie notara que el automatismo no existía.
+`resolve`/`resolves`/`resolved`). Written in another language —"Cierra #5"— it
+leaves a nice link that **closes nothing**, and the failure mode is the bad
+one: the PR is merged, the work lands on `main`, and the ticket stays open
+pretending there's work pending. It happened with #5, and the earlier ones
+were closed by hand without anyone noticing the automation didn't exist.
 
-Dos cosas que conviene saber antes de apoyarse en esto:
+A few things worth knowing before relying on this:
 
-- **El CI comprueba que la línea esté, pero solo su forma.** El primer paso de
-  `.github/workflows/pull-request.yml` casa el cuerpo de la PR contra las nueve
-  palabras clave y deja la rama en rojo si no aparece ninguna. No comprueba que
-  el número sea el ticket correcto, y basta **mencionar** la palabra clave en
-  cualquier parte del cuerpo para pasar: un cuerpo que discuta esta convención
-  pasa el guard sin cerrar nada. El regex, las formas con las que se comprobó y
-  la salida si algún día molesta, en
-  [`docs/contexto/ci.md`](docs/contexto/ci.md).
-- **Dependabot está eximido; las PRs de personas, no.** El paso lleva un `if`
-  por autor de la PR: el bot no puede escribir `Closes #n` —su cuerpo describe
-  un bump— y sin la exención sus actualizaciones nacerían en rojo para siempre.
-  Por qué por autor y no por `github.actor`, por qué nadie se exime poniéndose
-  el nombre, y por qué el `if` va en el paso y no en el job, en
-  [`docs/contexto/ci.md`](docs/contexto/ci.md).
-- **Solo cierra si la PR va contra la rama por defecto.** Aquí todas van a
-  `main`, así que no estorba — pero si algún día se trabaja sobre una rama de
-  integración, el cierre deja de ocurrir y vuelve a hacerse a mano.
+- **CI checks that the line is there, but only its form.** The first step of
+  `.github/workflows/pull-request.yml` matches the PR body against the nine
+  keywords and turns the branch red if none appears. It doesn't check that the
+  number is the right ticket, and merely **mentioning** the keyword anywhere in
+  the body is enough to pass: a body that discusses this convention passes the
+  guard without closing anything. The regex, the forms it was tested with and
+  the way out if it ever gets in the way, in
+  [`docs/context/ci.md`](docs/context/ci.md).
+- **Dependabot is exempt; people's PRs are not.** The step has an `if` on the
+  PR author: the bot can't write `Closes #n` —its body describes a bump— and
+  without the exemption its updates would be born red forever. Why by author
+  and not by `github.actor`, why nobody can exempt themselves by taking that
+  name, and why the `if` goes on the step and not on the job, in
+  [`docs/context/ci.md`](docs/context/ci.md).
+- **It only closes if the PR targets the default branch.** Here they all go to
+  `main`, so it doesn't get in the way — but if one day work happens on an
+  integration branch, the closing stops happening and goes back to being done
+  by hand.
 
-Un ticket que no se cierra con el merge —porque su *Hecho cuando* delega una
-casilla en otro ticket, por ejemplo— se cierra a mano con `gh issue close <n>
--c "…"` dejando dicho por qué.
+A ticket that doesn't close with the merge —because its *Done when* delegates a
+checkbox to another ticket, for example— is closed by hand with
+`gh issue close <n> -c "…"`, stating why.
 
-### El merge también borra la rama, pero solo la de GitHub
+### The merge also deletes the branch, but only GitHub's
 
-El repo tiene `delete_branch_on_merge` activado, así que al fusionar la PR
-GitHub borra su rama *head*. **No se deduce leyendo el repo** —es un ajuste del
-lado de GitHub— y por eso está escrito aquí: sin esta línea, lo normal es dejar
-las ramas sin tocar hasta que se juntan, o correr un `git push origin --delete`
-que ya no hace nada.
+The repo has `delete_branch_on_merge` enabled, so when the PR is merged GitHub
+deletes its *head* branch. **It can't be deduced by reading the repo** —it's a
+GitHub-side setting— and that's why it's written here: without this line, the
+usual thing is to leave branches untouched until they pile up, or to run a
+`git push origin --delete` that no longer does anything.
 
-Lo que el ajuste **no** cubre, que es la parte que hay que saber:
+What the setting does **not** cover, which is the part you need to know:
 
-- **Solo actúa en merges futuros.** Las ramas que ya están en GitHub no se van
-  solas: el día que se activó el ajuste quedaron dieciséis de tickets ya
-  fusionados, y vaciarlas es una limpieza aparte.
-- **No borra nada de tu máquina.** Borra la rama en GitHub, no la copia local ni
-  el worktree, así que el `ExitWorktree` con `remove` del final del ticket sigue
-  haciendo falta. Lo que se ahorra es el borrado de la rama remota, no la
-  limpieza local.
-- **Deja la rama local apuntando a una remota que ya no existe.** Lo que
-  mantiene limpio el `git branch -r` es `git fetch --prune`, o ponerlo de serie
-  con `git config fetch.prune true`.
-- **Una PR cerrada sin fusionar conserva su rama.** Descartar trabajo no es lo
-  mismo que terminarlo, y ahí el borrado es decisión de quien lo descarta.
+- **It only acts on future merges.** Branches already on GitHub don't go away
+  on their own: the day the setting was enabled there were sixteen left from
+  already-merged tickets, and clearing them is a separate cleanup.
+- **It deletes nothing on your machine.** It deletes the branch on GitHub, not
+  the local copy or the worktree, so the `ExitWorktree` with `remove` at the
+  end of the ticket is still needed. What it saves is deleting the remote
+  branch, not the local cleanup.
+- **It leaves the local branch tracking a remote that no longer exists.** What
+  keeps `git branch -r` clean is `git fetch --prune`, or making it the default
+  with `git config fetch.prune true`.
+- **A PR closed without merging keeps its branch.** Discarding work isn't the
+  same as finishing it, and there the deletion is up to whoever discards it.
 
-### `main` está protegido, y eso no se deduce leyendo el repo
+### `main` is protected, and that can't be deduced by reading the repo
 
-**No hay push directo a `main`. GitHub lo rechaza.** Trabajar por pull request
-dejó de ser una costumbre que había que recordar y es un requisito mecánico: un
-ruleset sobre `main` exige que el cambio entre por una PR y que el job `puerta`
-de `.github/workflows/pull-request.yml` esté **verde**.
+**There's no direct push to `main`. GitHub rejects it.** Working via pull
+request stopped being a habit you had to remember and became a mechanical
+requirement: a ruleset on `main` requires the change to come in through a PR
+and the `puerta` job of `.github/workflows/pull-request.yml` to be **green**.
 
-Es el mismo tipo de ajuste que el borrado de rama de arriba —vive del lado de
-GitHub, no en un fichero de aquí— y por eso está escrito. Lo que lo desbloqueó
-fue hacer el repo público: en privado con plan gratuito, las dos APIs que hacen
-falta —rulesets y branch protection— contestan un **403** que manda pagar Pro o
-hacer público el repo. La
-decisión entera, con lo que se miró antes de publicar, está en el
-[ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md); el cómo de la regla,
-en [`docs/contexto/ci.md`](docs/contexto/ci.md).
+It's the same kind of setting as the branch deletion above —it lives on
+GitHub's side, not in a file here— and that's why it's written down. What
+unblocked it was making the repo public: private on the free plan, the two APIs
+needed —rulesets and branch protection— answer with a **403** telling you to
+pay for Pro or make the repo public. The
+whole decision, with what was checked before going public, is in
+[ADR-0012](docs/adr/0012-public-repo-with-mit-license.md); how the rule works,
+in [`docs/context/ci.md`](docs/context/ci.md).
 
-Qué cambia al trabajar, en concreto:
+What changes when working, concretely:
 
-- **El `pnpm check` local sigue siendo lo que ahorra el viaje**, no lo que
-  autoriza el merge. La diferencia es de minutos: en local falla en segundos, en
-  el CI cuesta un ciclo entero de runner. La regla no sustituye a la puerta de
-  antes de cada commit; hace caro saltársela.
-- **Una rama que no pasa la puerta no entra, y punto.** No hay la salida de
-  «fusiono ahora y lo arreglo en `main`», que es precisamente la que publicaba
-  roto: `main` despliega en cada push.
-- **No hay bypass, ni para el dueño.** El ruleset va sin actores exentos a
-  propósito (`bypass_actors: []`), porque el repo tiene un solo administrador:
-  eximir al rol de admin habría dejado la regla en un cartel que no frena a la
-  única persona que puede saltársela, que es justo el estado que esto venía a
-  terminar. Lo único que queda por encima de la regla es **cambiar la regla**,
-  que se hace con su porqué escrito y no de pasada.
-- **Un job saltado cuenta como aprobado**, y por eso el `if` de Dependabot del
-  apartado anterior tiene que seguir en el **paso** y no en el job. Mover ese
-  `if` abriría la puerta sin poner nada rojo; el porqué, en
-  [`ci.md`](docs/contexto/ci.md).
+- **The local `pnpm check` is still what saves the round trip**, not what
+  authorizes the merge. The difference is minutes: locally it fails in
+  seconds, in CI it costs a whole runner cycle. The rule doesn't replace the
+  before-every-commit gate; it makes skipping it expensive.
+- **A branch that doesn't pass the gate doesn't get in, period.** There's no
+  "merge now and fix it on `main`" way out, which is precisely the one that
+  published broken builds: `main` deploys on every push.
+- **No bypass, not even for the owner.** The ruleset has no exempt actors on
+  purpose (`bypass_actors: []`), because the repo has a single admin:
+  exempting the admin role would have turned the rule into a sign that doesn't
+  stop the only person who can skip it, which is exactly the state this was
+  meant to end. The only thing above the rule is **changing the rule**, which
+  is done with its why written down and not in passing.
+- **A skipped job counts as passed**, and that's why the Dependabot `if` from
+  the previous section has to stay on the **step** and not on the job. Moving
+  that `if` would open the gate without turning anything red; the why, in
+  [`ci.md`](docs/context/ci.md).
 
 ---
 
-## Qué espera el repo de los skills
+## What the repo expects from skills
 
-Los *skills* que orquestan el trabajo —`/implement`, `/domain-modeling`,
-`/wayfinder`, `/code-review`— **vienen de plugins del usuario, no de este
-repo**. No los busques aquí: no están, y su ausencia no es un hueco que haya que
-rellenar. Lo que el repo aporta es el par de ficheros que esos skills leen para
-saber cómo es *este* repo, y eso sí está:
+The *skills* that orchestrate the work —`/implement`, `/domain-modeling`,
+`/wayfinder`, `/code-review`— **come from user plugins, not from this repo**.
+Don't look for them here: they aren't here, and their absence isn't a gap to
+fill. What the repo contributes is the pair of files those skills read to know
+what *this* repo is like, and those are here:
 
-| El skill pregunta | El repo responde en |
+| The skill asks | The repo answers in |
 |---|---|
-| ¿dónde está el issue tracker y cómo se opera? | [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) |
-| ¿dónde está la documentación de dominio? | [`docs/agents/domain.md`](docs/agents/domain.md) |
-| ¿qué comando es la puerta de calidad? | este fichero, [«La puerta de calidad»](#la-puerta-de-calidad) |
-| ¿cómo se trabaja al implementar un ticket? | [`CLAUDE.md`](CLAUDE.md) — en un git worktree |
+| where is the issue tracker and how is it operated? | [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) |
+| where is the domain documentation? | [`docs/agents/domain.md`](docs/agents/domain.md) |
+| which command is the quality gate? | this file, ["The quality gate"](#the-quality-gate) |
+| how do you work when implementing a ticket? | [`CLAUDE.md`](CLAUDE.md) — in a git worktree |
 
-Los dos ficheros de `docs/agents/` están escritos **para un skill, no para una
-persona**: son instrucciones operativas, y si cambia una convención del repo hay
-que cambiarlas ahí y no solo aquí. Un skill que lea `issue-tracker.md` y escriba
-en `.scratch/` no se ha equivocado él: se ha quedado desactualizado el fichero.
+The two files in `docs/agents/` are written **for a skill, not for a person**:
+they're operational instructions, and if a repo convention changes they have to
+be changed there and not just here. A skill that reads `issue-tracker.md` and
+writes to `.scratch/` hasn't made a mistake: the file has gone stale.
 
-Si trabajas sin esos plugins, nada de lo anterior deja de valer: son los mismos
-ficheros que necesita cualquier agente para orientarse.
+If you work without those plugins, none of the above stops applying: they're
+the same files any agent needs to find its way around.
 
 ---
 
-## Convenciones
+## Conventions
 
-- **Castellano** en todo: código, comentarios, commits, documentación, issues.
-  Las excepciones son todas del mismo tipo —texto que escribe GitHub o que
-  GitHub lee— y son tres: el `Closes #<n>` del cuerpo de una pull request; el
-  asunto de los commits de Dependabot («Bump the dependencias group with 3
-  updates»), que viene en inglés y no se puede traducir; y el `LICENSE`, que es
-  el texto canónico de MIT y **se cita literal o no es esa licencia** — GitHub
-  lo lee para reconocerla ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md)).
-- **El comentario explica el *porqué*, no repite la línea.** Es el estilo de
-  pasito y es la razón de que su configuración se entienda un año después. Si un
-  comentario se limita a narrar lo que el código ya dice, sobra.
-- **Decisiones estructurales → [`docs/adr/`](docs/adr/)**, con el formato de
-  pasito: `Status` con fecha, `Owner`, Contexto, Decisión, Consecuencias, y
-  **cuándo deja de valer**. Un ADR posterior **revisa** a otro, no lo borra. Los
-  que la plantilla trae tomados están listados al final de
-  [`CONTEXT.md`](CONTEXT.md#las-decisiones-están-en-docsadr).
-- **Ningún dato del sitio duplicado**: dominio, contacto, navegación y titular
-  salen de `src/config.ts` (issue #4). Si un dato aparece dos veces, es un bug.
-- **Al implementar un ticket se trabaja en un git worktree** — ver
+- **English** for everything written to the repo or to GitHub: code,
+  identifiers, comments, commits, docs, ADRs, issues, PRs. The exception is
+  copy a site visitor sees —rendered page text and the placeholder values in
+  `src/config.ts`— and public routes (`/aviso-legal/`, `/contacto/`…), which
+  stay in Spanish because the template builds Spanish-language sites. Agents
+  reply to the owner in Spanish ([`CLAUDE.md`](CLAUDE.md#language)).
+- **The comment explains the *why*, it doesn't repeat the line.** It's pasito's
+  style and it's the reason its configuration still makes sense a year later.
+  If a comment just narrates what the code already says, it's redundant.
+- **Structural decisions → [`docs/adr/`](docs/adr/)**, in pasito's format:
+  `Status` with date, `Owner`, Context, Decision, Consequences, and **when it
+  stops holding**. A later ADR **revises** another one; it doesn't delete it.
+  The ones the template ships with are listed at the end of
+  [`CONTEXT.md`](CONTEXT.md#the-decisions-are-in-docsadr).
+- **No site datum duplicated**: domain, contact, navigation and owner come from
+  `src/config.ts` (issue #4). If a datum appears twice, it's a bug.
+- **When implementing a ticket you work in a git worktree** — see
   [`CLAUDE.md`](CLAUDE.md).

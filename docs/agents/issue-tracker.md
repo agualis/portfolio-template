@@ -1,126 +1,130 @@
 # Issue tracker: GitHub issues
 
-Los tickets de este repo son **GitHub issues**, y se manejan con `gh` desde la
-raíz del repo. **No hay markdown local de tickets**: ni `.scratch/`, ni
-`docs/tickets/`, ni una lista en el README.
+This repo's tickets are **GitHub issues**, and they're handled with `gh` from
+the repo root. **There is no local markdown for tickets**: no `.scratch/`, no
+`docs/tickets/`, no list in the README.
 
-> **Si vienes de `pasito-web`**: allí los issues son ficheros markdown bajo
-> `.scratch/<slug>/` y la especificación es `.scratch/<slug>/spec.md`. Aquí
-> **no**. El modo de fallar de confundirse es silencioso y caro: escribes la
-> especificación en `.scratch/`, el ticket de verdad sigue en GitHub, y nadie
-> nota que hay dos fuentes de verdad hasta que están en desacuerdo.
+Issues are written in **English** —title, body and comments—, like everything
+else in the repo; see the language convention in
+[`AGENTS.md`](../../AGENTS.md#conventions). Some older issues and labels are in
+Spanish; leave them as they are.
 
----
-
-## Las operaciones
-
-```sh
-gh issue list                          # el frente de trabajo
-gh issue list --label harness          # filtrado por área
-gh issue list --assignee @me           # lo que tengo cogido
-gh issue view <n>                      # leer un ticket entero
-gh issue view <n> --comments           # …con la conversación, que suele corregirlo
-gh issue create -t "…" -F cuerpo.md    # abrir un ticket
-gh issue comment <n> -b "…"            # dejar constancia de una decisión
-gh issue close <n> -c "…"              # cerrar a mano, diciendo por qué
-gh issue edit <n> --add-label calidad  # retocar etiquetas
-```
-
-**Lee siempre los comentarios, no solo el cuerpo.** El cuerpo de un issue se
-escribe una vez y envejece; las decisiones posteriores, los recortes de alcance
-y las rebanadas que se separaron a otro ticket viven en los comentarios. Es la
-diferencia con un fichero markdown, donde la conversación se edita en sitio.
+> **If you're coming from `pasito-web`**: there, issues are markdown files
+> under `.scratch/<slug>/` and the spec is `.scratch/<slug>/spec.md`. Here,
+> **no**. The failure mode of mixing them up is silent and expensive: you write
+> the spec in `.scratch/`, the real ticket stays on GitHub, and nobody notices
+> there are two sources of truth until they disagree.
 
 ---
 
-## Dónde vive la especificación larga: en un issue paraguas
-
-Cuando una tanda de trabajo necesita más contexto del que cabe en un ticket —el
-plan entero, el reparto en fases, lo que deliberadamente queda fuera—, **la
-especificación es el cuerpo de un issue paraguas, y los tickets cuelgan de él
-como sub-issues**:
+## The operations
 
 ```sh
-gh issue create -t "Tanda: …" -F spec.md        # el paraguas: la spec es su cuerpo
-gh issue create -t "…" -F ticket.md --parent 42 # un ticket de la tanda
-gh issue edit 42 --add-sub-issue 43,44          # o enganchar los que ya existen
-gh issue view 42                                # muestra sus sub-issues y su progreso
+gh issue list                          # the work front
+gh issue list --label harness          # filtered by area
+gh issue list --assignee @me           # what I've picked up
+gh issue view <n>                      # read a whole ticket
+gh issue view <n> --comments           # …with the conversation, which often corrects it
+gh issue create -t "…" -F body.md      # open a ticket
+gh issue comment <n> -b "…"            # record a decision
+gh issue close <n> -c "…"              # close by hand, saying why
+gh issue edit <n> --add-label calidad  # adjust labels (`calidad` = quality)
 ```
 
-Se eligió esto, y no un fichero en `docs/` ni un `.scratch/` reservado para
-especificaciones, por una razón concreta: **un fichero de especificación no
-tiene por qué estar de acuerdo con los tickets, y acaba no estándolo.** Los
-tickets se reparten, se recortan y se cierran en GitHub; el fichero se queda con
-el plan del primer día y hay que acordarse de actualizarlo a mano. Un paraguas
-no puede divergir de sus hijos porque GitHub le lleva el progreso, y acepta
-comentarios donde el plan se corrige al lado del ticket que lo corrigió.
+**Always read the comments, not just the body.** An issue's body is written
+once and ages; later decisions, scope cuts and slices split off into another
+ticket live in the comments. That's the difference from a markdown file, where
+the conversation is edited in place.
 
-Lo que **no** va en el paraguas:
+---
 
-- **Decisiones estructurales** → un ADR bajo [`docs/adr/`](../adr/). Un issue se
-  cierra y deja de leerse; un ADR es la memoria permanente del repo.
-- **Lo que se averiguó trabajando** → el fichero de su tema en
-  [`docs/contexto/`](../contexto/), indexado desde
+## Where the long spec lives: in an umbrella issue
+
+When a batch of work needs more context than fits in a ticket —the whole plan,
+the split into phases, what is deliberately left out—, **the spec is the body
+of an umbrella issue, and the tickets hang off it as sub-issues**:
+
+```sh
+gh issue create -t "Batch: …" -F spec.md        # the umbrella: the spec is its body
+gh issue create -t "…" -F ticket.md --parent 42 # a ticket in the batch
+gh issue edit 42 --add-sub-issue 43,44          # or attach existing ones
+gh issue view 42                                # shows its sub-issues and progress
+```
+
+This was chosen, and not a file in `docs/` or a `.scratch/` reserved for specs,
+for a concrete reason: **a spec file has no reason to agree with the tickets,
+and ends up not agreeing.** Tickets get split, trimmed and closed on GitHub;
+the file keeps the day-one plan and someone has to remember to update it by
+hand. An umbrella can't diverge from its children because GitHub tracks its
+progress, and it takes comments where the plan is corrected right next to the
+ticket that corrected it.
+
+What does **not** go in the umbrella:
+
+- **Structural decisions** → an ADR under [`docs/adr/`](../adr/). An issue gets
+  closed and stops being read; an ADR is the repo's permanent memory.
+- **What was found out while working** → its topic file in
+  [`docs/context/`](../context/), indexed from
   [`CONTEXT.md`](../../CONTEXT.md).
 
-Regla práctica: si algo tiene que seguir siendo verdad cuando el ticket esté
-cerrado, su sitio no es el ticket.
+Rule of thumb: if something has to stay true once the ticket is closed, the
+ticket is not its place.
 
 ---
 
-## Cuando un skill dice «publica esto en el issue tracker»
+## When a skill says "publish this to the issue tracker"
 
-`gh issue create`. Con `--parent <n>` si forma parte de una tanda que ya tiene
-paraguas. El cuerpo va por `-F fichero.md` o `-F -` (desde la entrada estándar),
-nunca por `-b` con un texto largo: escapar un cuerpo multilínea en la shell es
-una fuente de ruido que no paga.
+`gh issue create`. With `--parent <n>` if it's part of a batch that already has
+an umbrella. The body goes via `-F file.md` or `-F -` (from standard input),
+never via `-b` with a long text: escaping a multi-line body in the shell is a
+source of noise that doesn't pay off.
 
-Etiqueta el ticket al crearlo, con `--label`, usando las etiquetas que el repo
-ya tenga: **`gh label list` las lista con su descripción**, y es la consulta que
-hay que hacer en vez de inventar una etiqueta nueva o de fiarse de una lista
-escrita aquí, que envejecería.
+Label the ticket when creating it, with `--label`, using the labels the repo
+already has: **`gh label list` lists them with their description**, and it's
+the query to run instead of inventing a new label or trusting a list written
+here, which would age.
 
-## Cuando un skill dice «trae el ticket relevante»
+## When a skill says "fetch the relevant ticket"
 
-`gh issue view <n> --comments`. El usuario normalmente pasa el número.
+`gh issue view <n> --comments`. The user normally passes the number.
 
-## Cuando un skill habla de «estado» o de «triage»
+## When a skill talks about "status" or "triage"
 
-GitHub solo tiene **abierto** y **cerrado**, y aquí no se inventan etiquetas de
-estado para rellenar el hueco. Lo que hay en su lugar:
+GitHub only has **open** and **closed**, and here we don't invent status labels
+to fill the gap. What there is instead:
 
-- **Cogido**: `gh issue edit <n> --add-assignee @me`.
-  `gh issue list --assignee @me` es la respuesta a «qué estaba haciendo».
-- **En marcha**: la pull request abierta que dice `Closes #<n>` en su cuerpo.
-  `gh pr list` es la verdad sobre lo que está a medias; una etiqueta «en
-  progreso» solo añade algo que olvidar de quitar.
-- **Bloqueado**: la relación nativa, no una frase en el cuerpo:
-  `gh issue edit <n> --add-blocked-by <m>`. Sale en `gh issue view`.
-- **Terminado**: lo cierra el merge, por la palabra clave en inglés del cuerpo
-  de la PR. El porqué, y los dos casos en que no ocurre, en
-  [`AGENTS.md`](../../AGENTS.md#al-mergear-el-ticket-se-cierra-solo--pero-la-palabra-clave-va-en-inglés).
+- **Picked up**: `gh issue edit <n> --add-assignee @me`.
+  `gh issue list --assignee @me` is the answer to "what was I doing".
+- **In progress**: the open pull request that says `Closes #<n>` in its body.
+  `gh pr list` is the truth about what's half-done; an "in progress" label
+  only adds something to forget to remove.
+- **Blocked**: the native relationship, not a sentence in the body:
+  `gh issue edit <n> --add-blocked-by <m>`. It shows in `gh issue view`.
+- **Done**: the merge closes it, via the keyword in the PR body. The why, and
+  the two cases where it doesn't happen, in
+  [`AGENTS.md`](../../AGENTS.md#on-merge-the-ticket-closes-itself--but-only-with-the-english-keyword).
 
 ---
 
-## Operaciones de *wayfinding*
+## *Wayfinding* operations
 
-Las usa `/wayfinder`, que **no vive en este repo** (viene de un plugin del
-usuario; ver [«Qué espera el repo de los skills»](../../AGENTS.md#qué-espera-el-repo-de-los-skills)).
-Su modelo —un **mapa** con un **hijo** por pregunta abierta— se mapea sobre
-GitHub así, sin crear ningún fichero:
+Used by `/wayfinder`, which **doesn't live in this repo** (it comes from a user
+plugin; see ["What the repo expects from skills"](../../AGENTS.md#what-the-repo-expects-from-skills)).
+Its model —a **map** with one **child** per open question— maps onto GitHub
+like this, without creating any file:
 
-| En el modelo del skill | Aquí |
+| In the skill's model | Here |
 |---|---|
-| **Mapa** (notas, decisiones hasta ahora, niebla) | el **issue paraguas** de la tanda: su cuerpo |
-| **Ticket hijo** | un **sub-issue** del paraguas (`gh issue create --parent <n>`) |
-| **Tipo** (`research` / `prototype` / `grilling` / `task`) | una línea `Tipo:` al principio del cuerpo |
-| **Bloqueos** | `gh issue edit <n> --add-blocked-by <m>` |
-| **Frontera** | `gh issue view <paraguas> --json subIssues` da los hijos y su estado; de cada candidato abierto, sus asignados y sus bloqueos salen de su propio `gh issue view <hijo>`. Gana el número más bajo que esté abierto, libre y desbloqueado |
-| **Coger** | `gh issue edit <n> --add-assignee @me`, **antes** de empezar |
-| **Resolver** | la respuesta como comentario (`gh issue comment <n>`), y luego `gh issue close <n>` |
-| **Puntero de contexto** | un comentario en el **paraguas**: el resumen en una línea y el enlace al hijo |
+| **Map** (notes, decisions so far, fog) | the batch's **umbrella issue**: its body |
+| **Child ticket** | a **sub-issue** of the umbrella (`gh issue create --parent <n>`) |
+| **Type** (`research` / `prototype` / `grilling` / `task`) | a `Type:` line at the start of the body |
+| **Blockers** | `gh issue edit <n> --add-blocked-by <m>` |
+| **Frontier** | `gh issue view <umbrella> --json subIssues` gives the children and their state; for each open candidate, its assignees and blockers come from its own `gh issue view <child>`. The lowest number that is open, unassigned and unblocked wins |
+| **Claim** | `gh issue edit <n> --add-assignee @me`, **before** starting |
+| **Resolve** | the answer as a comment (`gh issue comment <n>`), then `gh issue close <n>` |
+| **Context pointer** | a comment on the **umbrella**: the one-line summary and the link to the child |
 
-Dos avisos sobre esto. El estado de un hijo es `open` o `closed` y nada más, así
-que **la respuesta tiene que estar escrita en el comentario antes de cerrarlo**:
-el cierre no guarda nada. Y un ticket sin asignar no es necesariamente libre —
-mira si hay una PR abierta contra él.
+Two warnings about this. A child's state is `open` or `closed` and nothing
+else, so **the answer has to be written in the comment before closing it**:
+closing stores nothing. And an unassigned ticket isn't necessarily free —
+check whether there's an open PR against it.
