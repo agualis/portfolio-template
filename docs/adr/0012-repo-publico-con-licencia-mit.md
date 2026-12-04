@@ -194,3 +194,66 @@ Lo que queda sin comprobar, a sabiendas: que el check exigido siga llamándose
 como el job. Eso no se puede verificar de una vez —se rompe el día que alguien
 renombre el job— y por eso está escrito como gotcha en
 [`ci.md`](../contexto/ci.md) en vez de como comprobación aquí.
+
+## Adenda (2026-12-04) — La verificación no miró las rutas (#50)
+
+**Lo que se escapó.** La revisión de «qué se publica» buscó secretos y
+marcadores, y no buscó **rutas**. Se publicaron cuatro ficheros con la ruta
+absoluta de la copia local de `pasito-web` en el disco del autor
+(`/Users/<usuario>/pasito/web`): `.claude/settings.json` —en `deny` y en
+`additionalDirectories`—, `AGENTS.md`, `CLAUDE.md` y el valor por defecto de
+`scripts/hooks/guard-referencia.sh`. `settings.json` traía además un permiso
+`gh api` con el nombre de este repo escrito literal.
+
+Lo que pesaba no era el nombre de usuario, sino la herencia: una web nacida con
+«Use this template» recibía una configuración de agente que concedía acceso a un
+directorio que en su máquina no existe, nombraba el proyecto de un cliente ajeno
+y daba permiso sobre un repo que no es el suyo. Una configuración que miente
+sobre su entorno es peor que no tenerla, porque no falla: se queda ahí.
+
+**Lo que se hizo.**
+
+- **`.claude/settings.json` sigue versionado**, pero solo con lo que es de la
+  plantilla: los permisos de `pnpm`, `git` y `gh`, el hook y los worktrees. Lo
+  que es de una máquina —la ruta de la referencia, sus permisos, sus directorios
+  adicionales— va en `.claude/settings.local.json`, que no se commitea. Sacarlo
+  entero habría obligado a cada web a reescribir un arranque que sí le sirve.
+- **El permiso de `gh api` usa `{owner}/{repo}`**, que `gh` rellena con el repo
+  del directorio actual: el mismo texto es verdad aquí y en cada web derivada.
+- **La ruta tiene un nombre y no un valor**: `PORTFOLIO_REF_PATH`. Lo leen el
+  hook y los documentos, y cada máquina le da valor en su `settings.local.json`.
+  Sin valor, el hook no tiene qué proteger y deja pasar todo, que es lo correcto
+  en un clon sin `pasito-web` al lado.
+- **Y la comprobación que faltó ya no es un corte en el tiempo**:
+  `scripts/rutas-de-maquina.test.mjs` corre en `pnpm check` y falla si un
+  fichero versionado contiene `/Users/<nombre>/` o `/home/<nombre>/`. Los
+  secretos siguen sin vigilancia, como dice «Lo que esto NO resuelve».
+
+**El historial no se reescribe.** La ruta sigue en los commits anteriores al
+#50, y se queda ahí a sabiendas:
+
+- **Lo que hay dentro es un nombre de usuario, no una credencial.** No abre
+  nada, y el correo del autor —que es más identificable— ya va en cada commit.
+- **No deshace nada.** El repo ya era público e indexable: un `git filter-repo`
+  quita la ruta del historial nuevo, no de los clones, cachés ni forks que ya la
+  tengan. Es el mismo argumento de [«Lo que se publicó, publicado
+  está»](#lo-que-se-publicó-publicado-está).
+- **Y cuesta caro.** Reescribe todos los SHA desde el primer commit, rompe los
+  enlaces a commits de los issues y las PRs ya fusionadas, y exige un push
+  forzado a `main` que el ruleset impide —habría que desactivar la regla
+  justo para esto—.
+
+No se reabre por verla en un `git log -p`. Se reabre si algún día lo que hay en
+el historial es **una credencial**, y entonces el remedio tampoco es reescribir:
+es revocarla.
+
+**Para la próxima vez que un repo de esta familia se haga público**, a la lista
+de [«Lo que se comprobó antes de publicar»](#lo-que-se-comprobó-antes-de-publicar-no-después)
+le falta esta línea. Se deja aquí y no allí, porque esa lista es el registro de
+lo que se miró aquel día; la búsqueda va sobre los ficheros y sobre el
+historial:
+
+```sh
+git grep -nIE '/(Users|home)/[A-Za-z0-9._-]+/'               # ficheros de hoy
+git log -p --all | grep -nE '/(Users|home)/[A-Za-z0-9._-]+/' # el historial
+```

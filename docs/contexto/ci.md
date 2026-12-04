@@ -301,12 +301,14 @@ confiar en el tic verde.
 Lo que enciende las actualizaciones de versión es el fichero en la rama por
 defecto, así que viaja con la plantilla. Los **avisos** de Dependabot y las
 *security updates* son un ajuste del repositorio y no van en ningún fichero.
-Medido el día del #37, en este repo:
+Medido el día del #37, en este repo —`{owner}/{repo}` lo rellena `gh` con el
+repo del directorio actual, así que los comandos valen igual en una web
+derivada, y es la forma que deja pasar el permiso de `.claude/settings.json`—:
 
 ```sh
-gh api -i repos/agualis/portfolio-template/vulnerability-alerts | head -1
+gh api -i repos/{owner}/{repo}/vulnerability-alerts | head -1
 # HTTP/2.0 404 Not Found   → avisos apagados
-gh api repos/agualis/portfolio-template/automated-security-fixes
+gh api repos/{owner}/{repo}/automated-security-fixes
 # {"enabled":false,"paused":false}
 ```
 
@@ -400,8 +402,8 @@ sobre `main`: que el cambio entre por una pull request, y que el check `puerta`
 reescribir su historial. Lo que hay puesto se lee así:
 
 ```sh
-gh api repos/agualis/portfolio-template/rulesets
-gh api repos/agualis/portfolio-template/rulesets/<id> --jq '.rules'
+gh api repos/{owner}/{repo}/rulesets
+gh api repos/{owner}/{repo}/rulesets/<id> --jq '.rules'
 ```
 
 Por qué se pudo poner solo ahora, y lo que se miró antes: el

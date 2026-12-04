@@ -45,16 +45,16 @@ decisión estructural, su sitio es un ADR bajo [`docs/adr/`](docs/adr/) y en
 ## ANDAMIO TEMPORAL · El proyecto de referencia
 
 > **Esta sección se borra al estrenar la plantilla** —es la primera casilla de
-> [«Qué borrar»](README.md#qué-borrar-de-la-plantilla), en el README—: contiene una
-> ruta absoluta de la máquina del autor y no debe viajar a las webs que nazcan
-> de aquí. Con ella se van `scripts/hooks/guard-referencia.sh` y, en
-> `.claude/settings.json`, su hook y el directorio adicional: la misma ruta vive
-> ahí.
+> [«Qué borrar»](README.md#qué-borrar-de-la-plantilla), en el README—: es el
+> mapa de un proyecto del que a tu web no le hace falta nada. Con ella se van
+> `scripts/hooks/guard-referencia.sh`, su prueba (`guard-referencia.test.mjs`,
+> al lado) y su enganche en el bloque `hooks` de `.claude/settings.json`.
 
 Casi todo lo que se construye aquí se **extrae** de la web de Terapia Pasito a
 Paso, que es el primer sitio real hecho con este stack:
 
-- **Copia local:** `/Users/cacaguate/pasito/web`
+- **Copia local:** la de `$PORTFOLIO_REF_PATH` — cada máquina la tiene en un
+  sitio y la declara una vez, [abajo](#cómo-se-configura-en-tu-máquina)
 - **GitHub:** [`agualis/pasito-web`](https://github.com/agualis/pasito-web)
 
 ### Es de SOLO LECTURA. No se escribe en él.
@@ -70,27 +70,56 @@ la atención no basta: el hook `scripts/hooks/guard-referencia.sh`
 cuando menciona la ruta de la referencia **y** escribe en ella. Leer, copiar
 desde ella y los `git` de lectura pasan.
 
-### Cómo abrir la sesión
+### Cómo se configura en tu máquina
 
-El directorio de trabajo es este repo; pasito ya va como directorio adicional en
-`.claude/settings.json`, así que basta con:
-
-```sh
-cd /Users/cacaguate/portfolio-template
-claude
-```
-
-Si tu copia de pasito está en otra ruta: exporta `PORTFOLIO_REF_PATH` con ella
-—el hook la lee— y añade tu ruta en `.claude/settings.local.json`, que es el
-sobrescrito personal y no se commitea:
+**La ruta de la referencia no va en ningún fichero versionado** (#50): el repo
+es público, y una web derivada heredaría un directorio que en su máquina no
+existe. Va en `.claude/settings.local.json`, el sobrescrito personal que no se
+commitea, en la raíz de la copia principal —los worktrees de los tickets leen
+ese mismo fichero—:
 
 ```json
-{ "permissions": { "additionalDirectories": ["/ruta/a/pasito/web"] } }
+{
+  "env": { "PORTFOLIO_REF_PATH": "/ruta/a/pasito/web" },
+  "permissions": {
+    "additionalDirectories": ["/ruta/a/pasito/web"],
+    "deny": ["Edit(//ruta/a/pasito/web/**)"]
+  }
+}
 ```
+
+La misma ruta tres veces, porque los ajustes de Claude Code no interpolan, y
+cada una hace una cosa:
+
+- **`env`** le da nombre a la ruta. La lee el hook y la lees tú: los documentos
+  dicen `$PORTFOLIO_REF_PATH` en vez de una ruta.
+- **`additionalDirectories`** deja al agente leer pasito sin pedir permiso.
+- **`deny`** es el segundo freno: el hook solo vigila `Bash`, y la herramienta
+  de editar ficheros no pasa por él. Las dos barras del principio son las de
+  una ruta absoluta en una regla de permisos.
+
+El hook lee la variable y, si no le llega, el propio `settings.local.json`; y
+trata `$PORTFOLIO_REF_PATH` escrito en un comando igual que la ruta, porque es
+como la escribe un agente que ha leído esto.
+
+**Sin ese fichero, el hook no frena nada**, porque no sabe qué proteger. Es lo
+correcto en un clon que no tiene pasito al lado, y es el fallo silencioso en
+una máquina que sí lo tiene. Antes de la primera extracción, comprueba que
+frena, desde la raíz de la copia principal —no escribe nada, solo le pregunta
+al hook—:
+
+```sh
+echo '{"tool_input":{"command":"touch $PORTFOLIO_REF_PATH/x"}}' | ./scripts/hooks/guard-referencia.sh; echo $?
+# Bloqueado: …   2   → frena. Un 0 es que no sabe dónde está la referencia.
+```
+
+Lánzalo desde tu terminal: desde el agente, el hook ve ese mismo texto y lo
+bloquea antes de que corra, que también demuestra que frena. Después basta con
+abrir `claude` en la raíz de este repo.
 
 ### Dónde está cada cosa en pasito
 
-Rutas relativas a `/Users/cacaguate/pasito/web`:
+Rutas relativas a la raíz de pasito, `$PORTFOLIO_REF_PATH`:
 
 | En pasito | Alimenta |
 |---|---|
@@ -126,7 +155,7 @@ así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
 | Comando | Cuándo | Dónde corre | Qué exige |
 |---|---|---|---|
-| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, **las pruebas de `scripts/check.mjs`**, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
+| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, **las pruebas de `scripts/`** (las de `check.mjs` y la que impide versionar la ruta del disco de alguien), build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
 | `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`). **En la plantilla misma, no**: ahí ese workflow corre `pnpm check` y no publica | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos, así que aquí el icono de relleno frena la publicación |
 
 La asimetría de la columna de la derecha es el reparto entero: una ruta
@@ -166,6 +195,7 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
 | `scripts/check.mjs` | enlaces internos, cobertura de rutas, coherencia de dominio, el SEO que falla en silencio (sitemap, `robots.txt`, `og:image`), el espaciado de la puntuación en el **texto** emitido y el icono de relleno sin sustituir, sobre `dist/` |
 | `node --test` (`pnpm test`) | **al propio `check.mjs`**: cada una de sus comprobaciones tiene un caso que falla y uno que pasa, sobre un `dist/` de mentira montado en un directorio temporal (`scripts/check.test.mjs`). Es la capa que impide que la fila de arriba se convierta en una red que ya no está sin que nada se ponga rojo |
+| `node --test` (`pnpm test`) | **al repo como plantilla pública**: ningún fichero versionado contiene `/Users/<nombre>/` ni `/home/<nombre>/` (`scripts/rutas-de-maquina.test.mjs`, #50). Lo que es de una máquina va en `.claude/settings.local.json`. No mira secretos: eso sigue sin dueño ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md)) |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`**. La única regla de prosa que sí tiene dueño es el espaciado de la puntuación, y lo tiene porque el defecto no está en el `.astro` sino en el HTML emitido, que es el seam de `check.mjs` ([`docs/contexto/legales.md`](docs/contexto/legales.md)) |
 | **nadie** | **el SVG del icono** (`public/favicon.svg`). `oxfmt` no entra en `.svg`, Astro lo copia sin leerlo y `check.mjs` solo busca dentro la marca de la plantilla: un comentario XML con un doble guion lo invalida y el fallo no aparece hasta el navegador (pasó, ver [`docs/contexto/config-y-layout.md`](docs/contexto/config-y-layout.md)) |
 | **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar. Su **comportamiento** sí se puede observar en local, que es otra cosa: `wrangler dev` + `curl`, receta en [`docs/contexto/seo.md`](docs/contexto/seo.md) |
