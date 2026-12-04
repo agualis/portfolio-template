@@ -1,50 +1,50 @@
-# Astro: de la referencia (5.18.2) a la plantilla (7.4.14)
+# Astro: from the reference project (5.18.2) to the template (7.4.14)
 
-`pasito-web` va en **Astro 5.18.2** y esta plantilla nace en **7.4.14**. Son dos
-*majors* de diferencia, así que **lo que se extrae de pasito se adapta, no se
-copia literal**. Verificado contra las guías oficiales de
-[v6](https://docs.astro.build/en/guides/upgrade-to/v6/) y
-[v7](https://docs.astro.build/en/guides/upgrade-to/v7/) y, donde se indica,
-reproducido a mano en este repo.
+`pasito-web` runs **Astro 5.18.2** and this template starts on **7.4.14**.
+That's two *majors* apart, so **whatever is extracted from pasito gets adapted,
+not copied verbatim**. Checked against the official
+[v6](https://docs.astro.build/en/guides/upgrade-to/v6/) and
+[v7](https://docs.astro.build/en/guides/upgrade-to/v7/) guides and, where
+noted, reproduced by hand in this repo.
 
-### Lo que ya está resuelto en el esqueleto
+### What the skeleton already handles
 
-| Cambio | Cómo queda aquí |
+| Change | How it's set up here |
 |---|---|
-| **Suelo de Node**: la guía de v6 pide ≥22.12.0; el `engines` de `astro@7.4.14` publicado en npm lo sube a **`>=22.23.4`** (comprobado con `npm view astro@latest engines`, que es la única fuente que lo dice con exactitud: las guías de actualización no citan el suelo de 7) | `.nvmrc` fija el *major* `24` y `engines.node` declara `>=22.23.4`. El techo no lo pone Astro, que no tiene: lo pone Cloudflare. Ver [«Por qué Node 24»](esqueleto.md#por-qué-node-24-y-no-la-lts-del-día). **Restricción para el #6**: el CI tiene que leer `.nvmrc` en vez de repetir el número a mano, porque son dos sitios editables por separado y hoy nada impide que divergan. Mientras el #6 no exista, la coherencia es una intención escrita aquí, no algo que el repo garantice. |
-| **`compressHTML` pasa de `true` a `'jsx'`** | Fijado explícitamente en `true`: es la única opción en la que Astro se movió y la plantilla se quedó donde estaba. El porqué, en [ADR-0007](../adr/0007-compresshtml-true-contra-el-defecto-nuevo-de-astro-7.md). |
-| **`image.responsiveStyles`** — había que comprobar si seguía existiendo en 7 o se había vuelto el comportamiento por defecto | **Sigue existiendo y sigue viniendo en `false`.** Lo que cambió en v6 es *cómo* se emiten esos estilos (antes se calculaban en runtime y se inyectaban en un atributo `style`; ahora se generan en un módulo virtual en tiempo de compilación), no la opción. Se mantiene encendida, **y acompañada de `image.layout`**: ver más abajo, porque sola no hace nada. |
+| **Node floor**: the v6 guide asks for ≥22.12.0; the `engines` of `astro@7.4.14` as published on npm raises it to **`>=22.23.4`** (checked with `npm view astro@latest engines`, the only source that states it exactly: the upgrade guides don't mention 7's floor) | `.nvmrc` pins *major* `24` and `engines.node` declares `>=22.23.4`. The ceiling isn't set by Astro, which has none: Cloudflare sets it. See ["Why Node 24"](skeleton.md#why-node-24-and-not-the-current-lts). **Constraint for #6**: CI has to read `.nvmrc` instead of repeating the number by hand, because they are two places edited separately and today nothing stops them from drifting. Until #6 exists, consistency is an intention written down here, not something the repo guarantees. |
+| **`compressHTML` changes from `true` to `'jsx'`** | Explicitly set to `true`: it's the only option where Astro moved and the template stayed where it was. The why is in [ADR-0007](../adr/0007-compresshtml-true-against-astro-7-new-default.md). |
+| **`image.responsiveStyles`** — we had to check whether it still existed in 7 or had become the default behaviour | **It still exists and it still defaults to `false`.** What changed in v6 is *how* those styles are emitted (they used to be computed at runtime and injected into a `style` attribute; now they're generated into a virtual module at build time), not the option itself. It stays on, **paired with `image.layout`**: see below, because on its own it does nothing. |
 
-### Lo que muerde cuando se porten los tickets siguientes
+### What bites when porting the next tickets
 
-- **Zod sale de `astro/zod`**, no de `astro:content` ni de `astro:schema`: v6 los
-  deprecó. Astro 7 trae **Zod 4**. Afecta a cualquier web que defina colecciones
-  (la plantilla no trae ninguna, a propósito).
-- **Desaparecidos en v6**: `Astro.glob()`, `emitESMImage()`,
-  `<ViewTransitions />` y las colecciones de contenido *legacy*.
-- **El servicio de imágenes ya no amplía** nunca, y recorta por defecto sin
-  necesidad de `fit`.
-- **Endpoints con extensión en el nombre** se sirven **solo sin barra final**, y
-  eso es así *independientemente* de `trailingSlash`. Con
-  `trailingSlash: "always"` en el resto del sitio queda una excepción que hay que
-  tener presente en el SEO (#10) y en la normalización de rutas del chequeo (#3):
-  `/robots.txt` no lleva `/` al final y **no es un fallo**. Afecta también a los
-  ficheros que emite `@astrojs/sitemap` (`sitemap-index.xml` y `sitemap-0.xml`,
-  no `sitemap.xml`), por si el chequeo acaba comprobándolos.
-- **Compilador en Rust** por defecto en 7, más estricto: una etiqueta sin cerrar
-  es error y el anidamiento inválido ya no se autocorrige. Al portar plantillas
-  de pasito, lo que allí pasaba en silencio aquí rompe el build. Es una mejora:
-  rompe en CI en vez de en producción.
-- **Markdown por defecto es Sätteri**, no remark/rehype, y
-  `@astrojs/markdown-remark` **ya no se instala solo**. Para usar plugins de
-  remark/rehype hay que instalarlo e indicar `markdown: { processor: unified() }`.
-  Las opciones `markdown.remarkPlugins` y `markdown.rehypePlugins` siguen
-  funcionando y ahora exigen también ese paquete, pero **están marcadas como
-  deprecadas** en los tipos de la propia 7.4.14 («will be removed in a future
-  major version. Pass plugins to the configured `markdown.processor` instead»).
-  O sea: si una web necesita plugins, la vía es `markdown.processor`, no esas dos
-  opciones, aunque los ejemplos que se encuentren por ahí usen las viejas.
-- **`src/fetch.ts` es un nombre reservado** en 7 (el enrutado avanzado viene
-  activado). No crear ese fichero.
-- **`@astrojs/db` ya no existe** y por debajo va **Vite 8**.
-
+- **Zod comes from `astro/zod`**, not from `astro:content` or `astro:schema`: v6
+  deprecated those. Astro 7 ships **Zod 4**. This affects any site that defines
+  collections (the template ships none, on purpose).
+- **Gone in v6**: `Astro.glob()`, `emitESMImage()`, `<ViewTransitions />` and
+  *legacy* content collections.
+- **The image service never upscales** any more, and it crops by default
+  without needing `fit`.
+- **Endpoints with an extension in their name** are served **only without a
+  trailing slash**, and that holds *regardless* of `trailingSlash`. With
+  `trailingSlash: "always"` on the rest of the site, that leaves an exception
+  to keep in mind for SEO (#10) and for the dist check's route normalisation
+  (#3): `/robots.txt` has no trailing `/` and **that's not a failure**. It also
+  affects the files `@astrojs/sitemap` emits (`sitemap-index.xml` and
+  `sitemap-0.xml`, not `sitemap.xml`), in case the check ends up verifying them.
+- **Rust compiler** by default in 7, and stricter: an unclosed tag is an error
+  and invalid nesting is no longer auto-corrected. When porting templates from
+  pasito, what passed silently there breaks the build here. That's an
+  improvement: it breaks in CI instead of in production.
+- **Markdown defaults to Sätteri**, not remark/rehype, and
+  `@astrojs/markdown-remark` **is no longer installed automatically**. To use
+  remark/rehype plugins you have to install it and set
+  `markdown: { processor: unified() }`. The `markdown.remarkPlugins` and
+  `markdown.rehypePlugins` options still work and now also require that
+  package, but **they are marked deprecated** in 7.4.14's own types ("will be
+  removed in a future major version. Pass plugins to the configured
+  `markdown.processor` instead"). In other words: if a site needs plugins, the
+  way in is `markdown.processor`, not those two options, even if the examples
+  you find out there use the old ones.
+- **`src/fetch.ts` is a reserved name** in 7 (advanced routing is enabled by
+  default). Don't create that file.
+- **`@astrojs/db` no longer exists**, and underneath it all runs **Vite 8**.

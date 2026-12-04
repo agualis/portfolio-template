@@ -1,308 +1,318 @@
-# El chequeo sobre `dist/`: lo que se decidió al portarlo
+# The `dist/` check: what was decided when porting it
 
-La pieza se extrajo de `scripts/check.mjs` de la referencia, que es de donde
-viene la idea de las dos puertas. Lo que no se puede portar es lo que allí es
-suyo, y cada caso se resolvió de una forma distinta.
+The piece was extracted from the reference project's `scripts/check.mjs`,
+which is where the idea of the two gates comes from. What can't be ported is
+what's specific to that project, and each case was resolved in a different
+way.
 
-### `config.ts` se importa de verdad; la regex se cayó entera
+### `config.ts` is actually imported; the regex went entirely
 
-La referencia lee las rutas de `NAV` con una expresión regular sobre el **texto**
-de `config.ts` —una regex que busca `href:` seguido de una ruta entre comillas,
-de los tres tipos—. Funciona, y es frágil por la razón obvia: depende de cómo
-esté formateado el fichero. En una plantilla eso lo
-hereda cada web, y `oxfmt` reescribe `config.ts` cada vez que alguien corre
-`pnpm format`.
+The reference project reads the `NAV` routes with a regular expression over
+the **text** of `config.ts` —a regex that looks for `href:` followed by a
+quoted route, with any of the three quote types—. It works, and it's fragile
+for the obvious reason: it depends on how the file is formatted. In a
+template, every site inherits that, and `oxfmt` rewrites `config.ts` every
+time someone runs `pnpm format`.
 
-Medido antes de decidir, con el Node de `.nvmrc` (v24.13.0) y sin ninguna
-bandera:
+Measured before deciding, with the Node from `.nvmrc` (v24.13.0) and no flag
+at all:
 
 ```sh
 node -e 'import("./src/config.ts").then(m => console.log(m.NAV))'
-# [ { texto: 'Inicio', href: '/' } ]
+# [ { text: 'Inicio', href: '/' } ]
 ```
 
-Sale el objeto, sin aviso de experimental y sin flags: el *type stripping* viene
-activado de serie desde 22.18 y en 24 ya no imprime `ExperimentalWarning`. Así
-que el script hace un `import` estático normal y la regex **no se queda como
-plan B**: un segundo camino que casi nunca corre es un camino que nadie prueba,
-y el fallback silencioso es precisamente lo que este fichero persigue en otros
-sitios (`image.responsiveStyles`).
+Out comes the object, with no experimental warning and no flags: *type
+stripping* has been on by default since 22.18 and in 24 it no longer prints
+`ExperimentalWarning`. So the script does a normal static `import` and the
+regex **doesn't stay as plan B**: a second path that almost never runs is a
+path nobody tests, and the silent fallback is precisely what this file chases
+elsewhere (`image.responsiveStyles`).
 
-Eso impone una condición real sobre `config.ts` —solo sintaxis «borrable»—, y
-**la condición se mantiene en la cabecera del script**, que es donde la va a
-leer quien la incumpla. Aquí solo la medición que la respalda: sembrando un
-`enum` en `config.ts`, Node para con `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` y la
-línea exacta. Es un modo de fallar perfectamente aceptable —ruidoso e
-inmediato—, y es la razón de que la condición no necesite ninguna comprobación
-propia.
+That imposes a real condition on `config.ts` —only "erasable" syntax—, and
+**the condition is kept in the script's header**, which is where whoever
+breaks it will read it. Here, only the measurement backing it: seeding an
+`enum` in `config.ts`, Node stops with `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` and
+the exact line. That's a perfectly acceptable failure mode —loud and
+immediate—, and it's the reason the condition doesn't need a check of its own.
 
-### Del typo de un dominio concreto a una regla sin nombres propios
+### From one specific domain's typo to a rule with no proper names
 
-La referencia comprobaba un typo heredado **suyo** —su dominio escrito sin una
-sílaba— con un `test()` sobre el texto de `config.ts`. Eso no se generaliza
-buscando otra cadena: se generaliza cambiando la pregunta. La versión de aquí no
-sabe cuál es el dominio correcto; sabe cuál dice `SITE_URL` que es, y comprueba
-que **el HTML construido concuerde**. El mismo mecanismo caza tres accidentes
-que son el mismo con otra cara:
+The reference project checked for a typo inherited **from its own past** —its
+domain written with a syllable missing— with a `test()` over the text of
+`config.ts`. That doesn't generalise by looking for another string: it
+generalises by changing the question. The version here doesn't know which
+domain is the right one; it knows which one `SITE_URL` says it is, and checks
+that **the built HTML agrees**. The same mechanism catches three accidents
+that are the same one wearing a different face:
 
-| Lo que aparece en `dist/` | Cómo se detecta |
+| What shows up in `dist/` | How it's detected |
 |---|---|
-| `https://ejmplo.com/` | distancia de edición ≤ 2 respecto al host de `SITE_URL` |
-| `https://staging.ejemplo.com/` | es subdominio del nuestro (o nosotros suyo) |
-| `https://algo.pages.dev/` | sufijo de previsualización del stack |
-| `http://localhost:4321/` | host de desarrollo, o puerto explícito en una URL nuestra |
+| `https://ejmplo.com/` | edit distance ≤ 2 from `SITE_URL`'s host |
+| `https://staging.ejemplo.com/` | it's a subdomain of ours (or we're one of its) |
+| `https://algo.pages.dev/` | the stack's preview suffix |
+| `http://localhost:4321/` | development host, or an explicit port on one of our URLs |
 
-Lo que la regla **no** hace es prohibir los hosts ajenos: un enlace a
-`instagram.com` está a distancia 10 y pasa sin decir nada, que es lo que tiene
-que pasar en una web con enlaces a redes.
+What the rule does **not** do is forbid foreign hosts: a link to
+`instagram.com` is at distance 10 and passes without a word, which is what has
+to happen on a site with links to social networks.
 
-Y de ahí sale la desviación que conviene tener fichada, porque el issue #3 pedía
-literalmente que *«ninguna URL absoluta del HTML apunte a un host distinto de
-`SITE_URL`»* y **eso no es lo que está implementado**: tal cual, la regla
-rompería el primer enlace a Instagram. Lo implementado es más estrecho —solo los
-hosts que *deberían* ser el nuestro—, con el agujero que se sigue: un dominio de
-pruebas con nombre propio (`otro-nombre.net`) pasa. Los límites están en la
-cabecera del script, bajo «Lo que este chequeo NO puede ver», que es donde los
-va a leer quien dependa de ellos; no se repiten aquí.
+And from that comes the deviation worth keeping on file, because issue #3
+literally asked that *"no absolute URL in the HTML points to a host other than
+`SITE_URL`"* and **that's not what's implemented**: as written, the rule would
+break on the first Instagram link. What's implemented is narrower —only the
+hosts that *should* be ours—, with the resulting hole: a test domain with its
+own name (`otro-nombre.net`) passes. The limits are in the script's header,
+under "What this check CANNOT see", which is where whoever depends on them
+will read them; they aren't repeated here.
 
-Un caso legítimo que la heurística marca igual —un subdominio propio alojado en
-otra parte— es el motivo de que exista `HOSTS_EXTERNOS_PERMITIDOS`, y de que
-esté al principio del script y no en un fichero de configuración aparte: una
-excepción tiene que costar escribir el motivo al lado.
+A legitimate case the heuristic flags all the same —a subdomain of our own
+hosted elsewhere— is the reason `ALLOWED_EXTERNAL_HOSTS` exists, and the
+reason it's at the top of the script and not in a separate config file: an
+exception has to cost writing the reason next to it.
 
-### Dos comprobaciones que el issue no pidió
+### Two checks the issue didn't ask for
 
-Están porque son la forma **no heurística** de la misma regla, y se ganaron el
-sitio al probarlas: `canonical` y `og:url` no son enlaces, son la página
-declarando su propia dirección, así que ahí un host ajeno nunca es legítimo y la
-comprobación no necesita umbral ni lista de permitidos. Lo mismo con los `<loc>`
-del sitemap. Al sembrar un `canonical` a `otrodominio.net` —distancia 10, nombre
-propio— resultó ser el **único** de los chequeos que lo caza: es justo el agujero
-que la heurística de hosts deja abierto, y es donde sale más caro, porque un
-canonical a otro dominio le dice a Google que indexe el otro.
+They're there because they're the **non-heuristic** form of the same rule, and
+they earned their place when tested: `canonical` and `og:url` aren't links,
+they're the page declaring its own address, so there a foreign host is never
+legitimate and the check needs no threshold and no allowlist. The same goes
+for the sitemap's `<loc>` entries. When seeding a `canonical` to
+`otrodominio.net` —distance 10, its own name— it turned out to be the **only**
+one of the checks that catches it: it's exactly the hole the host heuristic
+leaves open, and it's where it costs the most, because a canonical pointing to
+another domain tells Google to index the other one.
 
-### La única comprobación que lee el texto y no el marcado (#25)
+### The only check that reads the text and not the markup (#25)
 
-Todo lo demás de este script mira atributos y etiquetas. El espaciado de la
-puntuación mira **el texto que se ve**, y eso le impone un extractor propio: se
-quitan los comentarios, los `<script>` y los `<style>`, se borran las etiquetas
-con sus atributos, se deshace `&nbsp;` y se colapsan los blancos como los
-colapsa el navegador. El defecto que persigue lo cuenta
-[`legales.md`](legales.md): en Astro el salto de línea entre una etiqueta y lo
-que sigue se emite como espacio de verdad, así que `</a>` y una coma en la línea
-siguiente publican `hola@ejemplo.com ,`.
+Everything else in this script looks at attributes and tags. Punctuation
+spacing looks at **the text you see**, and that forces it to have its own
+extractor: comments, `<script>` and `<style>` are removed, tags are deleted
+along with their attributes, `&nbsp;` is undone and whitespace is collapsed
+the way the browser collapses it. The defect it's after is described in
+[`legal.md`](legal.md): in Astro the line break between a tag and what follows
+is emitted as an actual space, so `</a>` and a comma on the next line publish
+`hola@ejemplo.com ,`.
 
-**Colapsar los blancos es la pieza que hace que esto funcione**, y es justo lo
-que las recetas manuales que había antes no hacían: su regex era `.{40}\s[,.;:]`
-sobre el HTML crudo, y `.` no casa saltos de línea — o sea, no podía ver el
-único carácter del que va el defecto. Comprobado en los dos sentidos: con el
-defecto presente delante de un `EnlaceExterno`, la receta vieja daba 0 avisos.
+**Collapsing whitespace is the piece that makes this work**, and it's exactly
+what the manual recipes that existed before didn't do: their regex was
+`.{40}\s[,.;:]` over the raw HTML, and `.` doesn't match line breaks — that
+is, it couldn't see the one character the defect is about. Checked both ways:
+with the defect present in front of an `ExternalLink`, the old recipe gave 0
+warnings.
 
-Cuatro decisiones que se tomaron al implementarlo:
+Four decisions made while implementing it:
 
-- **Va en regresión, no solo en `--release`.** Es un fallo de publicación, sí,
-  pero es determinista y cuesta nada: ya se estaba recorriendo cada página.
-  Dejarlo para la puerta de publicación sería enterarse del defecto cuando ya no
-  se puede arreglar sin otro despliegue.
-- **El texto `sr-only` se quita**, y eso no es cosmética. Medido en los dos
-  sentidos: el caso real de `EnlaceExterno` se caza con el aviso dentro o fuera
-  —su salto va después del aviso—, pero la forma hermana
-  `Visible <span class="sr-only">aviso</span>, coma` **solo** se caza
-  quitándolo, y en pantalla se lee `Visible , coma`.
+- **It runs in regression, not only in `--release`.** It is a publishing
+  failure, yes, but it's deterministic and costs nothing: every page was
+  already being walked. Leaving it for the release gate would mean finding out
+  about the defect when it can no longer be fixed without another deployment.
+- **`sr-only` text is removed**, and that isn't cosmetic. Measured both ways:
+  the real `ExternalLink` case is caught with the note inside or outside —its
+  line break comes after the note—, but the sibling form
+  `Visible <span class="sr-only">note</span>, comma` is **only** caught by
+  removing it, and on screen it reads `Visible , comma`.
 
-  El patrón solo quita el aviso **sin marcado dentro**. El que admitía
-  anidamiento cerraba en el `</span>` equivocado y se comía texto de alrededor,
-  que es un chequeo mintiendo; así, un aviso con una etiqueta dentro se queda y
-  lo único que se pierde es *su* caso.
-- **`<script>` y `<style>` se quitan de forma preventiva, y conviene decirlo
-  así.** Medido: hoy no cambian el veredicto de este sitio —el único script en
-  línea es el JSON-LD y Astro empaqueta los demás a un `.js` aparte, y no hay
-  ningún `url(` en el CSS—. Se quitan porque su contenido no es prosa y el
-  patrón sí le dispararía: una cadena de métodos partida por el formateador
-  (`fetch(x)` y `.then(…)` en la línea siguiente) es exactamente un blanco
-  delante de un punto. Lo que **no** hace falta blindar es el `>` dentro de un
-  valor de atributo: Astro lo emite como `&gt;` (comprobado sembrándolo), así
-  que el borrado de etiquetas no se descuadra.
-- **Las cifras se descartan por el dígito de la derecha**, que es lo que hacía
-  la comprobación manual del #8, y deja un residuo que se decidió **no** tapar:
-  `1 . 2`, con blanco a los dos lados, se marca. El issue lo mencionaba como
-  caso a excluir y aquí se marca a propósito — en pantalla está igual de roto, y
-  la forma de que aparezca es exactamente el gotcha de Astro, no una cifra bien
-  escrita.
+  The pattern only removes a note **with no markup inside**. The one that
+  allowed nesting closed on the wrong `</span>` and swallowed surrounding text,
+  which is a check lying; this way, a note with a tag inside stays and the only
+  thing lost is *its* case.
+- **`<script>` and `<style>` are removed preventively, and it's worth saying
+  so.** Measured: today they don't change this site's verdict —the only inline
+  script is the JSON-LD and Astro bundles the rest into a separate `.js`, and
+  there's no `url(` in the CSS—. They're removed because their content isn't
+  prose and the pattern would fire on it: a method chain split by the
+  formatter (`fetch(x)` and `.then(…)` on the next line) is exactly whitespace
+  before a dot. What does **not** need guarding is a `>` inside an attribute
+  value: Astro emits it as `&gt;` (checked by seeding it), so tag deletion
+  doesn't get thrown off.
+- **Numbers are discarded by the digit on the right**, which is what #8's
+  manual check did, and it leaves a residue that was deliberately **not**
+  covered up: `1 . 2`, with whitespace on both sides, gets flagged. The issue
+  mentioned it as a case to exclude and here it's flagged on purpose — on
+  screen it's just as broken, and the way it appears is exactly the Astro
+  gotcha, not a correctly written number.
 
-Y el punto ciego, que es el mismo que tiene todo este script: solo ve el texto
-que el build **emite**. `privacidad.astro` y `contacto.astro` son condicionales,
-así que una pasada de la puerta cubre un texto de los cuatro
-([`formulario.md`](formulario.md)).
+And the blind spot, which is the same one this whole script has: it only sees
+the text the build **emits**. `privacidad.astro` and `contacto.astro` are
+conditional, so one pass of the gate covers one text out of four
+([`contact-form.md`](contact-form.md)).
 
-### Las rutas legales y el mapa de 301 salieron del script
+### The legal routes and the 301 map came out of the script
 
-Dos cosas que la referencia lleva cableadas y aquí no:
+Two things the reference project has hard-wired and this one doesn't:
 
-- Sus tres rutas legales, que vivían en una constante del propio script
-  (`PLANNED_EXTRA`) porque no están en `NAV`. Ahora son `RUTAS_EXTRA` en
-  `config.ts` (#4), y el script no distingue: suma las dos listas y ya.
-- La cobertura del mapa de 301 contra el inventario de su dominio antiguo. Es
-  andamiaje de **su** migración, no de una plantilla. Una versión genérica
-  —«todo destino de `public/_redirects` resuelve en `dist/`»— tiene sentido,
-  pero ese fichero lo trae el #5: escribirla ahora sería un chequeo que se salta
-  solo por falta de fichero, o sea, inerte.
+- Its three legal routes, which lived in a constant in the script itself
+  (`PLANNED_EXTRA`) because they aren't in `NAV`. Now they're `EXTRA_ROUTES`
+  in `config.ts` (#4), and the script doesn't distinguish: it adds up the two
+  lists and that's it.
+- Coverage of the 301 map against its old domain's inventory. That's
+  scaffolding for **its** migration, not for a template. A generic version
+  —"every destination in `public/_redirects` resolves in `dist/`"— makes
+  sense, but that file comes with #5: writing it now would be a check that
+  skips itself for lack of a file, i.e. inert.
 
-Y una simplificación que salió al probarlo: la referencia reporta dos veces una
-ruta declarada y sin construir —una por cobertura y otra por «enlazada pero sin
-construir»— porque su cobertura solo recorría `NAV` y los legales se le
-escapaban. Aquí la cobertura recorre `NAV` **y** `RUTAS_EXTRA`, así que la
-segunda rama no añadía ni un caso: solo triplicaba la salida. Está quitada.
+And a simplification that came up when testing it: the reference project
+reports a declared-but-unbuilt route twice —once for coverage and once for
+"linked but not built"— because its coverage only walked `NAV` and the legal
+pages slipped past it. Here coverage walks `NAV` **and** `EXTRA_ROUTES`, so
+the second branch didn't add a single case: it only tripled the output. It's
+been removed.
 
-### El icono es el único marcador con freno (#35)
+### The icon is the only placeholder with a brake (#35)
 
-El repo tiene marcadores de posición por todas partes —`ejemplo.com`,
-`Nombre del sitio`, `plantilla-sin-renombrar`— y **ninguno** rompe la puerta. Ojo
-con esto último, porque hay una frase que dice lo contrario: el contexto de
-[ADR-0003](../adr/0003-el-arranque-es-una-checklist-y-no-un-script.md) da por
-atajado el `https://ejemplo.com` «porque rompe la coherencia de dominio de
-`scripts/check.mjs`», y **no es así** — esa comprobación contrasta el HTML
-contra `SITE_URL`, y un dominio de ejemplo es perfectamente coherente consigo
-mismo. Comprobado: hasta el #35, este repo pasaba `pnpm check:release` en
-verde con `ejemplo.com` por dominio. El
-icono sí, y no es incoherencia: los demás se entregan comentados o vacíos, y el
-icono se entrega puesto porque un navegador sin icono pinta el suyo (el porqué
-de que viva en `public/`, en [`config-y-layout.md`](config-y-layout.md)).
+The repo has placeholders everywhere —`ejemplo.com`, `Nombre del sitio`,
+`plantilla-sin-renombrar`— and **none** of them breaks the gate. Careful with
+that last point, because there's a sentence that says the opposite: the
+context of [ADR-0003](../adr/0003-bootstrap-is-a-checklist-not-a-script.md)
+treats `https://ejemplo.com` as handled "because it breaks the domain
+consistency of `scripts/check.mjs`", and **that's not so** — that check
+compares the HTML against `SITE_URL`, and an example domain is perfectly
+consistent with itself. Checked: until #35, this repo passed
+`pnpm check:release` green with `ejemplo.com` as its domain. The icon does
+break it, and that's not inconsistent: the others ship commented out or
+empty, and the icon ships in place because a browser without an icon draws
+its own (why it lives in `public/` is in
+[`config-and-layout.md`](config-and-layout.md)).
 
-Lo que se busca es **un comentario dentro del SVG** (`ICONO SIN SUSTITUIR`) y no
-el hash del fichero. Con el hash, retocarle el color al marcador —que es
-exactamente lo que alguien hace justo antes de sustituirlo— apagaría el freno en
-silencio; con el comentario, lo que lo apaga es sustituir el fichero, que es el
-caso corriente, o borrar la línea a mano, que es una decisión.
+What's searched for is **a comment inside the SVG** (`ICONO SIN SUSTITUIR`,
+"icon not replaced") and not the file's hash. With the hash, tweaking the
+placeholder's colour —which is exactly what someone does right before
+replacing it— would silently switch off the brake; with the comment, what
+switches it off is replacing the file, which is the usual case, or deleting
+the line by hand, which is a decision.
 
-Va por `anotaPendiente`, o sea que es trabajo de arranque y no un fallo, y de
-ahí sale lo sembrado:
+It goes through `notePending`, meaning it's bootstrap work and not a failure,
+and from that comes what was seeded:
 
-| Estado de `dist/favicon.svg` | `pnpm check` | `pnpm check:release` |
+| State of `dist/favicon.svg` | `pnpm check` | `pnpm check:release` |
 |---|---|---|
-| el de la plantilla | 0, con un pendiente | **1** |
-| sustituido (sin la marca) | 0 | 0 |
-| borrado, con el `<link>` puesto | **1**, seis fallos de enlace | 1 |
+| the template's | 0, with one pending item | **1** |
+| replaced (without the marker) | 0 | 0 |
+| deleted, with the `<link>` in place | **1**, six link failures | 1 |
 
-Dos formas conocidas de apagar el freno sin sustituir el icono, por si alguna
-vez hace falta explicarlas: pasar el SVG por un optimizador que descarte
-comentarios —svgo lo hace por defecto, y aquí no hay ninguno montado— y
-renombrar el fichero junto con su etiqueta, porque el chequeo busca
-`dist/favicon.svg` por nombre. Las dos exigen una acción deliberada, que es
-justo lo que no exigía la alternativa del hash.
+Two known ways to switch off the brake without replacing the icon, in case
+they ever need explaining: running the SVG through an optimiser that strips
+comments —svgo does so by default, and none is set up here— and renaming the
+file along with its tag, because the check looks for `dist/favicon.svg` by
+name. Both require a deliberate action, which is exactly what the hash
+alternative didn't require.
 
-La fila de arriba tiene una consecuencia que hay que tener presente al trabajar
-en este repo: **la plantilla sin estrenar no pasa su propia puerta de
-publicación**, y es lo buscado —con `ejemplo.com` por dominio no es publicable—.
-La puerta de los commits y de las pull requests es `pnpm check`, que sigue en
-verde. Y es también la única que corre en el push a `main` de la plantilla: su
-`deploy.yml` se salta la de publicación y wrangler (#49, en [`ci.md`](ci.md)),
-porque con este freno su `main` estaba en rojo por construcción.
+The row above has a consequence to keep in mind when working in this repo:
+**the template, before anyone starts a site from it, doesn't pass its own
+release gate**, and that's intended —with `ejemplo.com` as its domain it isn't
+publishable—. The gate for commits and pull requests is `pnpm check`, which
+stays green. And it's also the only one that runs on a push to the template's
+`main`: its `deploy.yml` skips the release gate and wrangler (#49, in
+[`ci.md`](ci.md)), because with this brake its `main` was red by
+construction.
 
-### Antes se verificaba a mano, y ese era el problema (#39)
+### It used to be verified by hand, and that was the problem (#39)
 
-Hasta el #39, cada comprobación del script se verificó a mano sembrando su fallo
-sobre `dist/`: enlace interno roto, ruta declarada sin construir (en los dos
-modos), los cuatro hosts de la tabla de arriba, puerto explícito, `canonical`
-ajeno, sitemap ausente, `dist/` ausente, `SITE_URL` sin esquema, la válvula de
-permitidos, y un `data-href` que **no** debe contar como enlace. El #25 añadió
-el espaciado de la puntuación, sembrado con una página de usar y tirar que
-reproducía las dos formas del defecto —una coma detrás de un `</a>` y otra
-detrás de un `EnlaceExterno`—: puerta en rojo con la página, verde sin ella, y
-verde también en las cuatro combinaciones de texto condicional.
+Until #39, every check in the script was verified by hand by seeding its
+failure on `dist/`: broken internal link, declared route not built (in both
+modes), the four hosts in the table above, explicit port, foreign `canonical`,
+missing sitemap, missing `dist/`, `SITE_URL` without a scheme, the allowlist
+escape valve, and a `data-href` that must **not** count as a link. #25 added
+punctuation spacing, seeded with a throwaway page reproducing both forms of
+the defect —a comma after a `</a>` and another after an `ExternalLink`—: gate
+red with the page, green without it, and green too in all four combinations of
+conditional text.
 
-Eso dejaba el script con el peor modo de fallar que puede tener una red: si una
-comprobación deja de detectar lo que detectaba, **la puerta sale en verde**. No
-hay error, no hay aviso, no hay señal — hay una red que ya no está, y encima se
-copia en cada web que se clone de la plantilla. Es el razonamiento del #25 un
-paso más allá: una regla que depende de que alguien se acuerde de comprobarla
-es, a plazo, una regla que no existe; una comprobación sin prueba es una regla
-que **parece** existir.
+That left the script with the worst failure mode a safety net can have: if a
+check stops detecting what it used to detect, **the gate goes green**. No
+error, no warning, no signal — just a net that's no longer there, and on top
+of that it gets copied into every site cloned from the template. It's #25's
+reasoning one step further: a rule that depends on someone remembering to
+check it is, in the long run, a rule that doesn't exist; a check without a
+test is a rule that **seems** to exist.
 
-Qué ejecutor se eligió y por qué el paso va donde va, en
-[`puerta-estatica.md`](puerta-estatica.md). Aquí, lo que es de la pieza.
+Which runner was chosen and why the step goes where it goes, in
+[`static-gate.md`](static-gate.md). Here, what belongs to the piece itself.
 
-#### El seam fue el prefactor, no las pruebas
+#### The seam was the prefactor, not the tests
 
-Antes no había por dónde meterle un `dist/` de mentira: el directorio salía de
-una constante calculada desde la raíz del repo, y el script se ejecutaba por sus
-efectos —acumulaba fallos y avisos en dos listas de módulo y salía con un
-código—. Ahora el fichero es **un módulo primero y un programa después**:
-`revisaDist({ dist, release })` recibe el directorio y devuelve
-`{ fallos, avisos, paginas }`, y la cáscara del final imprime el informe y elige
-el código de salida. Sin ese corte, cada prueba tendría que lanzar un proceso y
-parsear texto, que es lento y frágil; con él, una prueba son tres líneas.
+Before, there was no way to feed it a fake `dist/`: the directory came from a
+constant computed from the repo root, and the script ran for its side effects
+—it accumulated failures and warnings in two module-level lists and exited
+with a code—. Now the file is **a module first and a program second**:
+`checkDist({ dist, release })` receives the directory and returns
+`{ failures, warnings, pages }`, and the shell at the end prints the report
+and picks the exit code. Without that cut, every test would have to spawn a
+process and parse text, which is slow and fragile; with it, a test is three
+lines.
 
-Dos cosas se quedaron en la cáscara a propósito, porque no son comprobaciones
-del sitio sino de que haya algo que comprobar: que `dist/` exista y que
-`SITE_URL` se pueda parsear. La segunda obligó a mover el cálculo del host
-**dentro** de la función — al nivel del módulo, un `SITE_URL` ilegible reventaba
-con una excepción de `new URL` al importar el fichero, o sea antes de que la
-cáscara pudiera explicar qué forma se esperaba.
+Two things stayed in the shell on purpose, because they aren't checks on the
+site but checks that there's something to check: that `dist/` exists and that
+`SITE_URL` can be parsed. The second forced moving the host computation
+**inside** the function — at module level, an unreadable `SITE_URL` blew up
+with a `new URL` exception on importing the file, i.e. before the shell could
+explain what shape was expected.
 
-Las cuatro salidas se compararon una por una con las de antes del prefactor
-—regresión, release, sin `dist/` y con `SITE_URL` sin esquema—: mismo texto,
-mismo código de salida. E importar el módulo no revisa nada ni imprime nada, que
-es lo que hace falta para poder probarlo.
+The four outputs were compared one by one with those from before the
+prefactor —regression, release, no `dist/` and `SITE_URL` without a scheme—:
+same text, same exit code. And importing the module checks nothing and prints
+nothing, which is what's needed to be able to test it.
 
-#### El arnés, y por qué cuenta los fallos
+#### The harness, and why it counts failures
 
-`scripts/check.test.mjs` monta un `dist/` en un directorio temporal a partir de
-un mapa de «ruta → contenido». Se parte de un sitio **sano** —cero fallos y cero
-avisos en las dos puertas— y cada prueba siembra encima **un** defecto. Eso es
-lo que permite afirmar «un solo fallo» en vez de «al menos uno», y esa exigencia
-es media prueba: una comprobación que empiece a disparar donde no debe rompe las
-pruebas de las demás.
+`scripts/check.test.mjs` sets up a `dist/` in a temporary directory from a
+"route → content" map. It starts from a **healthy** site —zero failures and
+zero warnings in both gates— and each test seeds **one** defect on top. That's
+what allows asserting "exactly one failure" instead of "at least one", and
+that requirement is half the test: a check that starts firing where it
+shouldn't breaks the tests of the others.
 
-Los casos se **derivan** de `config.ts` en vez de escribir `ejemplo.com` a mano
-—el typo es el host del sitio con una letra menos, el subdominio es `www.` y el
-suyo—, así que renombrar el dominio de la plantilla no deja aquí una prueba
-mintiendo.
+The cases are **derived** from `config.ts` instead of writing `ejemplo.com` by
+hand —the typo is the site's host with one letter fewer, the subdomain is
+`www.` plus the host—, so renaming the template's domain doesn't leave a test
+lying here.
 
-#### Sembrado al revés: catorce mutaciones
+#### Seeding in reverse: fourteen mutations
 
-Que las pruebas pasen no demuestra que vigilen nada. Lo que se midió es lo
-contrario: romper el script a propósito, de una en una, y ver si las pruebas se
-ponen rojas. Catorce mutaciones, **las catorce rojas**:
+Tests passing doesn't prove they guard anything. What was measured is the
+opposite: breaking the script on purpose, one at a time, and seeing whether
+the tests go red. Fourteen mutations, **all fourteen red**:
 
-- **Nueve comprobaciones apagadas de raíz**: cobertura de rutas, enlaces
-  internos, heurística de hosts, autorreferencias, `og:image`, sitemap ausente,
-  `robots.txt` ausente, forma canónica e icono de plantilla.
-- **Cuatro detalles de los que depende no tener falsos positivos**: el `\s` que
-  separa `href` de `data-href`, el borrado de `<script>` y `<style>`, el del
-  texto `sr-only` y la excepción de las cifras. Los tres últimos son la décima
-  comprobación —el espaciado—, que así queda cubierta por sus dos lados: dejar
-  de ver su caso y empezar a ver lo que no lo es.
-- **El contrato entre las dos puertas**: quitarle a `--release` el
-  endurecimiento de los avisos.
+- **Nine checks switched off at the root**: route coverage, internal links,
+  host heuristic, self-references, `og:image`, missing sitemap, missing
+  `robots.txt`, canonical form and template icon.
+- **Four details that avoiding false positives depends on**: the `\s` that
+  separates `href` from `data-href`, the removal of `<script>` and `<style>`,
+  the removal of `sr-only` text, and the numbers exception. The last three
+  belong to the tenth check —spacing—, which is thus covered from both sides:
+  ceasing to see its case and starting to see what isn't one.
+- **The contract between the two gates**: removing `--release`'s hardening of
+  warnings.
 
-Es la medición que justifica todo lo anterior. Sin ella, lo único que se sabría
-es que el script pasa sus propias pruebas, que es compatible con no probar nada.
+It's the measurement that justifies everything above. Without it, all you'd
+know is that the script passes its own tests, which is compatible with testing
+nothing.
 
-Hay una decimoquinta mutación, sembrada al revisar, que **no** se puso roja: la
-válvula de hosts permitidos. Está abajo, con lo que las pruebas no cubren, que
-es su sitio.
+There's a fifteenth mutation, seeded during review, that did **not** go red:
+the allowed-hosts escape valve. It's below, with what the tests don't cover,
+which is where it belongs.
 
-#### Lo que las pruebas no cubren
+#### What the tests don't cover
 
-- **Las dos precondiciones de la cáscara**, por lo dicho arriba: son `console` y
-  `process.exit`, y comprobarlas exige lanzar el proceso que el arnés existe
-  para no lanzar. Siguen verificándose a mano, y están en la lista de lo
-  sembrado del principio de esta sección.
-- **La válvula `HOSTS_EXTERNOS_PERMITIDOS`**, y esta sí es una comprobación que
-  no se puede probar por el seam que abrió el #39: la lista es constante de
-  módulo y no entra por `revisaDist({ dist, release })`, así que ninguna prueba
-  puede llenarla. Medido sembrando al revés: apagar su
-  `|| hostsPermitidos.has(host)` deja las pruebas **en verde** —el único mutante
-  que sobrevivió—. No se arregló metiéndola por el parámetro, que sería
-  ensanchar la firma solo para las pruebas y para una lista que en la plantilla
-  va vacía. Así que queda anotado: quien añada un host a esa válvula se queda
-  sin red debajo, y lo único que la sustituye es el motivo escrito al lado que
-  el comentario de la constante exige. El día que la lista deje de estar vacía
-  en una web de verdad, eso es lo que habrá cambiado.
-- **Nada que necesite red**, y al escribirlas no apareció ninguna comprobación
-  que la pidiera: el seam de `check.mjs` es el disco, así que el de sus pruebas
-  es un directorio temporal. Lo que sí necesita red sigue donde estaba —en «lo
-  que este chequeo no puede ver», en la cabecera del script, y en la receta de
-  `curl` de [`seo.md`](seo.md)— y el #39 no lo movió ni un milímetro.
-
+- **The shell's two preconditions**, for the reason given above: they're
+  `console` and `process.exit`, and checking them requires spawning the
+  process the harness exists to avoid spawning. They're still verified by
+  hand, and they're on the list of seeded failures at the start of this
+  section.
+- **The `ALLOWED_EXTERNAL_HOSTS` escape valve**, and this one really is a check
+  that can't be tested through the seam #39 opened: the list is a module
+  constant and doesn't come in through `checkDist({ dist, release })`, so no
+  test can fill it. Measured by seeding in reverse: switching off its
+  `|| allowedHosts.has(host)` leaves the tests **green** —the only mutant that
+  survived—. It wasn't fixed by passing it in as a parameter, which would mean
+  widening the signature just for the tests and for a list that ships empty in
+  the template. So it's noted down: whoever adds a host to that valve is left
+  with no net underneath, and the only thing replacing it is the reason
+  written next to it that the constant's comment demands. The day that list
+  stops being empty on a real site, that's what will have changed.
+- **Nothing that needs the network**, and while writing them no check came up
+  that asked for it: `check.mjs`'s seam is the disk, so its tests' seam is a
+  temporary directory. What does need the network is still where it was —in
+  "what this check cannot see", in the script's header, and in the `curl`
+  recipe in [`seo.md`](seo.md)— and #39 didn't move it a millimetre.

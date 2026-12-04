@@ -1,118 +1,124 @@
-# `config.ts` y el layout mínimo
+# `config.ts` and the minimal layout
 
-## `config.ts`: tres sitios donde la referencia duplicaba un dato
+## `config.ts`: three places where the reference project duplicated a value
 
-La convención «ningún dato del sitio dos veces» (AGENTS.md) se aplicó al portar
-`src/config.ts`, y al hacerlo salieron tres copias que en la referencia pasan
-desapercibidas porque los dos valores coinciden. Quedan anotadas para que no se
-«arreglen» de vuelta:
+The "no site value twice" convention (AGENTS.md) was applied when porting
+`src/config.ts`, and doing so turned up three copies that go unnoticed in the
+reference project because both values happen to match. They're written down
+here so nobody "fixes" them back:
 
-- **El teléfono estaba dos veces**, como `telefono` («692 622 220») y
-  `telefonoLink` («+34692622220»): el mismo número en dos formatos. Aquí vive
-  solo en `telefono`, y el enlace lo compone `hrefTelefono()` quitando lo que no
-  es dígito y poniendo delante `prefijoPais` (España por defecto). El modo de
-  fallar de la versión duplicada es el malo: se actualiza uno y no el otro, y el
-  botón de llamar marca el número viejo durante meses sin que nada falle.
-- **La ciudad estaba dos veces**, en `SITE.ciudad` y en `CONTACTO.ciudad`. Se
-  queda en `SITE.ciudad` y de ahí la leen el `address` del pie y el `areaServed`
-  del JSON-LD (#10). `CONTACTO` guarda solo lo que es propio de la dirección
-  postal, calle y CP.
-- **Las rutas legales estaban escritas en el pie**, no en la configuración. Van
-  en `RUTAS_EXTRA`, que es a la vez la franja secundaria del pie y la lista de
-  rutas fuera de `NAV` que #3 cuenta para la cobertura.
+- **The phone number was there twice**, as `telefono` ("692 622 220") and
+  `telefonoLink` ("+34692622220"): the same number in two formats. Here it
+  lives only in `phone`, and the link is built by `phoneHref()`, stripping
+  everything that isn't a digit and prepending `countryCode` (Spain by
+  default). The duplicated version fails the bad way: one gets updated and the
+  other doesn't, and the call button dials the old number for months without
+  anything failing.
+- **The city was there twice**, in `SITE.ciudad` and in `CONTACTO.ciudad`. It
+  stays in `SITE.city`, and from there it's read by the footer's `address` and
+  the JSON-LD's `areaServed` (#10). `CONTACT` only holds what belongs to the
+  postal address: street and postal code.
+- **The legal routes were written in the footer**, not in the config. They go
+  in `EXTRA_ROUTES`, which is both the footer's secondary strip and the list of
+  routes outside `NAV` that #3 counts for route coverage.
 
-Y una decisión que no es de duplicación sino de **modo de fallar**: los campos
-opcionales de `CONTACTO` se entregan **comentados**, no con un valor de ejemplo.
-Un marcador que se olvida de borrar acaba publicado —«Calle Falsa 123» en una
-web real—, y uno comentado simplemente no existe. Esto también hace que el
-estado por defecto del repo sea el caso que el #4 pedía comprobar: el sitio
-construye con `CONTACTO` reducido a solo `email`.
+And one decision that isn't about duplication but about **failure mode**: the
+optional fields of `CONTACT` ship **commented out**, not with an example value.
+A placeholder someone forgets to delete ends up published —"Calle Falsa 123"
+on a real site—, while a commented-out one simply doesn't exist. This also
+makes the repo's default state the case #4 asked to verify: the site builds
+with `CONTACT` reduced to just `email`.
 
-## La cabecera de la plantilla no lleva JavaScript
+## The template's header has no JavaScript
 
-La de la referencia trae hamburguesa, submenús al hover, cierre con Escape y
-clic fuera: unas 70 líneas de script y un *breakpoint* en 1160px **calculado a
-mano para seis enlaces y un botón** concretos. Nada de eso se puede portar a una
-plantilla, que no sabe cuántos enlaces va a tener: el mismo corte con nueve
-enlaces deja la fila partida y con tres desperdicia el ancho.
+The reference project's header has a hamburger, submenus on hover, closing
+with Escape and on outside click: about 70 lines of script and a *breakpoint*
+at 1160px **calculated by hand for six specific links and a button**. None of
+that can be ported to a template, which doesn't know how many links it will
+have: the same cutoff with nine links leaves the row broken, and with three it
+wastes the width.
 
-Aquí la navegación es una lista anidada que se reparte en varias líneas cuando
-no cabe (`flex-wrap`), con los hijos sangrados y siempre visibles. Funciona con
-teclado, con lector de pantalla y sin JS, y se comporta igual con tres enlaces
-que con doce. La primera web que necesite un menú plegable lo añade cuando ya
-conoce su menú de verdad, que es cuando ese *breakpoint* se puede calcular.
+Here the navigation is a nested list that wraps across several lines when it
+doesn't fit (`flex-wrap`), with children indented and always visible. It works
+with a keyboard, with a screen reader and without JS, and it behaves the same
+with three links as with twelve. The first site that needs a collapsible menu
+adds it once it knows its real menu, which is when that *breakpoint* can be
+calculated.
 
-## El layout no pone `og:image` por defecto
+## The layout doesn't set `og:image` by default
 
-La referencia usa su ilustración de portada como imagen de respaldo al
-compartir. La plantilla no trae imágenes, y un `og:image` apuntando a un fichero
-que no existe es **peor** que no ponerlo: las redes sociales pintan un hueco
-roto en vez de ignorar la etiqueta. Sin la prop `imagen`, `BaseLayout` no emite
-ni `og:image` ni `twitter:card`. Quien estrene la plantilla (#11) es quien tiene
-una imagen de verdad que poner.
+The reference project uses its homepage illustration as the fallback image
+when sharing. The template ships no images, and an `og:image` pointing to a
+file that doesn't exist is **worse** than not setting it: social networks
+render a broken gap instead of ignoring the tag. Without the `image` prop,
+`BaseLayout` emits neither `og:image` nor `twitter:card`. Whoever starts a new
+site from the template (#11) is the one who has a real image to put there.
 
-**El #10 tenía que decidir si se genera una por defecto, y decidió que no**: se
-entrega el cableado —`src/imagen-og.ts`, una línea que apunta a un fichero de
-`src/assets/`— y no la imagen. Una de relleno que alguien se olvida de sustituir
-se publica justo donde más se ve, que es la tarjeta de WhatsApp. El razonamiento
-entero y lo que se midió al cablearla están en [`seo.md`](seo.md).
+**#10 had to decide whether to generate one by default, and decided not to**:
+what ships is the wiring —`src/og-image.ts`, one line pointing to a file in
+`src/assets/`— and not the image. A filler image someone forgets to replace
+gets published exactly where it's most visible, which is the WhatsApp card.
+The full reasoning and what was measured when wiring it are in
+[`seo.md`](seo.md).
 
-## El icono sí se entrega, y por eso vive en `public/` (#35)
+## The icon does ship, and that's why it lives in `public/` (#35)
 
-La decisión del #35 es la contraria a la de la imagen de compartir, y los dos
-ficheros del repo que las razonan dicen cosas opuestas a propósito. Lo que las
-separa es **quién pide la URL**:
+#35's decision is the opposite of the sharing image's, and the two files in
+the repo that argue them say opposite things on purpose. What separates them
+is **who requests the URL**:
 
-- La imagen de compartir la piden los servidores de WhatsApp o LinkedIn
-  **después** de leer el `<head>`, así que puede llevar hash en el nombre: pasa
-  por `astro:assets`, se optimiza y la cachea el CDN para siempre.
-- El icono lo piden navegadores que a veces **no leen el HTML** (`/favicon.ico`
-  se pide de oficio, y lo mismo hacen lectores de RSS y algún bot), y además no
-  cambia casi nunca. Un nombre con hash es justo lo que no le conviene. Va en
-  `public/`, que Astro copia tal cual, y la etiqueta del layout apunta a una
-  ruta fija.
+- The sharing image is requested by WhatsApp's or LinkedIn's servers **after**
+  reading the `<head>`, so it can have a hash in its name: it goes through
+  `astro:assets`, gets optimised and the CDN caches it forever.
+- The icon is requested by browsers that sometimes **don't read the HTML**
+  (`/favicon.ico` is requested by default, and so do RSS readers and the odd
+  bot), and besides it almost never changes. A hashed name is exactly what it
+  doesn't want. It goes in `public/`, which Astro copies as-is, and the
+  layout's tag points to a fixed path.
 
-Y como se entrega **puesto**, el icono no puede repetir el truco de los
-opcionales de `config.ts` —comentar la línea— ni el de `imagen-og.ts` —no
-entregar el fichero—: un navegador sin icono no se queda sin icono, pinta el
-suyo. De ahí el marcador con freno en la puerta, cuyo diseño está en
-[`chequeo-dist.md`](chequeo-dist.md).
+And since it ships **in place**, the icon can't repeat the trick of the
+optional fields in `config.ts` —commenting out the line— nor that of
+`og-image.ts` —not shipping the file—: a browser without an icon isn't left
+without an icon, it draws its own. Hence the placeholder with a brake in the
+gate, whose design is in [`dist-check.md`](dist-check.md).
 
-### La etiqueta va cableada, y lo que la protege es la puerta
+### The tag is hard-wired, and what protects it is the gate
 
-Condicionar el `<link>` a que el fichero exista no era posible sin salirse del
-modelo: `public/` no está en el grafo de módulos de Astro, así que el layout no
-puede saber si está sin ir al disco por su cuenta. Y no hace falta — un `href`
-a un fichero que no existe es exactamente lo que mira la comprobación de
-enlaces internos. Medido borrando `dist/favicon.svg` con la línea puesta: `pnpm
-check` sale con 1 y **seis** fallos, uno por página. El estado «sin icono»
-sigue siendo legítimo, pero no se puede llegar a él a medias.
+Making the `<link>` conditional on the file existing wasn't possible without
+leaving the model: `public/` isn't in Astro's module graph, so the layout
+can't know whether the file is there without going to disk on its own. And it
+doesn't need to — an `href` to a file that doesn't exist is exactly what the
+internal links check looks at. Measured by deleting `dist/favicon.svg` with
+the line in place: `pnpm check` exits with 1 and **six** failures, one per
+page. The "no icon" state is still legitimate, but you can't get there
+halfway.
 
-### Nadie valida el SVG, y muerde a la primera
+### Nobody validates the SVG, and it bites on the first try
 
-El marcador se escribió con la referencia a los colores puesta tal cual
-(`--tinta`, `--fondo`) dentro del comentario de cabecera, y eso **invalida el
-fichero**: un comentario XML no puede contener un doble guion. La puerta no
-abre el SVG —ni `oxfmt` lo formatea, ni `check.mjs` lo mira más allá de buscar
-la marca— y Astro lo copia de `public/` sin leerlo, así que el fallo habría
-viajado hasta el navegador, que sí lo rechaza. Salió al renderizarlo con
-`sharp` para verlo. Si tocas el fichero, ábrelo después.
+The placeholder was written with the reference to the colours as-is
+(`--tinta`, `--fondo`) inside the header comment, and that **invalidates the
+file**: an XML comment can't contain a double hyphen. The gate doesn't open
+the SVG —`oxfmt` doesn't format it, and `check.mjs` doesn't look at it beyond
+searching for the marker— and Astro copies it from `public/` without reading
+it, so the failure would have travelled all the way to the browser, which does
+reject it. It came up when rendering it with `sharp` to look at it. If you
+touch the file, open it afterwards.
 
-### Qué `Cache-Control` le cae, medido
+### What `Cache-Control` it gets, measured
 
-Un icono en `public/` no entra en la regla `/_astro/*` de `public/_headers`, y
-la pregunta de si merece una propia se contestó midiendo, con
-`wrangler dev` y `curl` (el montaje de [`seo.md`](seo.md)):
+An icon in `public/` doesn't fall under the `/_astro/*` rule in
+`public/_headers`, and the question of whether it deserves its own was
+answered by measuring, with `wrangler dev` and `curl` (the setup from
+[`seo.md`](seo.md)):
 
-| Petición | `Cache-Control` |
+| Request | `Cache-Control` |
 |---|---|
-| `/favicon.svg` | `public, max-age=0, must-revalidate`, con `ETag` |
-| `/_astro/…css` (contraste) | `public, max-age=31536000, immutable` |
-| `/favicon.ico` | — **404**: no hay respaldo, y con el SVG declarado nadie moderno lo pide |
+| `/favicon.svg` | `public, max-age=0, must-revalidate`, with `ETag` |
+| `/_astro/…css` (for contrast) | `public, max-age=31536000, immutable` |
+| `/favicon.ico` | — **404**: there's no fallback, and with the SVG declared nothing modern requests it |
 
-**No se le añade regla**, y la razón es la contraria a la de `/_astro/*`: el
-nombre no lleva hash, así que un `immutable` dejaría el icono viejo cacheado un
-año después de un cambio de marca — la misma trampa que la plantilla comentada
-de `/fuentes/*` en `public/_headers`. Lo que cae por defecto es revalidación con
-`ETag`: un 304 por visita, que para un fichero que no llega al kilobyte es el
-reparto correcto.
+**It gets no rule**, and the reason is the opposite of `/_astro/*`'s: the name
+has no hash, so an `immutable` would leave the old icon cached for a year after
+a rebrand — the same trap as the commented-out `/fuentes/*` template in
+`public/_headers`. What it gets by default is revalidation with `ETag`: one 304
+per visit, which for a file under a kilobyte is the right trade-off.

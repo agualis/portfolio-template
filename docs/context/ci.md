@@ -1,466 +1,483 @@
-# CI: lo que se averiguó al montar los dos workflows
+# CI: what was found out when setting up the two workflows
 
-Dos ficheros bajo `.github/workflows/`: `deploy.yml` (push a `main` → puerta de
-release → Cloudflare; en la plantilla misma, solo la de regresión) y
-`pull-request.yml` (puerta de regresión + el guard de referencia a ticket). Y un tercero al lado, `.github/dependabot.yml`, que es
-quien abre las pull requests de actualización que esos dos tienen que dejar
-pasar. El reparto de puertas está en la tabla de AGENTS.md, y el porqué de cada
-línea, en la cabecera de cada fichero. Aquí queda lo que no cabe en un
-comentario y lo que se comprobó.
+Two files under `.github/workflows/`: `deploy.yml` (push to `main` → release
+gate → Cloudflare; on the template itself, only the regression gate) and
+`pull-request.yml` (regression gate + the ticket-reference guard). And a third
+one next to them, `.github/dependabot.yml`, which is what opens the update
+pull requests those two have to let through. The split of gates is in the
+table in AGENTS.md, and the why of each line, in each file's header. What stays
+here is what doesn't fit in a comment and what was verified.
 
-### Las dos puertas son asimétricas a propósito, y está medido
+### The two gates are asymmetric on purpose, and it's measured
 
-La promesa de AGENTS.md —una ruta declarada sin página **avisa** en el commit y
-**rompe** al publicar— se verificó sembrando esa ruta en `RUTAS_EXTRA`:
+AGENTS.md's promise —a declared route without a page **warns** on commit and
+**fails** on release— was verified by seeding that route in `EXTRA_ROUTES`:
 
-| Comando | Salida | Qué dijo |
+| Command | Exit | What it said |
 |---|---|---|
-| `pnpm check` | **0** | `ℹ 1 pendiente(s) — no bloquean el commit` |
-| `pnpm check:release` | **1** | `✗ 1 problema(s) (modo release)` |
+| `pnpm check` | **0** | `ℹ 1 pending item(s) — they don't block the commit` |
+| `pnpm check:release` | **1** | `✗ 1 problem(s) (release mode)` |
 
-Importa porque es la casilla del #6 que dice *«un fallo provocado en
-`check:release` impide la publicación»*: el paso de wrangler va **después** del
-de la puerta, sin `continue-on-error` ni `if: always()`, así que un exit 1 mata
-el job antes de que el despliegue empiece. Si alguien añade ahí un
-`continue-on-error`, la puerta deja de ser una puerta.
+It matters because it's the box in #6 that says *"a failure provoked in
+`check:release` prevents publishing"*: the wrangler step comes **after** the
+gate step, with no `continue-on-error` or `if: always()`, so an exit 1 kills
+the job before deployment starts. If someone adds a `continue-on-error` there,
+the gate stops being a gate.
 
-### En la plantilla misma no se despliega, y el `if` va en los pasos
+### The template itself doesn't deploy, and the `if` goes on the steps
 
-Hasta el #49, `main` de la plantilla estaba en rojo **siempre**: ningún run
-de `Despliegue` sobre `main` había salido verde. Primero moría en wrangler, porque este repo no tiene
-los secretos de Cloudflare —y está bien que no los tenga: la plantilla no es una
-web—. Desde el #35 moría antes, en la puerta, por el icono de relleno. Cada
-motivo era correcto por separado; juntos daban un rojo **estructural**:
-`check:release` no puede pasar en la plantilla por construcción, porque la
-plantilla es precisamente el repo que no ha sustituido sus marcadores. Y un rojo
-permanente es el modo de fallar que la cabecera de `scripts/check.mjs` nombra
-para justificar dos puertas: es como se aprende a ignorar una.
+Until #49, the template's `main` was **always** red: no `Deploy` workflow run
+on `main` had ever gone green. First it died in wrangler,
+because this repo doesn't have the Cloudflare secrets —and it's right that it
+doesn't: the template isn't a site—. Since #35 it died earlier, in the gate,
+because of the filler icon. Each reason was correct on its own; together they
+made a **structural** red: `check:release` can't pass on the template by
+construction, because the template is precisely the repo that hasn't replaced
+its placeholders. And a permanent red is the failure mode the header of
+`scripts/check.mjs` names to justify two gates: it's how you learn to ignore
+one.
 
-Lo que hay ahora en `deploy.yml`: una sola expresión, `is_template`, tal cual
-en un paso y negada en los otros dos:
+What `deploy.yml` has now: a single expression, `is_template`, used as-is on
+one step and negated on the other two:
 
-| Paso | En la plantilla | En una web derivada |
+| Step | On the template | On a derived site |
 |---|---|---|
-| `pnpm check` (+ un `::notice::` que dice que no se publica) | corre | saltado |
-| `pnpm check:release` | saltado | corre, igual que antes |
-| `wrangler deploy` | saltado | corre, igual que antes |
+| `pnpm check` (+ a `::notice::` saying nothing is published) | runs | skipped |
+| `pnpm check:release` | skipped | runs, same as before |
+| `wrangler deploy` | skipped | runs, same as before |
 
-**Por qué `is_template` y no el nombre del Worker.** Las dos opciones no son
-equivalentes. `github.event.repository.is_template` dice «este repo es la
-plantilla»; `plantilla-sin-renombrar` en `wrangler.jsonc` diría «nadie ha hecho
-el ritual», que cubre además a una web derivada que se despistó. Se eligió la
-primera por la propiedad que la hace limpia: **se apaga sola**. Un repo creado
-con «Use this template» no es plantilla, así que hereda el workflow funcionando
-y no hay un paso que haya que acordarse de borrar. La segunda, usada como
-condición de salto, haría algo peor que lo de hoy en la web despistada: un run
-**verde** que no ha publicado nada. Si algún día se quiere frenar ese caso, la
-forma es un fallo —un freno como el del icono—, no un salto.
+**Why `is_template` and not the Worker's name.** The two options aren't
+equivalent. `github.event.repository.is_template` says "this repo is the
+template"; `plantilla-sin-renombrar` in `wrangler.jsonc` would say "nobody has
+done the ritual", which also covers a derived site that slipped up. The first
+was chosen for the property that makes it clean: **it switches itself off**. A
+repo created with "Use this template" isn't a template, so it inherits the
+workflow working and there's no step anyone has to remember to delete. The
+second, used as a skip condition, would do something worse than today's
+behaviour on the careless site: a **green** run that published nothing. If
+someday that case needs stopping, the way is a failure —a brake like the
+icon's—, not a skip.
 
-Un apunte, por si alguien hace de su web una plantilla propia: marcar un repo
-como *template* en sus ajustes también apaga su despliegue. Es lo coherente —una
-plantilla no es una web—, pero no se ve desde el YAML.
+A note, in case someone turns their site into a template of their own: marking
+a repo as a *template* in its settings also switches off its deployment. It's
+the consistent thing —a template isn't a site—, but it isn't visible from the
+YAML.
 
-**Por qué el `if` va en los pasos y no en el job.** Saltar el job entero era más
-corto y tenía dos costes:
+**Why the `if` goes on the steps and not on the job.** Skipping the whole job
+was shorter and had two costs:
 
-- **Un job saltado cuenta como aprobado.** Es lo mismo que obliga a poner en el
-  paso el `if` de Dependabot de `pull-request.yml` (más abajo). Hoy no afecta a
-  las reglas de rama —este workflow corre en `push`, no en `pull_request`—, pero
-  si algún día se convierte en check requerido, un «skipped» lo daría por bueno
-  sin haber mirado nada.
-- **La plantilla se quedaba sin señal en `main`.** Y esa señal no es redundante
-  con la de la PR: el ruleset tiene `strict_required_status_checks_policy:
-  false`, o sea que no exige que la rama esté al día antes de fusionar. Dos PRs
-  verdes por separado pueden romper `main` juntas, y lo único que lo vería es
-  una puerta sobre el `main` ya fusionado. Ahora la hay, y su rojo significa
-  algo.
+- **A skipped job counts as passed.** It's the same thing that forces
+  `pull-request.yml`'s Dependabot `if` to go on the step (further down). Today
+  it doesn't affect branch rules —this workflow runs on `push`, not on
+  `pull_request`—, but if it ever becomes a required check, a "skipped" would
+  count as good without having looked at anything.
+- **The template was left with no signal on `main`.** And that signal isn't
+  redundant with the PR's: the ruleset has `strict_required_status_checks_policy:
+  false`, meaning it doesn't require the branch to be up to date before
+  merging. Two PRs that are green separately can break `main` together, and
+  the only thing that would see it is a gate on the already-merged `main`. Now
+  there is one, and its red means something.
 
-**Lo que la plantilla deja de exigirse en `main`, medido.** `pnpm check` sobre la
-plantilla sin tocar sale con 0 y **un** pendiente, el icono. Así que la
-diferencia con `check:release` aquí es que los avisos no frenan, y hoy el único
-aviso es el icono. Mañana, una ruta declarada sin página en la plantilla
-aparecería como aviso y **no** pondría `main` en rojo: es lo que se pierde, y se
-acepta porque la cobertura es una exigencia de publicar, y aquí no se publica. En cualquier
-repo que no sea este, la puerta de publicación es la misma que antes, sin
-`continue-on-error`, y el icono de relleno frena igual.
+**What the template stops requiring of itself on `main`, measured.**
+`pnpm check` on the untouched template exits with 0 and **one** pending item,
+the icon. So the difference from `check:release` here is that warnings don't
+block, and today the only warning is the icon. Tomorrow, a declared route
+without a page in the template would show up as a warning and would **not**
+turn `main` red: that's what's lost, and it's accepted because route coverage
+is a requirement for publishing, and nothing is published here. In any repo
+that isn't this one, the release gate is the same as before, without
+`continue-on-error`, and the filler icon still blocks.
 
-**Lo que hace que no se pueda publicar `plantilla-sin-renombrar` desde aquí**,
-ni dándole los secretos: el paso de wrangler lleva el mismo `if` que la puerta
-de publicación. Son dos `if` que tienen que ir juntos —quitar solo el de
-wrangler publicaría desde la plantilla sin puerta delante—, y el comentario del
-paso lo dice. Antes, el
-comentario de `deploy.yml` avisaba de ese nombre **después** de haberlo
-publicado.
+**What makes it impossible to publish `plantilla-sin-renombrar` from here**,
+even if given the secrets: the wrangler step has the same `if` as the release
+gate. They're two `if`s that have to go together —removing only wrangler's
+would publish from the template with no gate in front—, and the step's comment
+says so. Before, the comment in `deploy.yml` warned about that name **after**
+it had been published.
 
-**Cómo se comprobó.** Ni la puerta ni nada local valida un workflow (ver
-[«El punto ciego: nadie revisa este YAML»](#el-punto-ciego-nadie-revisa-este-yaml)), así que se lanzó el `deploy.yml` de la rama del #49 con
-`workflow_dispatch` antes de fusionarla (`gh workflow run deploy.yml --ref
-<rama>`, que ejecuta el YAML de la rama): run verde, la puerta de regresión con
-su aviso, y la de publicación y wrangler como *skipped*. Eso prueba que el
-evento `workflow_dispatch` trae `repository.is_template`; que lo traiga también
-el `push` lo confirma el primer merge, y si faltara, la expresión se evaluaría
-como «no es plantilla» y volvería el rojo de antes —falla a la vista, no en
-silencio—. La rama de la web derivada no se puede ejecutar desde este repo; es
-la negación de la misma expresión y no tiene otra lógica.
+**How it was verified.** Neither the gate nor anything local validates a
+workflow (see
+["The blind spot: nobody reviews this YAML"](#the-blind-spot-nobody-reviews-this-yaml)),
+so #49's branch `deploy.yml` was launched with `workflow_dispatch` before
+merging it (`gh workflow run deploy.yml --ref <branch>`, which runs the
+branch's YAML): green run, the regression gate with its warning, and the
+release gate and wrangler as *skipped*. That proves the `workflow_dispatch`
+event carries `repository.is_template`; that `push` carries it too is
+confirmed by the first merge, and if it were missing, the expression would
+evaluate as "not a template" and the old red would come back —failing in
+plain sight, not silently—. The derived-site branch can't be run from this
+repo; it's the negation of the same expression and has no other logic.
 
-### `cache: pnpm` explícito, y pnpm **antes** de `setup-node`
+### Explicit `cache: pnpm`, and pnpm **before** `setup-node`
 
-Dos detalles del mismo paso que fallan en silencio, que es la peor clase:
+Two details of the same step that fail silently, which is the worst kind:
 
-- **Desde `setup-node` v6 el cacheo automático solo cubre npm.** El README de la
-  acción lo dice en sus *breaking changes*: *«For other package managers, such
-  as Yarn and pnpm, caching is disabled by default»* y *«must be configured
-  manually using the `cache` input»*. Sin la línea `cache: pnpm` no hay error:
-  el CI sigue en verde, solo más lento.
-- **`pnpm/action-setup` va antes de `actions/setup-node`.** El cacheo de
-  `setup-node` necesita el binario de pnpm en el PATH para preguntarle dónde
-  está el store. Al revés, el paso de caché no encuentra qué cachear.
+- **Since `setup-node` v6, automatic caching only covers npm.** The action's
+  README says so in its *breaking changes*: *"For other package managers, such
+  as Yarn and pnpm, caching is disabled by default"* and *"must be configured
+  manually using the `cache` input"*. Without the `cache: pnpm` line there's
+  no error: CI stays green, just slower.
+- **`pnpm/action-setup` goes before `actions/setup-node`.** `setup-node`'s
+  caching needs the pnpm binary on the PATH to ask it where the store is. The
+  other way round, the cache step finds nothing to cache.
 
-### Ninguna versión se escribe dos veces
+### No version is written twice
 
-Ni la de Node, ni la de pnpm, ni la de wrangler van como literal en el YAML, y
-en el caso de pnpm no es solo higiene:
+Neither Node's, nor pnpm's, nor wrangler's goes as a literal in the YAML, and
+in pnpm's case it isn't just hygiene:
 
-- **Node** sale de `node-version-file: .nvmrc`. El README de `setup-node` lista
-  `.nvmrc` entre los ficheros admitidos, y avisa de que si se dan
-  `node-version` y `node-version-file` a la vez **gana `node-version`** — otra
-  forma de que un valor viejo se aplique sin que nadie lo note.
-- **pnpm** sale del campo `packageManager` de `package.json`, omitiendo el input
-  `version`. El README de `action-setup` lo documenta así: *«Omit `version`
-  input to use the version in the `packageManager` or
-  `devEngines.packageManager` field in the `package.json`»*. Y hay un motivo
-  fuerte para omitirlo: **si se declaran los dos y discrepan, la acción aborta**
-  (lo añadió su PR #122 para evitar `ERR_PNPM_BAD_PM_VERSION`). Pasito lleva
-  `version: 10` porque su `packageManager` es compatible; aquí, con
-  `pnpm@10.28.1` fijado, escribirlo sería crear la discrepancia a mano.
-- **wrangler** sale de `devDependencies`, con la versión **exacta**, y el paso
-  de despliegue la usa con `pnpm exec wrangler deploy`. Tiene su propio
-  apartado, porque elegir dónde fijarla se paga.
+- **Node** comes from `node-version-file: .nvmrc`. `setup-node`'s README lists
+  `.nvmrc` among the supported files, and warns that if `node-version` and
+  `node-version-file` are both given, **`node-version` wins** — another way
+  for an old value to apply without anyone noticing.
+- **pnpm** comes from the `packageManager` field in `package.json`, omitting
+  the `version` input. `action-setup`'s README documents it like this: *"Omit
+  `version` input to use the version in the `packageManager` or
+  `devEngines.packageManager` field in the `package.json`"*. And there's a
+  strong reason to omit it: **if both are declared and they disagree, the
+  action aborts** (its PR #122 added that to avoid
+  `ERR_PNPM_BAD_PM_VERSION`). Pasito has `version: 10` because its
+  `packageManager` is compatible; here, with `pnpm@10.28.1` pinned, writing it
+  would be creating the disagreement by hand.
+- **wrangler** comes from `devDependencies`, with the **exact** version, and
+  the deploy step uses it via `pnpm exec wrangler deploy`. It has its own
+  section, because choosing where to pin it has a price.
 
-### La versión de wrangler se fija en `package.json`, y eso cuesta 267 MB
+### The wrangler version is pinned in `package.json`, and that costs 267 MB
 
-Hasta el #38, el paso que publica invocaba `npx --yes wrangler@4`: la
-herramienta que despliega se resolvía **en cada ejecución** a lo último del
-major. Nadie tocaba el repo y la versión cambiaba. El modo de fallar era el malo
-de los dos: una regresión de wrangler rompe el despliegue de **todas** las webs
-nacidas de la plantilla a la vez, en un push que no tocaba nada de eso, y el
-primer sitio donde se mira es el commit, que está limpio.
+Until #38, the publishing step invoked `npx --yes wrangler@4`: the tool that
+deploys was resolved **on every run** to the latest of the major. Nobody
+touched the repo and the version changed. The failure mode was the bad one of
+the two: a wrangler regression breaks the deployment of **every** site born
+from the template at once, on a push that touched nothing related, and the
+first place anyone looks is the commit, which is clean.
 
-Había dos sitios donde fijarla, y la elección no es gratis:
+There were two places to pin it, and the choice isn't free:
 
-| | `devDependency` exacta | `npx wrangler@<exacta>` |
+| | Exact `devDependency` | `npx wrangler@<exact>` |
 |---|---|---|
-| Fuente única | sí: `package.json`, como Node y pnpm | el YAML, que es el fichero que **nadie revisa** |
-| La sube un bot | sí, es una dependencia más (#37) | no: Dependabot no lee los argumentos de un `npx` |
-| Coste en las puertas | **+267 MB** y +125 entradas de lockfile | cero en la PR; la descarga sigue en cada despliegue |
-| Recetas locales | el mismo pin que publica | seguirían flotando en `@4`, o duplicando la versión |
+| Single source | yes: `package.json`, like Node and pnpm | the YAML, which is the file **nobody reviews** |
+| A bot bumps it | yes, it's just another dependency (#37) | no: Dependabot doesn't read an `npx`'s arguments |
+| Cost in the gates | **+267 MB** and +125 lockfile entries | zero in the PR; the download still happens on every deploy |
+| Local recipes | the same pin that publishes | would keep floating on `@4`, or duplicate the version |
 
-Se eligió la **devDependency**, y la columna que decide es la última dos veces:
+The **devDependency** was chosen, and the deciding column is the last one,
+twice:
 
-- **Había cuatro llamadas resolviendo en caliente, no una.** Además de la de
-  `deploy.yml`, las recetas de [`seo.md`](seo.md) (dos) y de
-  [`config-y-layout.md`](config-y-layout.md) llamaban a `npx wrangler@4 dev`.
-  «Un solo sitio» solo se consigue si el pin está donde todas lo alcanzan, y con
-  `npx` en el YAML las recetas o flotan o repiten la versión —que es el bug de
-  un dato duplicado, en la documentación—.
-- **wrangler no es un extra: es la herramienta del stack.** Quien estrena la
-  plantilla va a correr `wrangler dev` en local siguiendo esas recetas. Tenerlo
-  instalado no es peso muerto, y de paso lo que sirve en local es exactamente lo
-  que publica.
-- **El #37 mete Dependabot.** Es el mismo razonamiento que ya está escrito aquí
-  abajo para los SHAs de las acciones: fijar exacto donde nada lo actualiza
-  cambia un riesgo visible por uno invisible. En `package.json`, el bot lo sube.
+- **There were four calls resolving on the fly, not one.** Besides the one in
+  `deploy.yml`, the recipes in [`seo.md`](seo.md) (two) and in
+  [`config-and-layout.md`](config-and-layout.md) called `npx wrangler@4 dev`.
+  "A single place" is only achieved if the pin is where all of them can reach
+  it, and with `npx` in the YAML the recipes either float or repeat the
+  version —which is the duplicated-value bug, in the documentation—.
+- **wrangler isn't an extra: it's the stack's tool.** Whoever starts a new site
+  from the template is going to run `wrangler dev` locally following those
+  recipes. Having it installed isn't dead weight, and as a bonus what serves
+  locally is exactly what publishes.
+- **#37 brings in Dependabot.** It's the same reasoning already written down
+  here below for the actions' SHAs: pinning exactly where nothing updates it
+  trades a visible risk for an invisible one. In `package.json`, the bot bumps
+  it.
 
-El precio, medido en este repo y no estimado, para que nadie lo descubra en un
-runner:
+The price, measured in this repo and not estimated, so nobody discovers it on
+a runner:
 
-| | Antes | Después |
+| | Before | After |
 |---|---|---|
 | `node_modules` | 271 MB | **538 MB** |
-| Paquetes en el lockfile | 393 | **518** |
+| Packages in the lockfile | 393 | **518** |
 
-Lo gordo es `workerd` (146 MB) y el SDK `cloudflare` (51 MB). Los `workerd-*` y
-`esbuild-*` de otras plataformas aparecen en el lockfile pero **no se instalan**:
-son opcionales por `os`/`cpu`, así que cada máquina se baja solo el suyo.
+The bulk is `workerd` (146 MB) and the `cloudflare` SDK (51 MB). The
+`workerd-*` and `esbuild-*` for other platforms appear in the lockfile but
+**aren't installed**: they're optional by `os`/`cpu`, so each machine only
+downloads its own.
 
-Dos cosas que conviene saber antes de tocar esto:
+Two things worth knowing before touching this:
 
-- **La puerta de la PR paga esos 267 MB y no invoca wrangler.** Es el coste
-  aceptado a cambio de la fuente única. Lo amortigua el `cache: pnpm` del paso
-  de `setup-node`: la descarga ocurre una vez por clave de caché, y los enlaces
-  desde el store son duros. **Cuándo dejaría de valer**: si el `pnpm install` de
-  `pull-request.yml` se vuelve el cuello de botella, la salida es volver a
-  `npx` con la versión exacta en `deploy.yml` —aceptando que entonces hay que
-  subirla a mano— o sacar wrangler a un paquete aparte del workspace.
-- **pnpm 10 bloquea los scripts de instalación de `workerd` y `esbuild`**, y
-  avisa en cada install. No hay nada que aprobar: se comprobó que con ellos
-  bloqueados funcionan igual `wrangler --version`, `wrangler deploy --dry-run`
-  (lee `wrangler.jsonc` y los 18 ficheros de `dist/`) y `wrangler dev`, que es
-  el que levanta el runtime de verdad y reprodujo la tabla de `/robots.txt` de
-  [`seo.md`](seo.md) entera. Aprobarlos sería ejecutar postinstalls de terceros
-  sin necesidad.
+- **The PR gate pays those 267 MB and doesn't invoke wrangler.** That's the
+  accepted cost in exchange for the single source. It's softened by the
+  `cache: pnpm` on the `setup-node` step: the download happens once per cache
+  key, and the links from the store are hard links. **When it would stop being
+  worth it**: if `pull-request.yml`'s `pnpm install` becomes the bottleneck,
+  the way out is going back to `npx` with the exact version in `deploy.yml`
+  —accepting that it then has to be bumped by hand— or moving wrangler into a
+  separate workspace package.
+- **pnpm 10 blocks the install scripts of `workerd` and `esbuild`**, and warns
+  about it on every install. There's nothing to approve: it was verified that
+  with them blocked, `wrangler --version`, `wrangler deploy --dry-run` (reads
+  `wrangler.jsonc` and the 18 files in `dist/`) and `wrangler dev` all work
+  the same —the last being the one that brings up the real runtime, and it
+  reproduced the whole `/robots.txt` table from [`seo.md`](seo.md)—.
+  Approving them would mean running third-party postinstalls for no reason.
 
-### Las versiones de las acciones: majors, no SHAs
+### Action versions: majors, not SHAs
 
-Comprobado al implementar el #6: `actions/checkout@v7`, `actions/setup-node@v7`
-(último release v7.2.0) y `pnpm/action-setup@v6` son los majors vigentes.
+Verified when implementing #6: `actions/checkout@v7`, `actions/setup-node@v7`
+(latest release v7.2.0) and `pnpm/action-setup@v6` are the current majors.
 
-Se fijan por **major** y no por SHA, a sabiendas de que el `deploy.yml` maneja
-secretos y que el pin por SHA es la recomendación de seguridad habitual. La
-razón era de mantenimiento: esto era una plantilla sin Dependabot configurado, y
-un SHA sin nada que lo actualice se queda clavado en una versión con
-vulnerabilidades sin que nadie lo mire — se cambiaba un riesgo visible por uno
-invisible.
+They're pinned by **major** and not by SHA, knowing that `deploy.yml` handles
+secrets and that SHA pinning is the usual security recommendation. The reason
+was maintenance: this was a template without Dependabot configured, and a SHA
+with nothing to update it gets stuck on a version with vulnerabilities without
+anyone looking — trading a visible risk for an invisible one.
 
-**Esa razón ya no existe.** El #37 enchufó Dependabot, y con él el pin por SHA
-sale gratis: el bot mantiene el SHA y el comentario de versión que va detrás en
-paso, que es exactamente lo que nadie hace a mano. La decisión **queda pendiente
-de revisión** y no se hizo en el mismo ticket a propósito: reescribir los tres
-`uses:` es tocar las dos puertas desde un ticket que iba de otra cosa, y trae
-una decisión propia detrás —el asunto que Dependabot genera con dos SHAs dentro
-pasa de los cien caracteres, y ahí hay que elegir entre el asunto largo y un
-`commit-message` configurado—.
+**That reason no longer exists.** #37 plugged in Dependabot, and with it SHA
+pinning comes free: the bot keeps the SHA and the version comment that goes
+after it in step, which is exactly what nobody does by hand. The decision
+**is pending review** and wasn't made in the same ticket on purpose: rewriting
+the three `uses:` means touching both gates from a ticket that was about
+something else, and it brings its own decision along —the subject line
+Dependabot generates with two SHAs in it goes over a hundred characters, and
+there you have to choose between the long subject and a configured
+`commit-message`—.
 
-Un apunte de la misma búsqueda, por si aparece en un aviso: existe una acción
-nueva, `pnpm/setup`, pero **requiere pnpm v11+** y aquí se va en 10. Su propio
-README dice que *«You can continue using `pnpm/action-setup` with
-`actions/setup-node`»*, así que no hay nada que migrar.
+A note from the same search, in case it comes up in a warning: there's a new
+action, `pnpm/setup`, but it **requires pnpm v11+** and this repo is on 10.
+Its own README says *"You can continue using `pnpm/action-setup` with
+`actions/setup-node`"*, so there's nothing to migrate.
 
-### Dependabot: dos grupos, y el guard eximido por autor
+### Dependabot: two groups, and the guard exempted by author
 
-`.github/dependabot.yml` lo trae el #37. Las decisiones —mensual en vez de
-semanal, un grupo por ecosistema, los *majors* de npm fuera del grupo,
-`versioning-strategy: increase`— están comentadas una por una en el propio
-fichero. Aquí va lo que no cabe en un comentario.
+`.github/dependabot.yml` comes from #37. The decisions —monthly instead of
+weekly, one group per ecosystem, npm *majors* outside the group,
+`versioning-strategy: increase`— are commented one by one in the file itself.
+Here goes what doesn't fit in a comment.
 
-**Una PR del bot corre con permisos de PR de un fork.** La documentación de
-GitHub lo dice así: los eventos que dispara Dependabot reciben un `GITHUB_TOKEN`
-de **solo lectura** y **no ven los secretos** del repositorio; los que necesite
-un workflow suyo van en un almacén aparte, los *Dependabot secrets*. Aquí no
-estorba, y conviene saber por qué no: `pull-request.yml` ya declara
-`permissions: contents: read`, no usa ningún secreto, y el que sí los usa
-—`deploy.yml`, con los dos de Cloudflare— no corre en una PR, corre en el push a
-`main` después del merge. Si algún día la puerta de la PR necesitara un secreto,
-esta es la línea que hay que recordar.
+**A bot PR runs with the permissions of a fork PR.** GitHub's documentation
+puts it like this: events triggered by Dependabot get a **read-only**
+`GITHUB_TOKEN` and **don't see the repository's secrets**; any its workflows
+need go in a separate store, the *Dependabot secrets*. Here it doesn't get in
+the way, and it's worth knowing why not: `pull-request.yml` already declares
+`permissions: contents: read`, uses no secret, and the one that does use them
+—`deploy.yml`, with the two Cloudflare ones— doesn't run on a PR, it runs on
+the push to `main` after the merge. If someday the PR gate needed a secret,
+this is the line to remember.
 
-**La exención del guard va por `pull_request.user.login`, no por
-`github.actor`.** Las dos parecen lo mismo y no lo son: `user.login` es el autor
-de la PR, que GitHub fija al abrirla, y `github.actor` es quien dispara *este*
-evento. En cuanto una persona edita el cuerpo de una PR del bot o empuja a su
-rama —arreglar un conflicto del lockfile a mano es el caso típico—, `github.actor`
-pasa a ser esa persona y el guard volvería a exigir un `Closes #n` que esa PR no
-puede tener: rojo permanente, y encima solo a veces, que es peor. La forma con
-`github.actor` es la que sugiere la propia documentación de GitHub para saltarse
-pasos con Dependabot; para un guard que lee el cuerpo de la PR es la equivocada.
+**The guard's exemption goes by `pull_request.user.login`, not by
+`github.actor`.** They look the same and aren't: `user.login` is the PR's
+author, which GitHub sets when it's opened, and `github.actor` is whoever
+triggers *this* event. As soon as a person edits the body of a bot PR or
+pushes to its branch —fixing a lockfile conflict by hand is the typical
+case—, `github.actor` becomes that person and the guard would once again
+demand a `Closes #n` that PR can't have: permanent red, and only sometimes,
+which is worse. The `github.actor` form is the one GitHub's own documentation
+suggests for skipping steps with Dependabot; for a guard that reads the PR
+body it's the wrong one.
 
-Y no es una puerta por la que colarse poniéndose el nombre: un login de GitHub
-admite **solo alfanuméricos y guiones**, así que `dependabot[bot]`, con
-corchetes, no es una cuenta registrable. Esa regla de los logins se comprobó, y
-con una salvedad honesta: la confirman la validación del formulario de registro
-citada por terceros y la documentación de GitHub Enterprise, pero **no** se
-encontró una página de GitHub que nombre los corchetes. Lo que sí es
-documentación directa es el otro lado del par: las *apps* tienen un login
-terminado en `[bot]` que las personas no pueden reproducir.
+And it isn't a door anyone can sneak through by taking the name: a GitHub
+login allows **only alphanumerics and hyphens**, so `dependabot[bot]`, with
+brackets, isn't a registrable account. That login rule was checked, with an
+honest caveat: it's confirmed by the signup form's validation as cited by
+third parties and by the GitHub Enterprise documentation, but **no** GitHub
+page was found that names the brackets. What is direct documentation is the
+other side of the pair: *apps* have a login ending in `[bot]` that people
+can't reproduce.
 
-Se nombra a **un** bot y no se exime a todo `user.type == 'Bot'` por una razón
-que mira al futuro: el próximo bot puede ser uno que abra PRs a partir de un
-ticket, y ese sí puede escribir `Closes #n` en el cuerpo — eximirlo sería
-regalar el guard. Es la misma elección que hace `citsci-federation`, de donde
-sale la forma de este fichero.
+**One** bot is named, rather than exempting every `user.type == 'Bot'`, for a
+forward-looking reason: the next bot may be one that opens PRs from a ticket,
+and that one can write `Closes #n` in the body — exempting it would be giving
+the guard away. It's the same choice `citsci-federation` makes, which is where
+this file's shape comes from.
 
-El `if` va en el **paso** y no en el job, y eso es deliberado por lo que ya dice
-el apartado de `edited`: un job saltado se reporta como «skipped» y las reglas
-de protección de rama lo cuentan como aprobado. Saltando solo el paso, la PR del
-bot se salta el guard y **sí** corre `pnpm check`, que es el criterio de
-aceptación del #37.
+The `if` goes on the **step** and not on the job, and that's deliberate given
+what the `edited` section already says: a skipped job is reported as
+"skipped" and branch protection rules count it as passed. By skipping only the
+step, the bot's PR skips the guard and **does** run `pnpm check`, which is
+#37's acceptance criterion.
 
-**`check:release` no tiene nada que decir de un lockfile, y aun así es la red.**
-Lo que `check:release` añade sobre `check` es cobertura de rutas, y un bump no
-toca `src/config.ts` ni crea páginas: no hay nada ahí que un cambio de lockfile
-pueda romper. Lo que importa es lo otro: un *minor* de Astro **sí** puede cambiar
-el HTML emitido, y el seam de `scripts/check.mjs` es `dist/`. El espacio delante
-de la puntuación que Astro imprime en la prosa
-([`legales.md`](legales.md)) es exactamente la clase de regresión que llega en un
-bump agrupado y que nadie vería leyendo el diff del lockfile. Esa es la razón de
-que agrupar aquí no sea temerario: lo que se fusiona ha construido y se ha
-revisado contra `dist/`.
+**`check:release` has nothing to say about a lockfile, and it's still the
+net.** What `check:release` adds over `check` is route coverage, and a bump
+doesn't touch `src/config.ts` or create pages: there's nothing there a
+lockfile change can break. What matters is the other thing: an Astro *minor*
+**can** change the emitted HTML, and `scripts/check.mjs`'s seam is `dist/`.
+The space before punctuation that Astro prints in prose
+([`legal.md`](legal.md)) is exactly the kind of regression that arrives in a
+grouped bump and that nobody would see reading the lockfile diff. That's the
+reason grouping here isn't reckless: what gets merged has built and been
+checked against `dist/`.
 
-**El punto ciego que el bump puede abrir sin ponerse rojo.** `pnpm lint` es
-`tsrs --version && oxlint`, y si oxlint no encuentra el ejecutable de type-aware
-imprime *«Failed to find type-aware linting»* y **sale con 0**
-([`puerta-estatica.md`](puerta-estatica.md)). El `--version` del principio
-demuestra que el binario resuelve, **no** que su versión le sirva a ese oxlint.
-Así que una PR que mueva `oxlint` o `tsrs` puede dejar la capa de tipos del lint
-apagada con la puerta en verde. Van en el mismo grupo —se mueven juntos, que es
-lo que reduce el riesgo— y `tsrs` va en *prerelease* fijada exacta por
-[ADR-0002](../adr/0002-puerta-estatica-sobre-oxc.md). Lo que hay que hacer con
-una de esas PRs es leer el log del paso de `pnpm check` buscando esa frase, y no
-confiar en el tic verde.
+**The blind spot the bump can open without going red.** `pnpm lint` is
+`tsrs --version && oxlint`, and if oxlint can't find the type-aware
+executable it prints *"Failed to find type-aware linting"* and **exits with
+0** ([`static-gate.md`](static-gate.md)). The `--version` at the start proves
+the binary resolves, **not** that its version works for that oxlint. So a PR
+that moves `oxlint` or `tsrs` can leave the lint's type layer switched off
+with the gate green. They're in the same group —they move together, which is
+what reduces the risk— and `tsrs` is a *prerelease* pinned exactly per
+[ADR-0002](../adr/0002-static-gate-on-oxc.md). What to do with one of those
+PRs is read the log of the `pnpm check` step looking for that phrase, and not
+trust the green tick.
 
-**Los avisos de seguridad no viajan con el clon, y aquí están apagados.**
-Lo que enciende las actualizaciones de versión es el fichero en la rama por
-defecto, así que viaja con la plantilla. Los **avisos** de Dependabot y las
-*security updates* son un ajuste del repositorio y no van en ningún fichero.
-Medido el día del #37, en este repo —`{owner}/{repo}` lo rellena `gh` con el
-repo del directorio actual, así que los comandos valen igual en una web
-derivada, y es la forma que deja pasar el permiso de `.claude/settings.json`—:
+**Security alerts don't travel with the clone, and here they're off.** What
+switches on version updates is the file on the default branch, so it travels
+with the template. Dependabot *alerts* and *security updates* are a repository
+setting and don't live in any file. Measured on the day of #37, in this repo
+—`gh` fills in `{owner}/{repo}` with the current directory's repo, so the
+commands work the same on a derived site, and it's the form that the
+permission in `.claude/settings.json` lets through—:
 
 ```sh
 gh api -i repos/{owner}/{repo}/vulnerability-alerts | head -1
-# HTTP/2.0 404 Not Found   → avisos apagados
+# HTTP/2.0 404 Not Found   → alerts off
 gh api repos/{owner}/{repo}/automated-security-fixes
 # {"enabled":false,"paused":false}
 ```
 
-O sea que, mientras siga así, **la cadencia mensual es el único canal**: un CVE
-de una dependencia espera al calendario. Con los avisos encendidos no espera, y
-esa es la mitad que paga la elección de `monthly` — el README lo pide en el
-ritual de arranque. Si se decide dejarlos apagados, lo coherente es volver el
-`interval` a `weekly`.
+That is, as long as it stays like this, **the monthly cadence is the only
+channel**: a CVE in a dependency waits for the calendar. With alerts on it
+doesn't wait, and that's the half that pays for choosing `monthly` — the
+README asks for it in the bootstrap ritual. If it's decided to leave them off,
+the consistent thing is to put `interval` back to `weekly`.
 
-Y una comprobación para la primera tanda, que es cuando se sabe si el fichero
-muerde: *Insights › Dependency graph › Dependabot* lista cada ecosistema con la
-hora de su último intento y el log de lo que leyó. Un fichero con una clave mal
-escrita aparece ahí, no en la pestaña de Actions — es el mismo punto ciego que el
-resto de este YAML: nadie lo valida antes de subirlo.
+And a check for the first batch, which is when you find out whether the file
+bites: *Insights › Dependency graph › Dependabot* lists each ecosystem with
+the time of its last attempt and the log of what it read. A file with a
+misspelled key shows up there, not in the Actions tab — it's the same blind
+spot as the rest of this YAML: nobody validates it before pushing it.
 
-### `pull_request` necesita el tipo `edited`, y eso tiene un precio
+### `pull_request` needs the `edited` type, and that has a price
 
-Los tipos por defecto de `pull_request` son `[opened, synchronize, reopened]`.
-El guard lee el **cuerpo de la PR**, que no es código: sin `edited`, editar el
-cuerpo para añadir la referencia al ticket no relanza nada y el check se queda
-en rojo con el problema ya arreglado — o, al revés, en verde con el cuerpo ya
-roto.
+The default types for `pull_request` are `[opened, synchronize, reopened]`.
+The guard reads the **PR body**, which isn't code: without `edited`, editing
+the body to add the ticket reference doesn't re-run anything and the check
+stays red with the problem already fixed — or, the other way round, green
+with the body already broken.
 
-El precio es que editar el cuerpo o el título relanza también `pnpm check`. Se
-aceptó en vez de partirlo en dos jobs, y el motivo es el que importa: para que
-`pnpm check` no se repitiera habría que saltárselo con un `if`, y **un job
-saltado se reporta como «skipped», que las reglas de protección de rama cuentan
-como aprobado**. Ahorrar un minuto de runner a cambio de una puerta que puede
-dar por bueno lo que no ha mirado es un cambio malo en este repo.
+The price is that editing the body or the title also re-runs `pnpm check`. It
+was accepted instead of splitting it into two jobs, and the reason is what
+matters: to keep `pnpm check` from repeating you'd have to skip it with an
+`if`, and **a skipped job is reported as "skipped", which branch protection
+rules count as passed**. Saving a minute of runner time in exchange for a gate
+that can approve what it hasn't looked at is a bad trade in this repo.
 
-### El guard es de forma, y el cuerpo va por `env`
+### The guard is about form, and the body goes through `env`
 
-El cuerpo de la PR lo escribe quien la abre: interpolarlo directo en el `run`
-(`${{ github.event.pull_request.body }}` dentro del script) es inyección de
-shell. Va como variable de entorno, donde es un dato y no código. En
-`deploy.yml` eso sería además inyección en un job con los secretos de
-despliegue a mano.
+The PR body is written by whoever opens it: interpolating it directly into the
+`run` (`${{ github.event.pull_request.body }}` inside the script) is shell
+injection. It goes as an environment variable, where it's data and not code.
+In `deploy.yml` that would also be injection into a job with the deployment
+secrets at hand.
 
-El regex se comprobó contra 34 casos, y tres de las formas que admite salieron
-de leerse la documentación de GitHub en vez de darlas por sabidas. Las nueve
-palabras clave son `close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
-`resolve`/`resolves`/`resolved`, y además:
+The regex was checked against 34 cases, and three of the forms it accepts came
+from reading GitHub's documentation instead of taking them for granted. The
+nine keywords are `close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
+`resolve`/`resolves`/`resolved`, and also:
 
-- **Los dos puntos son válidos.** GitHub lo dice literal: *«The keywords can be
+- **Colons are valid.** GitHub says so literally: *"The keywords can be
   followed by colons or in uppercase. For example: `Closes: #10`, `CLOSES #10`,
-  or `CLOSES: #10`»*. La primera versión del regex exigía espacio (` +#`) y
-  rechazaba `Closes: #6`, que **sí cierra el ticket**: un falso negativo, que
-  es la dirección mala —la PR correcta en rojo.
-- **`owner/repo#6` también cierra**, para un ticket de otro repo. Aquí no se
-  usa, pero rechazarlo no aporta nada.
-- **Hace falta frontera de palabra.** Sin ella, `discloses #6` colaba: `closes`
-  casa dentro de la palabra. De ahí el `(^|[^[:alnum:]])` del principio.
+  or `CLOSES: #10`"*. The first version of the regex required a space (` +#`)
+  and rejected `Closes: #6`, which **does close the ticket**: a false
+  negative, which is the bad direction —the correct PR in red.
+- **`owner/repo#6` also closes**, for a ticket in another repo. It isn't used
+  here, but rejecting it adds nothing.
+- **A word boundary is needed.** Without it, `discloses #6` slipped through:
+  `closes` matches inside the word. Hence the `(^|[^[:alnum:]])` at the start.
 
-Lo que **no** casa, y debe seguir sin casar: «Cierra #5» —el fallo real que
-originó esto, el del #5—, «Arregla #6», «Soluciona #6», «Ver #6 para contexto»,
-`Closes#6` sin separación (GitHub tampoco cierra con eso) y el cuerpo vacío.
+What does **not** match, and must keep not matching: "Cierra #5" (Spanish for
+"Closes #5") —the real failure that started all this, #5's—, "Arregla #6",
+"Soluciona #6" (Spanish for "Fixes"/"Solves"), "Ver #6 para contexto" ("See #6
+for context"), `Closes#6` with no separation (GitHub doesn't close with that
+either) and the empty body.
 
-Es un guard de **forma, no de verdad**: comprueba que la línea casa, no que el
-número sea el ticket correcto. Cubre el fallo que ya ocurrió, que es escribirla
-en el idioma del repo. Si alguna vez molesta —un arreglo del propio harness que
-no cierra ningún ticket—, la salida es una etiqueta `sin-ticket` que haga el
-paso condicional; **no** es quitar el guard. El caso que se preveía ahí y que ya
-llegó, el del bump de dependencias, se resolvió por autor y no por etiqueta:
-está en el apartado de Dependabot, más arriba.
+It's a guard of **form, not of truth**: it checks the line matches, not that
+the number is the right ticket. It covers the failure that already happened,
+which is writing it in the repo's language. If it's ever a nuisance —a fix to
+the harness itself that closes no ticket—, the way out is a `no-ticket` label
+that makes the step conditional; it is **not** removing the guard. The case
+that was foreseen there and has since arrived, dependency bumps, was solved by
+author and not by label: it's in the Dependabot section, further up.
 
-Hasta dónde llega ese «de forma» se vio al provocar el fallo en la PR del #6:
-basta **mencionar** la palabra clave para pasar. El primer intento de romperlo
-—quitar el `Closes #6.` de la cabecera— siguió en verde, porque más abajo el
-cuerpo citaba `` `Closes: #6` `` al explicar el arreglo del regex. Hubo que
-quitar las dos. No es un defecto que valga la pena perseguir: el guard existe
-para el despiste de escribirlo en castellano, y un cuerpo que discute la
-convención no es ese caso. Pero conviene saberlo antes de confiar en él como si
-mirara la primera línea.
+How far that "of form" goes was seen when provoking the failure on #6's PR:
+merely **mentioning** the keyword is enough to pass. The first attempt to
+break it —removing the `Closes #6.` from the top— stayed green, because
+further down the body quoted `` `Closes: #6` `` while explaining the regex
+fix. Both had to be removed. It's not a defect worth chasing: the guard exists
+for the slip of writing it in Spanish, and a body discussing the convention
+isn't that case. But it's worth knowing before trusting it as if it looked at
+the first line.
 
-Solo usa ERE de POSIX (`[[:alnum:]]`, alternancia, `?`, `+`), así que no depende
-de si el runner trae GNU grep o otro: se comprobó en local con ugrep y las
-construcciones son las mismas en los dos.
+It only uses POSIX ERE (`[[:alnum:]]`, alternation, `?`, `+`), so it doesn't
+depend on whether the runner ships GNU grep or another one: it was checked
+locally with ugrep and the constructs are the same in both.
 
-Con la misma honestidad que el resto de este fichero: esos 34 casos se pasaron
-con un script de usar y tirar que **no está en el repo**, así que nada los
-vuelve a correr. Si el regex se toca, se re-comprueban a mano o se mete el
-script —extrayendo el patrón del propio workflow, para que no puedan divergir—.
-Las formas que importan están escritas arriba precisamente para eso.
+With the same honesty as the rest of this file: those 34 cases were run with a
+throwaway script that **isn't in the repo**, so nothing runs them again. If the
+regex is touched, they get re-checked by hand or the script gets added
+—extracting the pattern from the workflow itself, so they can't drift apart—.
+The forms that matter are written above precisely for that.
 
-### La puerta es obligatoria: el ruleset de `main`
+### The gate is mandatory: the `main` ruleset
 
-Los workflows de arriba **informan**; lo que los convierte en requisito es un
-ruleset del lado de GitHub, que no se deduce leyendo el repo. Exige dos cosas
-sobre `main`: que el cambio entre por una pull request, y que el check `puerta`
-—el job de `pull-request.yml`— haya pasado. Además impide borrar la rama y
-reescribir su historial. Lo que hay puesto se lee así:
+The workflows above **report**; what turns them into a requirement is a
+ruleset on GitHub's side, which you can't deduce by reading the repo. It
+requires two things on `main`: that changes come in through a pull request,
+and that the `puerta` check —the job in `pull-request.yml`— has passed. It
+also prevents deleting the branch and rewriting its history. What's in place
+can be read like this:
 
 ```sh
 gh api repos/{owner}/{repo}/rulesets
 gh api repos/{owner}/{repo}/rulesets/<id> --jq '.rules'
 ```
 
-Por qué se pudo poner solo ahora, y lo que se miró antes: el
-[ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md), que cita el mensaje
-entero. En corto, en un repo privado con plan gratuito tanto la API de rulesets
-como la de branch protection responden un **403** que manda pagar Pro o hacer
-público el repo.
+Why it could only be set up now, and what was looked at before:
+[ADR-0012](../adr/0012-public-repo-with-mit-license.md), which quotes the
+whole message. In short, on a private repo on the free plan both the rulesets
+API and the branch protection API reply with a **403** telling you to pay for
+Pro or make the repo public.
 
-Tres cosas que muerden, y ninguna se ve en la pantalla de ajustes:
+Things that bite, and none of them shows on the settings screen:
 
-- **El check se exige por nombre, y el nombre es el del job.** La regla busca
-  `puerta`, que es la clave bajo `jobs:` en `pull-request.yml`. **Renombrar ese
-  job rompe la regla en el modo peor**: no falla, se queda esperando un check que
-  nunca va a llegar, y la PR no se puede fusionar nunca con un «Expected —
-  waiting for status to be reported» que no explica nada. Si se renombra el job,
-  se renombra en la regla a la vez. Son dos sitios, y es el precio de que la
-  regla viva fuera del repo.
-- **Un job saltado cuenta como aprobado.** Esto es lo que ata la regla al
-  detalle del `if` de Dependabot: GitHub trata un job *skipped* como satisfecho,
-  no como fallido. Mientras el `if` esté en el **paso**, el job corre siempre y
-  el check es real. Movido al job, las PRs del bot pasarían la regla sin haber
-  corrido `pnpm check` — y nada se pondría rojo para avisarlo.
-- **No hay `required_approving_review_count`.** Es deliberado y la razón está en
-  el [ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md): aquí «protegido»
-  quiere decir «pasó la puerta», no «alguien lo leyó».
-- **Y no hay exentos: `bypass_actors` está vacío.** Al crear la regla se le puso
-  el rol de admin como actor exento, que es lo que parece razonable y aquí no lo
-  es: el repo tiene un solo administrador, así que eximir a ese rol deja
-  `current_user_can_bypass: "always"` y la regla no frena a la única persona
-  capaz de saltársela. Vacío, la propia API lo confirma con
-  `current_user_can_bypass: "never"`. Es el campo que conviene mirar al tocar la
-  regla, porque es el que decide si de verdad frena a alguien.
+- **The check is required by name, and the name is the job's.** The rule
+  looks for `puerta` ("gate"), which is the key under `jobs:` in
+  `pull-request.yml`. **Renaming that job breaks the rule in the worst way**:
+  it doesn't fail, it sits waiting for a check that will never arrive, and the
+  PR can never be merged, with an "Expected — waiting for status to be
+  reported" that explains nothing. If the job is renamed, it's renamed in the
+  rule at the same time. That's two places, and it's the price of the rule
+  living outside the repo.
+- **A skipped job counts as passed.** This is what ties the rule to the detail
+  of the Dependabot `if`: GitHub treats a *skipped* job as satisfied, not as
+  failed. As long as the `if` is on the **step**, the job always runs and the
+  check is real. Moved to the job, the bot's PRs would pass the rule without
+  having run `pnpm check` — and nothing would go red to warn about it.
+- **There's no `required_approving_review_count`.** It's deliberate and the
+  reason is in [ADR-0012](../adr/0012-public-repo-with-mit-license.md): here
+  "protected" means "passed the gate", not "someone read it".
+- **And there are no exemptions: `bypass_actors` is empty.** When the rule was
+  created it was given the admin role as an exempt actor, which seems
+  reasonable and here isn't: the repo has a single administrator, so exempting
+  that role leaves `current_user_can_bypass: "always"` and the rule doesn't
+  stop the only person able to bypass it. Empty, the API itself confirms it
+  with `current_user_can_bypass: "never"`. It's the field worth looking at
+  when touching the rule, because it's what decides whether it really stops
+  anyone.
 
-Y una propiedad del conjunto que conviene tener presente: la regla **se cae con
-la visibilidad**. Si el repo volviera a privado, vuelve el 403 y `main` se queda
-sin protección — sin que la regla aparezca borrada en ningún sitio.
+And a property of the whole worth keeping in mind: the rule **goes away with
+the visibility**. If the repo went back to private, the 403 comes back and
+`main` is left unprotected — without the rule showing up as deleted anywhere.
 
-### El punto ciego: nadie revisa este YAML
+### The blind spot: nobody reviews this YAML
 
-`oxfmt` no entra en `.yml` y la puerta no abre los workflows, así que un
-workflow mal indentado pasa `pnpm check` y falla en GitHub. Está en la tabla de
-AGENTS.md con los otros puntos ciegos, pero este tiene algo que los demás no:
-**no se puede tapar desde la puerta**, porque quien corre la puerta es el propio
-workflow. Un YAML roto no llega a ejecutar el paso que lo habría validado.
+`oxfmt` doesn't handle `.yml` and the gate doesn't open the workflows, so a
+badly indented workflow passes `pnpm check` and fails on GitHub. It's in the
+table in AGENTS.md with the other blind spots, but this one has something the
+others don't: **it can't be covered from the gate**, because what runs the
+gate is the workflow itself. A broken YAML never gets to run the step that
+would have validated it.
 
-Mientras no haya nada mejor, los dos ficheros se parsearon a mano con el
-paquete `yaml` que ya está en `node_modules` (dependencia transitiva), que es lo
-que detecta el fallo probable —la indentación— pero **no** valida el esquema de
-GitHub Actions: un `uses:` mal escrito o una clave inventada pasan. Lo que sí lo
-validaría es `actionlint`, que no está instalado; si los workflows crecen, ese
-es el siguiente paso.
+Until there's something better, both files were parsed by hand with the
+`yaml` package already in `node_modules` (a transitive dependency), which
+detects the likely failure —indentation— but does **not** validate the GitHub
+Actions schema: a misspelled `uses:` or an invented key pass. What would
+validate it is `actionlint`, which isn't installed; if the workflows grow,
+that's the next step.
 
-### Si el CI falla y en local la puerta está verde
+### If CI fails and the gate is green locally
 
-Hay un caso conocido y tiene su propio apartado: el CI clona el repo limpio y
-`pnpm lint` corre **antes** de `pnpm build`, así que los tipos que genera el
-build no existen todavía. En local sí están, de un build anterior, y la puerta
-pasa. Está contado —con la forma de reproducirlo— en
-[`puerta-estatica.md`](puerta-estatica.md), «`pnpm check` en local no es `pnpm
-check` en el CI».
+There's a known case and it has its own section: CI clones the repo clean and
+`pnpm lint` runs **before** `pnpm build`, so the types the build generates
+don't exist yet. Locally they're there, from a previous build, and the gate
+passes. It's described —with how to reproduce it— in
+[`static-gate.md`](static-gate.md), "`pnpm check` locally isn't `pnpm check`
+in CI".

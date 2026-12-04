@@ -1,73 +1,74 @@
-# El esqueleto: `astro.config.mjs`, Node y las imágenes
+# The skeleton: `astro.config.mjs`, Node and images
 
-## Por qué `compressHTML: true` y no el `'jsx'` de serie
+## Why `compressHTML: true` and not the default `'jsx'`
 
-→ **[ADR-0007](../adr/0007-compresshtml-true-contra-el-defecto-nuevo-de-astro-7.md)**,
-que es donde vive esta decisión y el único sitio donde se razona. Lleva dentro
-la medición: la misma página construida con las dos opciones y el HTML que sale
-de cada una.
+→ **[ADR-0007](../adr/0007-compresshtml-true-against-astro-7-new-default.md)**,
+which is where this decision lives and the only place it's argued. It contains
+the measurement: the same page built with both options and the HTML each one
+produces.
 
-El resumen, para no tener que abrirlo: Astro 7 cambió el defecto a `'jsx'`, que
-**se come el espacio entre dos elementos separados por un salto de línea** —y el
-salto lo mete el formateador, no quien escribe la frase—. De las opciones en
-las que esta plantilla no usa el defecto, es la única donde **Astro se movió y
-la plantilla se quedó**; las demás eligen sobre un defecto que nunca cambió. Por
-eso tiene ADR: para que nadie lo «arregle» devolviéndolo al defecto nuevo. (La
-lista de cuáles son vive en el ADR, no aquí: una cuenta escrita en dos sitios
-es el bug que este repo persigue.)
-
----
-
-## Por qué Node 24 y no la LTS del día
-
-→ **[ADR-0008](../adr/0008-node-24-una-lts-por-detras-a-proposito.md)**, que es
-donde vive esta decisión y el único sitio donde se razona. Lleva dentro las
-versiones que preinstala la imagen de Workers Builds, el reparto entre `.nvmrc`
-y `engines.node`, y lo del `packageManager` frente al pnpm de la imagen.
-
-El resumen, para no tener que abrirlo: **el techo lo pone Cloudflare, no Astro**,
-y Cloudflare va una LTS por detrás a propósito. La plantilla hace lo mismo y por
-el mismo motivo. El disparador de revisión es concreto: cuando Cloudflare anuncie
-en su *changelog* el salto a la siguiente LTS, se sube `.nvmrc` y nada más.
+The summary, so you don't have to open it: Astro 7 changed the default to
+`'jsx'`, which **eats the space between two elements separated by a line
+break** —and the line break is put there by the formatter, not by whoever
+wrote the sentence—. Of the options where this template doesn't use the
+default, it's the only one where **Astro moved and the template stayed put**;
+the others choose against a default that never changed. That's why it has an
+ADR: so nobody "fixes" it by putting it back to the new default. (The list of
+which ones those are lives in the ADR, not here: a count written in two places
+is the bug this repo keeps chasing.)
 
 ---
 
-## `image.responsiveStyles` no hace nada sin `image.layout`
+## Why Node 24 and not the current LTS
 
-Pasito lleva `image: { responsiveStyles: true }` y nada más. Al verificar la
-opción en 7 salió la letra pequeña, en los tipos de la propia Astro
+→ **[ADR-0008](../adr/0008-node-24-one-lts-behind-on-purpose.md)**, which is
+where this decision lives and the only place it's argued. It contains the
+versions the Workers Builds image preinstalls, the split between `.nvmrc` and
+`engines.node`, and the `packageManager` versus the image's pnpm question.
+
+The summary, so you don't have to open it: **the ceiling is set by Cloudflare,
+not Astro**, and Cloudflare stays one LTS behind on purpose. The template does
+the same, for the same reason. The review trigger is concrete: when Cloudflare
+announces the move to the next LTS in its *changelog*, bump `.nvmrc` and
+nothing else.
+
+---
+
+## `image.responsiveStyles` does nothing without `image.layout`
+
+Pasito has `image: { responsiveStyles: true }` and nothing more. Checking the
+option in 7 turned up the fine print, in Astro's own types
 (`astro/dist/types/public/config.d.ts`):
 
 > This option is only used when `layout` is set to `constrained`, `full-width`,
 > or `fixed` using the configuration or the `layout` prop on the image
 > component.
 
-Sin `layout` —ni en la configuración ni en la prop de cada `<Image />`— la
-opción está **inerte**. Es decir: el ajuste que se extrajo de la referencia
-porque «optimiza las imágenes» no estaba optimizando nada por sí solo allí
-tampoco. Es el peor tipo de configuración: la que parece activa y no lo está, y
-que nadie revisa porque ya está puesta.
+Without `layout` —neither in the config nor in each `<Image />`'s prop— the
+option is **inert**. That is: the setting extracted from the reference project
+because it "optimises images" wasn't optimising anything on its own there
+either. It's the worst kind of configuration: the kind that looks active and
+isn't, and that nobody reviews because it's already in place.
 
-Aquí las dos van juntas, con `layout: "constrained"`: la imagen se adapta a su
-hueco manteniendo la proporción, sin pasar de su tamaño original. Es el valor
-que corresponde a un sitio de escaparate y es el que evita el problema real,
-servir imágenes enormes a pantallas pequeñas. Se puede sobrescribir imagen a
-imagen con la prop `layout`.
+Here the two go together, with `layout: "constrained"`: the image adapts to its
+slot keeping its aspect ratio, without exceeding its original size. That's the
+right value for a showcase site and the one that avoids the real problem,
+serving huge images to small screens. It can be overridden image by image with
+the `layout` prop.
 
-Dos notas para después: `image.objectFit` también exige `layout`, y la web que
-estrene la plantilla (#11) es la primera que tendrá imágenes de verdad con las
-que comprobar que esto se ve como se espera. Hasta entonces, la decisión está
-verificada en la documentación pero no a ojo.
+Two notes for later: `image.objectFit` also requires `layout`, and the site
+that starts from the template (#11) is the first one that will have real
+images to check this looks as expected. Until then, the decision is verified
+against the documentation but not by eye.
 
 ---
 
 ## `trailingSlash: "always"` + `build.format: "directory"`
 
-→ **[ADR-0001](../adr/0001-una-forma-canonica-por-url.md)**, que es donde vive
-esta decisión y el único sitio donde se razona.
+→ **[ADR-0001](../adr/0001-one-canonical-form-per-url.md)**, which is where
+this decision lives and the only place it's argued.
 
-El resumen, para no tener que abrirlo: no son dos ajustes independientes, es
-**una** decisión, y de ella cuelgan la normalización de rutas del chequeo (#3) y
-el `html_handling` de Cloudflare (#5). Si se cambia una de las dos opciones, hay
-que revisar las tres.
-
+The summary, so you don't have to open it: these aren't two independent
+settings, they're **one** decision, and both the dist check's route
+normalisation (#3) and Cloudflare's `html_handling` (#5) hang off it. If you
+change either of the two options, you have to review all three.

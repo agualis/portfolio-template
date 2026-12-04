@@ -1,177 +1,182 @@
-# Cloudflare: lo que se midió al montar el despliegue
+# Cloudflare: what was measured when setting up deployment
 
-La decisión —**Workers static assets y no Pages**— es estructural y vive en el
-**[ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md)**; el
-resumen operativo está en la cabecera de
-[`wrangler.jsonc`](../../wrangler.jsonc), junto a la config que describe. Aquí quedan
-las comprobaciones, y sobre todo **qué está documentado y qué no**: varias de
-las afirmaciones que sostienen esta config se escribieron primero de memoria, y
-al contrastarlas **dos no se sostuvieron** — el orden de evaluación de
-`_redirects` y, más caro, lo de que los nameservers no se mueven. Las dos están
-abajo con lo que sí dicen los docs.
+The decision —**Workers static assets and not Pages**— is structural and lives
+in **[ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md)**; the
+operational summary is in the header of
+[`wrangler.jsonc`](../../wrangler.jsonc), next to the config it describes. What
+stays here are the checks, and above all **what is documented and what
+isn't**: several of the claims this config rests on were first written from
+memory, and when checked **two didn't hold up** — the evaluation order of
+`_redirects` and, more costly, the idea that the nameservers don't move. Both
+are below with what the docs actually say.
 
-### `wrangler` 4.x acepta la config sin decir nada… y no mira `_redirects`
+### `wrangler` 4.x accepts the config without a word… and doesn't look at `_redirects`
 
-Verificado con `wrangler@4.170.0` y `wrangler deploy --dry-run` (no necesita
-credenciales): lee `wrangler.jsonc`, resuelve `assets.directory`, reporta
-*«Read 6 files from the assets directory»* y sale sin un solo aviso. Ni
-`html_handling` ni `not_found_handling` le parecen raros, y no echa de menos un
-`main`: un proyecto de solo assets es un caso soportado, no un apaño.
+Verified with `wrangler@4.170.0` and `wrangler deploy --dry-run` (needs no
+credentials): it reads `wrangler.jsonc`, resolves `assets.directory`, reports
+*"Read 6 files from the assets directory"* and exits without a single warning.
+Neither `html_handling` nor `not_found_handling` strikes it as odd, and it
+doesn't miss a `main`: an assets-only project is a supported case, not a hack.
 
-Desde el #38 ese «4.x» ya no es un blanco móvil: la versión está fijada exacta
-en `devDependencies`, así que el comando es `pnpm exec wrangler deploy --dry-run`
-y cuál se está usando se lee en `package.json`. El porqué y lo que cuesta, en
-[`ci.md`](ci.md).
+Since #38 that "4.x" is no longer a moving target: the version is pinned
+exactly in `devDependencies`, so the command is
+`pnpm exec wrangler deploy --dry-run` and which one is in use can be read in
+`package.json`. The why and what it costs, in [`ci.md`](ci.md).
 
-Lo valioso es el límite que salió al comprobarlo. **El *dry run* no valida
-`_redirects` ni `_headers`.** Medido sembrando una línea basura en
-`dist/_redirects`:
+The valuable part is the limit that came up when checking it. **The *dry run*
+doesn't validate `_redirects` or `_headers`.** Measured by seeding a garbage
+line in `dist/_redirects`:
 
 ```
-esto no es una regla valida 999 extra
+this is not a valid rule 999 extra
 ```
 
-wrangler sale con la **misma** salida de éxito, sin avisar. O sea: esos dos
-ficheros son los únicos del repo cuya sintaxis **nadie comprueba** —ni la puerta
-de calidad, ni el *dry run*—. Los errores de parseo los reporta Cloudflare en la
-salida del despliegue real, con la web ya publicándose. Está en la tabla de
-AGENTS.md, en la fila de lo que no revisa nadie, porque es donde se busca.
+wrangler exits with the **same** success output, without warning. That is:
+those two files are the only ones in the repo whose syntax **nobody checks**
+—neither the quality gate nor the *dry run*—. Parse errors are reported by
+Cloudflare in the output of the real deployment, with the site already being
+published. It's in the table in AGENTS.md, in the row for what nobody reviews,
+because that's where people look.
 
-### El `noindex` de staging se pudo dejar **activo**, y eso mejora la referencia
+### The staging `noindex` could be left **active**, and that improves on the reference project
 
-Es el hallazgo que más cambia respecto a pasito. Allí la regla lleva el host
-literal (`https://pasito-web.dadentaku.workers.dev/*`), que es correcto para un
-proyecto y **inservible para una plantilla**: exige el nombre del proyecto y el
-subdominio de la cuenta, que no se conocen hasta el primer despliegue. La
-primera versión de aquí la dejó comentada por eso, con lo que toda web nacida de
-la plantilla arrancaba con su staging indexable y una tarea manual que nadie
-recuerda.
+This is the finding that changes the most compared to pasito. There the rule
+has the literal host (`https://pasito-web.dadentaku.workers.dev/*`), which is
+right for one project and **useless for a template**: it requires the project
+name and the account's subdomain, which aren't known until the first
+deployment. The first version here left it commented out for that reason,
+which meant every site born from the template started with an indexable
+staging and a manual task nobody remembers.
 
-No hace falta. `_headers` admite **placeholders en el host** (`:nombre`), y la
-documentación de Cloudflare trae esta receta exacta bajo *«Prevent your
-workers.dev URLs showing in search results»*:
+There's no need. `_headers` supports **placeholders in the host** (`:name`),
+and Cloudflare's documentation has this exact recipe under *"Prevent your
+workers.dev URLs showing in search results"*:
 
 ```
 https://:proyecto.:subdominio.workers.dev/*
   X-Robots-Tag: noindex
 ```
 
-Un `:placeholder` «matches all characters apart from the delimiter, which when
-part of the host, is a period (`.`)», así que cada uno cubre una etiqueta y la
-regla casa con cualquier `<algo>.<algo>.workers.dev` sin nada que rellenar. El
-`.workers.dev` es literal, así que sigue sin viajar al dominio real.
+A `:placeholder` "matches all characters apart from the delimiter, which when
+part of the host, is a period (`.`)", so each one covers one label and the
+rule matches any `<something>.<something>.workers.dev` with nothing to fill
+in. The `.workers.dev` is literal, so it still doesn't travel to the real
+domain.
 
-Lo que está documentado y lo que es inferencia, porque el límite importa:
-Cloudflare publica el patrón de dos placeholders y dice que sirve para
-`*.*.workers.dev`; **no** dice que un host con una etiqueta más no case. Por la
-regla del delimitador no debería, y así está escrito en `_headers`.
+What's documented and what's inference, because the limit matters: Cloudflare
+publishes the two-placeholder pattern and says it works for
+`*.*.workers.dev`; it does **not** say that a host with one more label won't
+match. By the delimiter rule it shouldn't, and that's how it's written in
+`_headers`.
 
-**Reproducido después, en el #10**, y las tres filas salieron como se esperaba:
-con `wrangler dev` sirviendo `dist/` y `curl -H "Host: ..."`, el host de
-`workers.dev` recibe `X-Robots-Tag: noindex`, el dominio real **no** lo hereda
-—que es el fallo caro— y un host con tres etiquetas no casa. La tabla y la
-receta están en [`seo.md`](seo.md). Sigue sin haberse medido contra un
-despliegue real, pero ya no es una deducción: es el mismo runtime y el mismo
-fichero.
+**Reproduced later, in #10**, and all three rows came out as expected: with
+`wrangler dev` serving `dist/` and `curl -H "Host: ..."`, the `workers.dev`
+host gets `X-Robots-Tag: noindex`, the real domain does **not** inherit it
+—which is the expensive failure— and a host with three labels doesn't match.
+The table and the recipe are in [`seo.md`](seo.md). It still hasn't been
+measured against a real deployment, but it's no longer a deduction: it's the
+same runtime and the same file.
 
-Dos detalles de la misma página que conviene no descubrir a base de intentos:
-las URLs absolutas **deben empezar por `https`**, no se admite puerto en la
-regla, y al casar se ignoran el puerto y el protocolo de la petición.
+Two details from the same page worth not discovering by trial and error:
+absolute URLs **must start with `https`**, no port is allowed in the rule, and
+when matching, the request's port and protocol are ignored.
 
-### La asimetría que origina el error de las 301 entre dominios
+### The asymmetry behind the cross-domain 301 mistake
 
-Mismo formato, mismo directorio, dos alcances distintos — y esta vez con el
-respaldo explícito de los docs, no por analogía:
+Same format, same directory, two different scopes — and this time with the
+explicit backing of the docs, not by analogy:
 
-| Fichero | Enruta por path | Discrimina por hostname |
+| File | Routes by path | Discriminates by hostname |
 |---|---|---|
-| `public/_redirects` | sí | **no** — la tabla de «Advanced redirects» marca *Domain-level redirects* como ❌ |
-| `public/_headers` | sí | **sí**, con host absoluto o con placeholders |
+| `public/_redirects` | yes | **no** — the "Advanced redirects" table marks *Domain-level redirects* as ❌ |
+| `public/_headers` | yes | **yes**, with an absolute host or with placeholders |
 
-De la segunda fila vive la regla de `noindex`. De la primera sale el error
-habitual: la 301 de `ejemplo.com` al canónico escrita en `_redirects` **no
-falla, no hace nada**, y el dominio viejo sigue sirviendo una copia del sitio.
-Se resuelve con una *Redirect Rule* de zona en el panel, que no está versionada
-en ningún fichero y por eso se documenta en el
+The `noindex` rule lives off the second row. The usual mistake comes from the
+first: the 301 from `ejemplo.com` to the canonical one written in `_redirects`
+**doesn't fail, it does nothing**, and the old domain keeps serving a copy of
+the site. It's solved with a zone *Redirect Rule* in the dashboard, which isn't
+versioned in any file and that's why it's documented in
 [ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md).
 
-### El cutover de dominio: lo que no se toca
+### The domain cutover: what you don't touch
 
-Vale para cualquier migración y no cabe en un fichero de redirecciones, que es
-de donde se movió. Lo que no se toca es **el correo**: ni los `MX` ni los
-registros que lo sostienen, y los `A` del correo **nunca proxeados** (DNS only),
-porque proxearlos es lo que rompe el SMTP. Mover el correo a Cloudflare «para
-tenerlo todo junto» es la forma habitual de tirar el buzón del cliente el día
-del cutover.
+This applies to any migration and doesn't fit in a redirects file, which is
+where it was moved from. What you don't touch is **email**: neither the `MX`
+records nor the records that support it, and the email `A` records are **never
+proxied** (DNS only), because proxying them is what breaks SMTP. Moving email
+to Cloudflare "to keep everything together" is the usual way to take down the
+client's mailbox on cutover day.
 
-**Los nameservers, en cambio, sí se mueven, y esta nota decía lo contrario.**
-Es la segunda afirmación de este fichero que no se sostuvo al comprobarla: venía
-de la primera versión del plan de la referencia, que la revisó después sin que
-el cambio llegara aquí. Si la web se sirve en el **apex**, los *custom domains*
-de Workers exigen la zona en Cloudflare y el apex no admite `CNAME` desde un DNS
-externo, así que no hay forma de dejar la zona fuera. Lo de «se reapunta solo el
-registro del host» vale **solo** si se sirve en un subdominio (`www.`) con la
-zona en otro proveedor, que es otra decisión.
+**The nameservers, on the other hand, do move, and this note used to say the
+opposite.** It's the second claim in this file that didn't hold up when
+checked: it came from the first version of the reference project's plan, which
+was revised later without the change making it here. If the site is served on
+the **apex**, Workers *custom domains* require the zone to be on Cloudflare and
+the apex doesn't allow a `CNAME` from an external DNS, so there's no way to
+leave the zone out. The "only the host record gets repointed" idea holds
+**only** if it's served on a subdomain (`www.`) with the zone at another
+provider, which is a different decision.
 
-El porqué y la operación completa —qué registros se recrean y cuáles van en DNS
-only— están en el
+The why and the full operation —which records get recreated and which go DNS
+only— are in
 [ADR-0004](../adr/0004-hosting-cloudflare-workers-static-assets.md).
 
-### La afirmación que no se sostuvo: el orden de evaluación
+### The claim that didn't hold up: evaluation order
 
-Escrita de memoria en la primera versión de `_redirects`: *«se evalúa **antes**
-que el `html_handling`, así que una regla de aquí gana al redirect de barra
-final»*. **Eso no está documentado en ninguna parte** de las páginas de static
-assets. Lo que sí dice Cloudflare:
+Written from memory in the first version of `_redirects`: *"it's evaluated
+**before** `html_handling`, so a rule here wins over the trailing-slash
+redirect"*. **That isn't documented anywhere** in the static assets pages.
+What Cloudflare does say:
 
-- *«Redirects execute before headers»* — ordena `_redirects` frente a
-  `_headers`, no frente a `html_handling`.
-- *«Redirects are always followed, regardless of whether or not an asset matches
-  the incoming request»* — sugiere que una regla no se salta porque el fichero
-  exista, que no es lo mismo.
+- *"Redirects execute before headers"* — that orders `_redirects` against
+  `_headers`, not against `html_handling`.
+- *"Redirects are always followed, regardless of whether or not an asset
+  matches the incoming request"* — suggests a rule isn't skipped because the
+  file exists, which isn't the same thing.
 
-Así que la frase se quitó, y el consejo que la necesitaba —**escribir los
-orígenes con barra final**— se sostiene mejor sin ella: si la URL indexada es
-`/slug-antiguo/` y la regla dice `/slug-antiguo/`, no hay ningún redirect de
-barra final con el que competir y el orden deja de importar. Queda fichado como
-el sitio donde mirar si algún día una regla de `_redirects` se comporta raro.
+So the sentence was removed, and the advice that needed it —**write sources
+with a trailing slash**— holds up better without it: if the indexed URL is
+`/old-slug/` and the rule says `/old-slug/`, there's no trailing-slash
+redirect to compete with and the order stops mattering. It stays on file as
+the place to look if a `_redirects` rule ever behaves oddly.
 
-El 307, en cambio, **sí** está documentado: aparece en la tabla de la página de
-*html-handling* (`/file` → `307 to /file/`), en los tres modos con barra, y la
-página no ofrece ninguna opción para cambiarlo.
+The 307, on the other hand, **is** documented: it appears in the table on the
+*html-handling* page (`/file` → `307 to /file/`), in all three slash modes,
+and the page offers no option to change it.
 
-### `404.astro` y `not_found_handling` encajan sin configurar nada
+### `404.astro` and `not_found_handling` fit together with no configuration
 
-`not_found_handling: "404-page"` busca un `dist/404.html`. Medido: Astro trata
-`404.astro` como caso especial y la emite ahí, **no** en `dist/404/index.html`,
-aunque el sitio vaya en `build.format: "directory"`. Y `@astrojs/sitemap` la
-excluye por su cuenta —`sitemap-0.xml` trae un solo `<loc>`, la portada—, así
-que no hay que filtrarla a mano.
+`not_found_handling: "404-page"` looks for a `dist/404.html`. Measured: Astro
+treats `404.astro` as a special case and emits it there, **not** in
+`dist/404/index.html`, even though the site uses `build.format: "directory"`.
+And `@astrojs/sitemap` excludes it on its own —`sitemap-0.xml` has a single
+`<loc>`, the homepage—, so there's no need to filter it by hand.
 
-Por eso la página existe, y es trabajo que el #5 no pedía: la opción **sin** un
-`404.html` sería configuración con aspecto de activa que no hace nada, que es lo
-que este fichero persigue en `image.responsiveStyles`. Lleva `noindex` por el
-slot `head` de `BaseLayout`, que es su primer uso real en el repo. El #10 revisó
-su texto y lo dejó como estaba: es neutro y no promete nada que la plantilla no
-tenga, que era justo el criterio.
+That's why the page exists, and it's work #5 didn't ask for: the option
+**without** a `404.html` would be configuration that looks active and does
+nothing, which is what this file chases in `image.responsiveStyles`. It
+carries `noindex` through `BaseLayout`'s `head` slot, which is that slot's
+first real use in the repo. #10 reviewed its text and left it as it was: it's
+neutral and promises nothing the template doesn't have, which was exactly the
+criterion.
 
-### El host de `workers.dev` del `_headers` no hace saltar el chequeo
+### The `workers.dev` host in `_headers` doesn't trip the check
 
-Casi-colisión que conviene tener fichada, porque es frágil por accidente y no
-por diseño: `check.mjs` marca cualquier URL con sufijo `.workers.dev`
-(`SUFIJOS_NO_PUBLICABLES`), y la regla de `noindex` de `public/_headers` lleva un
-host de `workers.dev` **a propósito**. No chocan porque `check.mjs` solo abre
-ficheros `.html` y `.xml`, y `dist/_headers` no tiene extensión.
+A near-collision worth keeping on file, because it's fragile by accident and
+not by design: `check.mjs` flags any URL with a `.workers.dev` suffix
+(`UNPUBLISHABLE_SUFFIXES`), and the `noindex` rule in `public/_headers` has a
+`workers.dev` host **on purpose**. They don't clash because `check.mjs` only
+opens `.html` and `.xml` files, and `dist/_headers` has no extension.
 
-Si algún día el chequeo se amplía a `_redirects` o `_headers` —la versión
-genérica que el #3 dejó pendiente, «todo destino de `_redirects` resuelve en
-`dist/`»—, ese host tiene que quedar exento explícitamente. Si no, la puerta
-rompería ante la única línea del repo que *debe* nombrar el dominio de staging.
+If the check is ever extended to `_redirects` or `_headers` —the generic
+version #3 left pending, "every `_redirects` destination resolves in
+`dist/`"—, that host has to be explicitly exempted. Otherwise the gate would
+break on the only line in the repo that *must* name the staging domain.
 
-### `oxfmt` sí entra en los `.jsonc`
+### `oxfmt` does handle `.jsonc` files
 
-`wrangler.jsonc` entró en la puerta de formato a la primera —de 15 ficheros a
-16— y el formateador **conserva los comentarios**: lo único que cambió fue
-añadir comas finales en el último miembro de cada objeto. Es JSONC válido y
-wrangler lo acepta. Convenía comprobarlo antes de confiar un fichero con 40
-líneas de comentarios a una herramienta que podía tratarlo como JSON estricto.
+`wrangler.jsonc` went into the formatting gate on the first try —from 15 files
+to 16— and the formatter **keeps the comments**: the only thing that changed
+was adding trailing commas to the last member of each object. It's valid JSONC
+and wrangler accepts it. It was worth checking before trusting a file with 40
+lines of comments to a tool that could have treated it as strict JSON.
