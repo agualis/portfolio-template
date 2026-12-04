@@ -73,12 +73,13 @@ jobs:
       # creado con «Use this template» NO es plantilla, así que hereda estos
       # pasos funcionando y no hay nada que borrar al estrenarla.
       #
-      # Los `if` van en los PASOS y no en el job, por dos cosas. Un job saltado
-      # se reporta como «skipped» y las reglas de rama lo cuentan como aprobado
-      # (lo mismo que el `if` de Dependabot en pull-request.yml). Y así la
-      # plantilla no se queda sin señal: en vez de la puerta de publicación,
+      # Los `if` van en los PASOS y no en el job. Sobre todo para que la
+      # plantilla no se quede sin señal: en vez de la puerta de publicación,
       # que no puede pasar, corre la de regresión sobre el `main` ya fusionado.
-      # El detalle, en docs/contexto/ci.md.
+      # Y por si algún día este workflow pasa a ser check requerido: un job
+      # saltado se reporta como «skipped» y las reglas de rama lo cuentan como
+      # aprobado (lo mismo que el `if` de Dependabot en pull-request.yml). El
+      # detalle, en docs/contexto/ci.md.
       - name: Puerta de regresión (la plantilla no publica)
         if: github.event.repository.is_template == true
         run: |
@@ -108,7 +109,8 @@ jobs:
       # si sigue siendo `plantilla-sin-renombrar`, es que nadie hizo el ritual
       # de arranque y el sitio acaba de publicarse con ese nombre. En la
       # plantilla misma no llega a pasar, ni dándole los secretos: el `if` es
-      # el mismo que el de la puerta de publicación.
+      # el mismo que el de la puerta de publicación, y los dos van juntos.
+      # Quitar solo este publicaría desde la plantilla sin puerta delante.
       - name: Publicar en Cloudflare
         if: github.event.repository.is_template != true
         run: pnpm exec wrangler deploy

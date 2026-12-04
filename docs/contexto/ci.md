@@ -1,8 +1,8 @@
 # CI: lo que se averiguó al montar los dos workflows
 
 Dos ficheros bajo `.github/workflows/`: `deploy.yml` (push a `main` → puerta de
-release → Cloudflare; en la plantilla misma, solo la de regresión) y `pull-request.yml` (puerta de regresión + el guard de
-referencia a ticket). Y un tercero al lado, `.github/dependabot.yml`, que es
+release → Cloudflare; en la plantilla misma, solo la de regresión) y
+`pull-request.yml` (puerta de regresión + el guard de referencia a ticket). Y un tercero al lado, `.github/dependabot.yml`, que es
 quien abre las pull requests de actualización que esos dos tienen que dejar
 pasar. El reparto de puertas está en la tabla de AGENTS.md, y el porqué de cada
 línea, en la cabecera de cada fichero. Aquí queda lo que no cabe en un
@@ -26,8 +26,8 @@ el job antes de que el despliegue empiece. Si alguien añade ahí un
 
 ### En la plantilla misma no se despliega, y el `if` va en los pasos
 
-Hasta el #49, `main` de la plantilla estaba en rojo **siempre**: doce runs
-seguidos de `Despliegue`. Primero moría en wrangler, porque este repo no tiene
+Hasta el #49, `main` de la plantilla estaba en rojo **siempre**: ningún run
+de `Despliegue` sobre `main` había salido verde. Primero moría en wrangler, porque este repo no tiene
 los secretos de Cloudflare —y está bien que no los tenga: la plantilla no es una
 web—. Desde el #35 moría antes, en la puerta, por el icono de relleno. Cada
 motivo era correcto por separado; juntos daban un rojo **estructural**:
@@ -36,7 +36,8 @@ plantilla es precisamente el repo que no ha sustituido sus marcadores. Y un rojo
 permanente es el modo de fallar que la cabecera de `scripts/check.mjs` nombra
 para justificar dos puertas: es como se aprende a ignorar una.
 
-Lo que hay ahora en `deploy.yml`, con la misma condición en tres pasos:
+Lo que hay ahora en `deploy.yml`: una sola expresión, `is_template`, tal cual
+en un paso y negada en los otros dos:
 
 | Paso | En la plantilla | En una web derivada |
 |---|---|---|
@@ -76,18 +77,23 @@ corto y tenía dos costes:
 
 **Lo que la plantilla deja de exigirse en `main`, medido.** `pnpm check` sobre la
 plantilla sin tocar sale con 0 y **un** pendiente, el icono. Así que la
-diferencia con `check:release` aquí es exactamente esa: los avisos no frenan.
-Una ruta declarada sin página seguiría apareciendo, como aviso. En cualquier
+diferencia con `check:release` aquí es que los avisos no frenan, y hoy el único
+aviso es el icono. Mañana, una ruta declarada sin página en la plantilla
+aparecería como aviso y **no** pondría `main` en rojo: es lo que se pierde, y se
+acepta porque la cobertura es una exigencia de publicar, y aquí no se publica. En cualquier
 repo que no sea este, la puerta de publicación es la misma que antes, sin
 `continue-on-error`, y el icono de relleno frena igual.
 
 **Lo que hace que no se pueda publicar `plantilla-sin-renombrar` desde aquí**,
-ni dándole los secretos: el paso de wrangler lleva el mismo `if`. Antes, el
+ni dándole los secretos: el paso de wrangler lleva el mismo `if` que la puerta
+de publicación. Son dos `if` que tienen que ir juntos —quitar solo el de
+wrangler publicaría desde la plantilla sin puerta delante—, y el comentario del
+paso lo dice. Antes, el
 comentario de `deploy.yml` avisaba de ese nombre **después** de haberlo
 publicado.
 
-**Cómo se comprobó.** Ni la puerta ni nada local valida un workflow (ver el
-último apartado), así que se lanzó el `deploy.yml` de la rama del #49 con
+**Cómo se comprobó.** Ni la puerta ni nada local valida un workflow (ver
+[«El punto ciego: nadie revisa este YAML»](#el-punto-ciego-nadie-revisa-este-yaml)), así que se lanzó el `deploy.yml` de la rama del #49 con
 `workflow_dispatch` antes de fusionarla (`gh workflow run deploy.yml --ref
 <rama>`, que ejecuta el YAML de la rama): run verde, la puerta de regresión con
 su aviso, y la de publicación y wrangler como *skipped*. Eso prueba que el

@@ -140,11 +140,9 @@ estrenar, no pasa su propia puerta de publicación** — el icono que entrega es
 marcador con freno (#35). La que tiene que estar verde al commitear y en cada
 pull request es `pnpm check`; el porqué y lo sembrado, en
 [`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md). Por eso
-mismo el despliegue no corre aquí: en la plantilla, `deploy.yml` se salta la
-puerta de publicación y wrangler y corre `pnpm check` sobre el `main` fusionado,
-así que un rojo en `main` es un fallo de verdad y no el icono. La condición es
-`is_template`, que se apaga sola en una web derivada; el detalle, en
-[`docs/contexto/ci.md`](docs/contexto/ci.md).
+mismo, en la plantilla `deploy.yml` no publica y corre `pnpm check`: un rojo en
+su `main` es un fallo de verdad, no el icono
+([`docs/contexto/ci.md`](docs/contexto/ci.md)).
 
 Las dos comparten un tercer script, `pnpm check:previo` —todo lo que enumera
 la tabla de arriba menos el chequeo sobre `dist/`—, que no se corre a mano: está para que las dos puertas no
