@@ -517,6 +517,14 @@ sobrevive para siempre.
       `robots.txt.ts` que habla del dominio y no hay que tocar.
 - [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya al
       [renombrar el proyecto](#renombrar-el-proyecto).
+- [ ] **El `LICENSE`.** Es la licencia *de la plantilla* —MIT, porque la
+      plantilla se copia a propósito ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md))—
+      y «Use this template» se la lleva con los demás ficheros aunque no herede
+      el historial. Dejarla puesta en la web de un cliente es ofrecer al mundo el
+      código de ese cliente bajo MIT, que casi nunca es lo que se quiere. Bórrala
+      si el repo es privado, o sustitúyela por la que decidáis. Y si la sustituyes
+      por otra que no sea MIT, el `Copyright (c)` cambia de titular: el de aquí es
+      el autor de la plantilla, no tú.
 - [ ] **El icono de relleno**, si no lo hiciste ya en
       [El icono del sitio](#el-icono-del-sitio). Es el único de
       esta lista que no hace falta recordar: mientras siga puesto,

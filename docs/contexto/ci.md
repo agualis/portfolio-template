@@ -312,6 +312,47 @@ vuelve a correr. Si el regex se toca, se re-comprueban a mano o se mete el
 script —extrayendo el patrón del propio workflow, para que no puedan divergir—.
 Las formas que importan están escritas arriba precisamente para eso.
 
+### La puerta es obligatoria: el ruleset de `main`
+
+Los workflows de arriba **informan**; lo que los convierte en requisito es un
+ruleset del lado de GitHub, que no se deduce leyendo el repo. Exige dos cosas
+sobre `main`: que el cambio entre por una pull request, y que el check `puerta`
+—el job de `pull-request.yml`— haya pasado. Además impide borrar la rama y
+reescribir su historial. Lo que hay puesto se lee así:
+
+```sh
+gh api repos/agualis/portfolio-template/rulesets
+gh api repos/agualis/portfolio-template/rulesets/<id> --jq '.rules'
+```
+
+Por qué se pudo poner solo ahora, y lo que se miró antes: el
+[ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md). En corto, en un repo
+privado con plan gratuito tanto la API de rulesets como la de branch protection
+responden `403: Upgrade to GitHub Pro or make this repository public`.
+
+Tres cosas que muerden, y ninguna se ve en la pantalla de ajustes:
+
+- **El check se exige por nombre, y el nombre es el del job.** La regla busca
+  `puerta`, que es la clave bajo `jobs:` en `pull-request.yml`. **Renombrar ese
+  job rompe la regla en el modo peor**: no falla, se queda esperando un check que
+  nunca va a llegar, y la PR no se puede fusionar nunca con un «Expected —
+  waiting for status to be reported» que no explica nada. Si se renombra el job,
+  se renombra en la regla a la vez. Son dos sitios, y es el precio de que la
+  regla viva fuera del repo.
+- **Un job saltado cuenta como aprobado.** Esto es lo que ata la regla al
+  detalle del `if` de Dependabot: GitHub trata un job *skipped* como satisfecho,
+  no como fallido. Mientras el `if` esté en el **paso**, el job corre siempre y
+  el check es real. Movido al job, las PRs del bot pasarían la regla sin haber
+  corrido `pnpm check` — y nada se pondría rojo para avisarlo.
+- **La regla no exige revisión humana.** No hay `required_approving_review_count`
+  a propósito: el repo tiene un autor, y exigirse una aprobación a sí mismo es un
+  clic de ruido que no lee nadie. Lo que esto significa es que «protegido» aquí
+  quiere decir «pasó la puerta», no «alguien lo leyó».
+
+Y una propiedad del conjunto que conviene tener presente: la regla **se cae con
+la visibilidad**. Si el repo volviera a privado, vuelve el 403 y `main` se queda
+sin protección — sin que la regla aparezca borrada en ningún sitio.
+
 ### El punto ciego: nadie revisa este YAML
 
 `oxfmt` no entra en `.yml` y la puerta no abre los workflows, así que un

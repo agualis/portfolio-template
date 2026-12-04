@@ -29,7 +29,7 @@ que en la documentación.
 | `scripts/check.mjs`, sus pruebas, las rutas declaradas, los enlaces internos o el chequeo de dominio | [`chequeo-dist.md`](docs/contexto/chequeo-dist.md) — por qué el seam es `dist/`, qué no puede ver, y cómo se prueba |
 | `wrangler.jsonc`, `public/_headers`, `public/_redirects`, `404.astro`, el dominio o el despliegue | [`cloudflare.md`](docs/contexto/cloudflare.md) — incluidas dos afirmaciones que no se sostuvieron al comprobarlas |
 | `robots.txt.ts`, el sitemap, el JSON-LD, el Open Graph o la imagen de compartir | [`seo.md`](docs/contexto/seo.md) — los fallos que no rompen nada y solo te sacan de Google, y lo que se midió con `curl` contra el runtime de Workers |
-| `.github/workflows/` o `.github/dependabot.yml`: qué puerta corre dónde, los secretos del despliegue, el guard de referencia a ticket o las actualizaciones de dependencias | [`ci.md`](docs/contexto/ci.md) — los dos fallos que el CI comete en silencio, el punto ciego que la puerta no puede tapar, y lo que un bump puede apagar sin ponerse rojo |
+| `.github/workflows/` o `.github/dependabot.yml`: qué puerta corre dónde, los secretos del despliegue, el guard de referencia a ticket, las reglas que protegen `main` o las actualizaciones de dependencias | [`ci.md`](docs/contexto/ci.md) — los dos fallos que el CI comete en silencio, el punto ciego que la puerta no puede tapar, y lo que un bump puede apagar sin ponerse rojo |
 | las páginas legales, el texto de cookies, o meter analítica o un banner de consentimiento | [`legales.md`](docs/contexto/legales.md) — por qué «sin cookies» es una decisión y no un hueco, y el espacio de más que Astro imprime en la prosa |
 | `contacto.astro`, la clave de Web3Forms, el consentimiento RGPD del formulario o las cláusulas de privacidad que cuelgan de él | [`formulario.md`](docs/contexto/formulario.md) — por qué la clave es pública, por qué sin ella no hay formulario, y lo que solo se comprueba enviando de verdad |
 
@@ -37,7 +37,7 @@ que en la documentación.
 
 ## Las decisiones están en `docs/adr/`
 
-Si lo que buscas es **la decisión** y no el cómo se midió, está aquí. Los once
+Si lo que buscas es **la decisión** y no el cómo se midió, está aquí. Los doce
 son las decisiones que la plantilla ya trae tomadas, y cada uno dice **cuándo
 dejaría de valer**, que es la mitad que suele faltar:
 
@@ -54,6 +54,7 @@ dejaría de valer**, que es la mitad que suele faltar:
 | [0009](docs/adr/0009-el-formulario-lo-entrega-un-servicio-externo.md) | sin backend: el formulario lo entrega un servicio externo |
 | [0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md) | sin cookies y, por tanto, sin banner de consentimiento |
 | [0011](docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md) | la analítica sin cookies se declara en el repo, y mueve los legales |
+| [0012](docs/adr/0012-repo-publico-con-licencia-mit.md) | el repo es público con licencia MIT, y por eso `main` se puede proteger |
 
 Si vas a usar esta plantilla para una web de un cliente, el que hay que leer
 antes de decir sí es el **[0005](docs/adr/0005-sin-cms-el-contenido-vive-en-git.md)**:
