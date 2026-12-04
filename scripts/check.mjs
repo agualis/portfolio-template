@@ -18,12 +18,15 @@
  *       el texto servido, y las tres formas de romper el SEO en silencio
  *       —sitemap ausente, `robots.txt` ausente o apuntando a un sitemap que no
  *       está, y un sitemap que publica URLs en una forma que el sitio no
- *       sirve—. Una ruta declarada pero aún sin construir **avisa, no rompe**.
+ *       sirve—. Lo que es trabajo de arranque pendiente **avisa, no rompe**:
+ *       una ruta declarada pero aún sin construir, y el icono de la plantilla
+ *       sin sustituir.
  *
  *   node scripts/check.mjs --release  → COBERTURA (puerta de publicación)
  *
  *       Lo anterior y además exige que **todas** las rutas declaradas en `NAV`
- *       y `RUTAS_EXTRA` existan en `dist/`. Los avisos pasan a ser fallos.
+ *       y `RUTAS_EXTRA` existan en `dist/`. Los avisos pasan a ser fallos, así
+ *       que aquí el icono de la plantilla sin sustituir frena la publicación.
  *
  * La separación es el punto, no un detalle de implementación: una web en
  * construcción no se puede medir con la vara de una web publicada. Declarar en
@@ -118,7 +121,7 @@ const DIST = join(RAIZ, "dist");
 
 /** Rompen la puerta en los dos modos. */
 const fallos = /** @type {string[]} */ ([]);
-/** Trabajo declarado y por hacer: solo rompe en `--release`. */
+/** Trabajo de arranque pendiente: solo rompe en `--release`. */
 const avisos = /** @type {string[]} */ ([]);
 /** @param {string} mensaje */
 const falla = (mensaje) => fallos.push(mensaje);
@@ -625,6 +628,25 @@ for (const fichero of xmls) {
       );
     }
   }
+}
+
+// --- 10. El icono: se entrega un marcador y así no se publica -------------
+// Es el único marcador de posición del repo con freno, porque es el único que
+// se entrega **puesto**: comentarlo no es posible y no entregarlo tampoco sirve
+// —un navegador sin icono no se queda sin icono, pinta el suyo—. Por qué la
+// marca es un comentario dentro del SVG y no el hash del fichero, con lo
+// sembrado y sus límites, en docs/contexto/chequeo-dist.md.
+//
+// Que el fichero **no esté** no se comprueba: un sitio puede decidir no tener
+// icono, borrando el fichero y la línea de `BaseLayout`. Si borra solo una de
+// las dos, lo caza la comprobación de enlaces internos, que además dice en qué
+// página quedó el `<link>` roto.
+const ICONO = join(DIST, "favicon.svg");
+const MARCA_DEL_ICONO_DE_PLANTILLA = "ICONO SIN SUSTITUIR";
+if (existsSync(ICONO) && readFileSync(ICONO, "utf8").includes(MARCA_DEL_ICONO_DE_PLANTILLA)) {
+  anotaPendiente(
+    "El icono sigue siendo el de la plantilla (public/favicon.svg) → README, «El icono del sitio»",
+  );
 }
 
 // --- Informe ---------------------------------------------------------------

@@ -126,14 +126,20 @@ así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
 | Comando | Cuándo | Dónde corre | Qué exige |
 |---|---|---|---|
-| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. Una ruta declarada pero sin construir **avisa, no rompe** |
-| `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`) | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos |
+| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
+| `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`) | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos, así que aquí el icono de relleno frena la publicación |
 
 La asimetría de la columna de la derecha es el reparto entero: una ruta
 declarada en `config.ts` que aún no tiene página **deja pasar la PR** y **frena
 la publicación**. Es deliberado — así se puede declarar la navegación antes de
 escribir las páginas sin tener la rama en rojo— y está comprobado sembrando esa
 ruta: `pnpm check` sale con 0 y un aviso, `pnpm check:release` con 1.
+
+Y una consecuencia que conviene saber antes de correr nada: **este repo, sin
+estrenar, no pasa su propia puerta de publicación** — el icono que entrega es un
+marcador con freno (#35). La que tiene que estar verde al commitear y en cada
+pull request es `pnpm check`; el porqué y lo sembrado, en
+[`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md).
 
 Las dos comparten un tercer script, `pnpm check:previo` (lint, formato, tipos y
 build), que no se corre a mano: está para que las dos puertas no puedan
@@ -153,8 +159,9 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | `oxfmt` | formato de `.astro` (plantilla incluida), `.ts`, `.mjs`, `.json`, `.jsonc` (conserva los comentarios), `.css`. El markdown queda fuera a propósito |
 | `astro check` | tipos en `.astro`, `.ts` y `.mjs` (también los de `scripts/`): props de componentes, esquemas de colecciones, imports que no resuelven, nombres que un módulo no exporta |
 | compilador de Astro 7 | marcado inválido: una etiqueta sin cerrar es error de build |
-| `scripts/check.mjs` | enlaces internos, cobertura de rutas, coherencia de dominio, el SEO que falla en silencio (sitemap, `robots.txt`, `og:image`) y el espaciado de la puntuación en el **texto** emitido, sobre `dist/` |
+| `scripts/check.mjs` | enlaces internos, cobertura de rutas, coherencia de dominio, el SEO que falla en silencio (sitemap, `robots.txt`, `og:image`), el espaciado de la puntuación en el **texto** emitido y el icono de relleno sin sustituir, sobre `dist/` |
 | **nadie** | **reglas de plantilla: a11y, orden de atributos, `<img>` sin `alt`**. La única regla de prosa que sí tiene dueño es el espaciado de la puntuación, y lo tiene porque el defecto no está en el `.astro` sino en el HTML emitido, que es el seam de `check.mjs` ([`docs/contexto/legales.md`](docs/contexto/legales.md)) |
+| **nadie** | **el SVG del icono** (`public/favicon.svg`). `oxfmt` no entra en `.svg`, Astro lo copia sin leerlo y `check.mjs` solo busca dentro la marca de la plantilla: un comentario XML con un doble guion lo invalida y el fallo no aparece hasta el navegador (pasó, ver [`docs/contexto/config-y-layout.md`](docs/contexto/config-y-layout.md)) |
 | **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar. Su **comportamiento** sí se puede observar en local, que es otra cosa: `wrangler dev` + `curl`, receta en [`docs/contexto/seo.md`](docs/contexto/seo.md) |
 | **nadie** | **si el CDN sirve de verdad lo que hay en `dist/`**. El seam de la puerta es el disco, y `/robots.txt` es el caso donde no basta: existe como fichero y aun así podría llegar redirigido a `/robots.txt/`. Se mide con `curl` (misma receta) |
 | **nadie** | **el YAML de `.github/workflows/`**. `oxfmt` no entra en `.yml` y la puerta no lo abre: un workflow mal indentado pasa `pnpm check` y falla en GitHub. Y la puerta **no puede** cubrirlo, porque quien la corre es el propio workflow (ver [`docs/contexto/ci.md`](docs/contexto/ci.md)) |

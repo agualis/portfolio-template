@@ -46,7 +46,7 @@ la primera línea del despliegue.
 
 ## Decisión
 
-**El ritual de arranque es documentación ejecutada por una persona: once pasos
+**El ritual de arranque es documentación ejecutada por una persona: doce pasos
 numerados en el README, con una checklist de «qué borrar». No hay
 `scripts/init.mjs`, ni plantillas con marcas de sustitución, ni un paso de
 andamiaje.**
@@ -126,7 +126,8 @@ Y dos disparadores que no son la cuenta de usos:
   ritual promete.
 - Los dos `grep` de la checklist, ejecutados contra el repo: dan exactamente las
   cuentas que el README dice que dan.
-- Las once anclas internas del README y sus enlaces relativos resuelven.
+- Las anclas internas del README y sus enlaces relativos resuelven (la cuenta
+  no se escribe: el ritual gana pasos y la cifra caduca sola).
 - `gh repo view --json isTemplate` → `true`.
 
 [#11]: https://github.com/agualis/portfolio-template/issues/11

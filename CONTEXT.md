@@ -24,7 +24,7 @@ que en la documentación.
 |---|---|
 | `astro.config.mjs`, `package.json`, `.nvmrc`, `tsconfig.json`, o portar algo de pasito que vaya en Astro 5 | [`astro-7.md`](docs/contexto/astro-7.md) — qué cambió de 5.18.2 a 7.4.14 y qué muerde al adaptar |
 | las opciones del `astro.config.mjs`: `compressHTML`, `trailingSlash`, imágenes, o el suelo de Node | [`esqueleto.md`](docs/contexto/esqueleto.md) — por qué cada valor es el que es; `compressHTML` y el suelo de Node son punteros a su ADR |
-| `src/config.ts`, `BaseLayout.astro`, `Header`/`Footer`, metadatos de página | [`config-y-layout.md`](docs/contexto/config-y-layout.md) — la fuente única de verdad y qué deliberadamente no trae el layout |
+| `src/config.ts`, `BaseLayout.astro`, `Header`/`Footer`, metadatos de página, el icono del sitio | [`config-y-layout.md`](docs/contexto/config-y-layout.md) — la fuente única de verdad y qué deliberadamente no trae el layout |
 | `.oxlintrc.json`, `.oxfmtrc.json`, los scripts de lint/formato/tipos, o `pnpm check` por dentro | [`puerta-estatica.md`](docs/contexto/puerta-estatica.md) — lo que se midió al montarla y los puntos ciegos de cada capa |
 | `scripts/check.mjs`, las rutas declaradas, los enlaces internos o el chequeo de dominio | [`chequeo-dist.md`](docs/contexto/chequeo-dist.md) — por qué el seam es `dist/` y qué no puede ver |
 | `wrangler.jsonc`, `public/_headers`, `public/_redirects`, `404.astro`, el dominio o el despliegue | [`cloudflare.md`](docs/contexto/cloudflare.md) — incluidas dos afirmaciones que no se sostuvieron al comprobarlas |

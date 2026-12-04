@@ -154,6 +154,49 @@ construir»— porque su cobertura solo recorría `NAV` y los legales se le
 escapaban. Aquí la cobertura recorre `NAV` **y** `RUTAS_EXTRA`, así que la
 segunda rama no añadía ni un caso: solo triplicaba la salida. Está quitada.
 
+### El icono es el único marcador con freno (#35)
+
+El repo tiene marcadores de posición por todas partes —`ejemplo.com`,
+`Nombre del sitio`, `plantilla-sin-renombrar`— y **ninguno** rompe la puerta. Ojo
+con esto último, porque hay una frase que dice lo contrario: el contexto de
+[ADR-0003](../adr/0003-el-arranque-es-una-checklist-y-no-un-script.md) da por
+atajado el `https://ejemplo.com` «porque rompe la coherencia de dominio de
+`scripts/check.mjs`», y **no es así** — esa comprobación contrasta el HTML
+contra `SITE_URL`, y un dominio de ejemplo es perfectamente coherente consigo
+mismo. Comprobado: hasta el #35, este repo pasaba `pnpm check:release` en
+verde con `ejemplo.com` por dominio. El
+icono sí, y no es incoherencia: los demás se entregan comentados o vacíos, y el
+icono se entrega puesto porque un navegador sin icono pinta el suyo (el porqué
+de que viva en `public/`, en [`config-y-layout.md`](config-y-layout.md)).
+
+Lo que se busca es **un comentario dentro del SVG** (`ICONO SIN SUSTITUIR`) y no
+el hash del fichero. Con el hash, retocarle el color al marcador —que es
+exactamente lo que alguien hace justo antes de sustituirlo— apagaría el freno en
+silencio; con el comentario, lo que lo apaga es sustituir el fichero, que es el
+caso corriente, o borrar la línea a mano, que es una decisión.
+
+Va por `anotaPendiente`, o sea que es trabajo de arranque y no un fallo, y de
+ahí sale lo sembrado:
+
+| Estado de `dist/favicon.svg` | `pnpm check` | `pnpm check:release` |
+|---|---|---|
+| el de la plantilla | 0, con un pendiente | **1** |
+| sustituido (sin la marca) | 0 | 0 |
+| borrado, con el `<link>` puesto | **1**, seis fallos de enlace | 1 |
+
+Dos formas conocidas de apagar el freno sin sustituir el icono, por si alguna
+vez hace falta explicarlas: pasar el SVG por un optimizador que descarte
+comentarios —svgo lo hace por defecto, y aquí no hay ninguno montado— y
+renombrar el fichero junto con su etiqueta, porque el chequeo busca
+`dist/favicon.svg` por nombre. Las dos exigen una acción deliberada, que es
+justo lo que no exigía la alternativa del hash.
+
+La fila de arriba tiene una consecuencia que hay que tener presente al trabajar
+en este repo: **la plantilla sin estrenar no pasa su propia puerta de
+publicación**, y es lo buscado —con `ejemplo.com` por dominio no es publicable—.
+La puerta de los commits y de las pull requests es `pnpm check`, que sigue en
+verde.
+
 ### No hay tests, y es la misma decisión de ADR-0002
 
 Cada comprobación del script se verificó a mano sembrando su fallo sobre
