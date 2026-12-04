@@ -195,7 +195,9 @@ La fila de arriba tiene una consecuencia que hay que tener presente al trabajar
 en este repo: **la plantilla sin estrenar no pasa su propia puerta de
 publicación**, y es lo buscado —con `ejemplo.com` por dominio no es publicable—.
 La puerta de los commits y de las pull requests es `pnpm check`, que sigue en
-verde.
+verde. Y es también la única que corre en el push a `main` de la plantilla: su
+`deploy.yml` se salta la de publicación y wrangler (#49, en [`ci.md`](ci.md)),
+porque con este freno su `main` estaba en rojo por construcción.
 
 ### Antes se verificaba a mano, y ese era el problema (#39)
 
