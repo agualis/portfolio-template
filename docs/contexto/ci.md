@@ -76,11 +76,12 @@ Había dos sitios donde fijarla, y la elección no es gratis:
 
 Se eligió la **devDependency**, y la columna que decide es la última dos veces:
 
-- **Había tres sitios resolviendo en caliente, no uno.** Además de `deploy.yml`,
-  las recetas de [`seo.md`](seo.md) y [`cloudflare.md`](cloudflare.md) llamaban
-  a `npx --yes wrangler@4 dev`. «Un solo sitio» solo se consigue si el pin está
-  donde las tres lo alcanzan, y con `npx` en el YAML las recetas o flotan o
-  repiten la versión —que es el bug de un dato duplicado, en la documentación—.
+- **Había cuatro llamadas resolviendo en caliente, no una.** Además de la de
+  `deploy.yml`, las recetas de [`seo.md`](seo.md) (dos) y de
+  [`config-y-layout.md`](config-y-layout.md) llamaban a `npx wrangler@4 dev`.
+  «Un solo sitio» solo se consigue si el pin está donde todas lo alcanzan, y con
+  `npx` en el YAML las recetas o flotan o repiten la versión —que es el bug de
+  un dato duplicado, en la documentación—.
 - **wrangler no es un extra: es la herramienta del stack.** Quien estrena la
   plantilla va a correr `wrangler dev` en local siguiendo esas recetas. Tenerlo
   instalado no es peso muerto, y de paso lo que sirve en local es exactamente lo

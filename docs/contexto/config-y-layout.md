@@ -102,7 +102,7 @@ viajado hasta el navegador, que sí lo rechaza. Salió al renderizarlo con
 
 Un icono en `public/` no entra en la regla `/_astro/*` de `public/_headers`, y
 la pregunta de si merece una propia se contestó midiendo, con
-`npx wrangler@4 dev` y `curl` (el montaje de [`seo.md`](seo.md)):
+`wrangler dev` y `curl` (el montaje de [`seo.md`](seo.md)):
 
 | Petición | `Cache-Control` |
 |---|---|
