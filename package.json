@@ -27,7 +27,8 @@
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "tsrs": "7.1.0-beta.tsrs9",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "4.171.0"
   },
   "engines": {
     "node": ">=22.23.4"

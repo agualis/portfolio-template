@@ -46,10 +46,16 @@ la primera línea del despliegue.
 
 ## Decisión
 
-**El ritual de arranque es documentación ejecutada por una persona: trece pasos
-numerados en el README, con una checklist de «qué borrar». No hay
+**El ritual de arranque es documentación ejecutada por una persona: una lista
+de pasos numerados en el README, con una checklist de «qué borrar». No hay
 `scripts/init.mjs`, ni plantillas con marcas de sustitución, ni un paso de
 andamiaje.**
+
+Cuántos pasos son no se escribe aquí, y la omisión es deliberada: esta frase
+dijo «once» y luego «doce» en dos tickets seguidos, y las dos veces hubo que
+editarla desde otro ticket que no iba de esto. Es la misma regla que esta
+decisión ya aplicaba a sus propias anclas, abajo — la lista crece y la cifra
+caduca sola.
 
 Con ello, el README deja de ser la lista de trabajo de la plantilla —que es lo
 que era mientras se construía— y pasa a estar escrito para quien la estrena.

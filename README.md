@@ -62,6 +62,12 @@ aquí que en la tercera hora de uso.
 - Despliegue en Cloudflare con un push a `main`, con la puerta delante
   ([ADR-0004](docs/adr/0004-hosting-cloudflare-workers-static-assets.md), que
   incluye lo que **no** hay que tocar al mover un dominio con correo).
+- Las dependencias se actualizan solas y **agrupadas**, para que una tanda sea
+  una pull request o dos y no once, con la puerta delante de cada una
+  ([`.github/dependabot.yml`](.github/dependabot.yml)). Los *majors* llegan
+  sueltos, que es como hay que leerlos. Hay un ajuste de GitHub que sí tienes
+  que encender tú: [los avisos de
+  seguridad](#las-dependencias-se-actualizan-solas-los-avisos-de-seguridad-no).
 - `src/config.ts` como fuente única de verdad: navegación, pie, legales,
   JSON-LD y formulario salen de ahí.
 - Aviso legal, privacidad, cookies, formulario de contacto **sin backend**
@@ -80,9 +86,16 @@ aquí que en la tercera hora de uso.
 
 ## El ritual de arranque
 
-Trece pasos. Los cuatro últimos van en ese orden y no en otro: la puerta en
-verde es requisito del despliegue, y hay cinco comprobaciones que **no existen
-hasta que la web está publicada**.
+Esta tabla es el índice del resto del README: cada paso enlaza a la sección que
+lo cuenta, y se hacen de arriba abajo. **El final va en ese orden y no en otro**
+—la puerta en verde es requisito del despliegue— y lo de la última fila **no
+existe hasta que la web está publicada**.
+
+<!-- No escribas aquí cuántos pasos son, ni cuántas comprobaciones hay al final,
+     ni remitas a un paso por su número: la tabla gana filas y la cifra caduca
+     sola, y entonces hay que corregirla desde un ticket que no iba de esto —ya
+     pasó dos veces seguidas—. Las remisiones citan la sección y van enlazadas,
+     que es lo que lleva al sitio. El porqué, en el ADR-0003. -->
 
 | # | Paso | Dónde está contado |
 |---|---|---|
@@ -97,14 +110,16 @@ hasta que la web está publicada**.
 | 9 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
 | 10 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
 | 11 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
-| 12 | Dar de alta los dos secretos del CI y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
-| 13 | Las cinco comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
+| 12 | Dar de alta los dos secretos del CI, encender los avisos de Dependabot y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
+| 13 | Las comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
 
-Los pasos 7 y 8 **se pueden saltar**, y son los dos únicos. Sin clave de
-Web3Forms, `/contacto/` enseña el correo y dice que el formulario está sin
-configurar; sin token de analítica, la web no mide nada y sus legales dicen que
-no mide. Los dos son estados válidos y no errores a medio arreglar: es la
-diferencia entre un opcional que falta y un opcional mal puesto.
+**Se pueden saltar dos, y son los dos únicos.** El de
+[Web3Forms](#el-formulario-de-contacto), si la web no va a llevar formulario:
+sin clave, `/contacto/` enseña el correo y dice que el formulario está sin
+configurar. Y el de [la analítica](#la-analítica-sin-cookies), si no necesitas
+el dato: sin token, la web no mide nada y sus legales dicen que no mide. Los dos
+son estados válidos y no errores a medio arreglar: es la diferencia entre un
+opcional que falta y un opcional mal puesto.
 
 ---
 
@@ -126,8 +141,10 @@ Y lo que hace falta tener instalado:
   [`package.json`](package.json)).
 - **pnpm**, que lo fija `packageManager`. Con Corepack activado
   (`corepack enable`) no hay que instalarlo a mano.
-- Una **cuenta de Cloudflare**, para el paso 12 —y para el 8, si quieres
-  analítica—. No hace falta hasta entonces.
+- Una **cuenta de Cloudflare**, para
+  [publicar](#publicar-los-dos-secretos-del-ci) —y para
+  [la analítica](#la-analítica-sin-cookies), si la quieres—. No hace falta hasta
+  entonces.
 - Opcional, pero recomendable: una cuenta en
   [web3forms.com](https://web3forms.com) para el formulario.
 
@@ -226,8 +243,8 @@ Si hay local a la calle, además: `CONTACTO.direccion`, `cp`, `coords`,
 publica — un JSON-LD con campos vacíos es peor que no tenerlo.
 
 La comprobación que da título a esta sección no se puede hacer todavía:
-necesita la web en pie y está en el
-[paso 13](#lo-que-solo-se-comprueba-con-la-web-publicada).
+necesita la web en pie y está entre
+[las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## El icono del sitio
 
@@ -304,7 +321,7 @@ Dicho eso, y no es una fórmula de cortesía:
 > datos de salud, cobra en línea, manda una newsletter o cede datos a terceros,
 > estos textos **no bastan** y conviene que los revise alguien que sepa.
 
-Así que el paso 6 del ritual es **leerse los tres de arriba abajo** con el
+Así que lo que el ritual pide aquí es **leerse los tres de arriba abajo** con el
 config ya rellenado, en `pnpm dev`, comprobando frase por frase que lo que
 dicen es verdad de tu actividad. No es una revisión de formato: es lo único que
 convierte tres plantillas en tres textos tuyos.
@@ -324,9 +341,10 @@ reabre con un ADR. El detalle está en
 
 Lo que **sí** cabe sin reabrir nada es saber cuántas visitas tienes: eso se
 resuelve con analítica que no escribe en el dispositivo, y viene lista para
-enchufar en el [paso 8](#la-analítica-sin-cookies). Si la enchufas, los dos
-párrafos que hoy dicen que esta web no mide audiencia **cambian solos** — por
-eso es un token en el config y no un `<script>` que pegar a mano.
+enchufar en [su propio paso del ritual](#la-analítica-sin-cookies). Si la
+enchufas, los dos párrafos que hoy dicen que esta web no mide audiencia
+**cambian solos** — por eso es un token en el config y no un `<script>` que
+pegar a mano.
 
 ## El formulario de contacto
 
@@ -363,12 +381,12 @@ formulario que aceptaría el envío y fallaría en cada intento.
 > en el panel de Web3Forms.
 
 Que la clave esté puesta no quiere decir que las fichas lleguen. Eso se
-comprueba enviando de verdad, y para eso hace falta la web publicada: es el
-[paso 13](#lo-que-solo-se-comprueba-con-la-web-publicada).
+comprueba enviando de verdad, y para eso hace falta la web publicada: está entre
+[las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## La analítica sin cookies
 
-El paso opcional del ritual, y el que responde la pregunta que llega la primera
+Un paso opcional del ritual, y el que responde la pregunta que llega la primera
 semana: **¿cuánta gente entra en la web?** Se contesta sin banner de
 consentimiento, porque la analítica que trae cableada la plantilla no escribe
 nada en el dispositivo de quien visita
@@ -393,7 +411,8 @@ la web no necesita el dato, este paso se salta y no queda nada a medias.
    el token puesto los dos textos han cambiado: ahora describen la medición en
    vez de negarla, nombran a Cloudflare y explican por qué no se te pide
    consentimiento. Son los mismos textos que firmas tú, así que léelos como
-   leíste los tres del [paso 6](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento).
+   leíste los tres de
+   [la capa legal](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento).
 
 > **Por qué la instalación manual y no la automática.** La automática mide igual
 > —Cloudflare mete el fragmento al servir la página— pero entonces la medición
@@ -418,8 +437,8 @@ las visitas por página, de dónde vienen y cómo de rápido carga — que para 
 web de escaparate es lo que alguien va a mirar de verdad.
 
 Que el token esté puesto no quiere decir que el panel reciba datos. Eso se
-comprueba con la web publicada: es el
-[paso 13](#lo-que-solo-se-comprueba-con-la-web-publicada).
+comprueba con la web publicada: está entre
+[las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## Escribir las páginas
 
@@ -496,9 +515,10 @@ sobrevive para siempre.
 
       Los cinco están en `config.ts`; el sexto resultado es un comentario de
       `robots.txt.ts` que habla del dominio y no hay que tocar.
-- [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya en
-      el paso 3.
-- [ ] **El icono de relleno**, si no lo hiciste ya en el paso 5. Es el único de
+- [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya al
+      [renombrar el proyecto](#renombrar-el-proyecto).
+- [ ] **El icono de relleno**, si no lo hiciste ya en
+      [El icono del sitio](#el-icono-del-sitio). Es el único de
       esta lista que no hace falta recordar: mientras siga puesto,
       `pnpm check:release` no publica.
 
@@ -523,8 +543,10 @@ Y dos cosas que **no** hay que borrar, por si la tentación aparece:
   «Si vienes de `pasito-web`»** se borra, que es andamio de la extracción; y el
   ejemplo de `domain.md` que cita «ADR-0002, la puerta estática sobre oxc» pasa a
   citar un ADR tuyo, o cualquiera.
-- **El `.github/workflows/` entero.** Los dos workflows son el despliegue y la
-  puerta en cada pull request, no ejemplos.
+- **El `.github/` entero.** Los dos workflows son el despliegue y la puerta en
+  cada pull request, no ejemplos; y `dependabot.yml` es lo que mantiene vivas
+  las dependencias de tu web — borrarlo no se nota el primer día y se nota a los
+  seis meses, que es el fallo que esa configuración existe para evitar.
 
 ### Y lo que hay que escribir
 
@@ -582,9 +604,37 @@ saber en cuál publicar, y el fallo aparece en el CI y no en local.
 
 Con los dos secretos puestos y el Worker renombrado, el push a `main` publica.
 
+## Las dependencias se actualizan solas (los avisos de seguridad, no)
+
+[`.github/dependabot.yml`](.github/dependabot.yml) viaja con tu repo y no hay
+que configurarlo: con el fichero en tu rama por defecto, Dependabot abre **como
+mucho una pull request al mes por ecosistema** —las dependencias de pnpm en una,
+las acciones de los workflows en otra— con las subidas menores agrupadas dentro,
+y `pnpm check` corre en cada una igual que en las tuyas. Un *major* llega en su
+propia pull request, y eso es deliberado: subir Astro de major se lee con calma,
+no se fusiona de pasada. Si pasa el mes y no aparece ninguna, el log de cada
+ecosistema está en *Insights › Dependency graph › Dependabot*.
+
+Lo que **sí** hay que encender a mano, porque es un ajuste del repositorio y no
+un fichero que se pueda clonar, son los **avisos de seguridad**: en *Settings*,
+busca «Dependabot» en la barra lateral —GitHub ha movido y renombrado esa página
+más de una vez— y activa *Dependabot alerts* y *Dependabot security updates*.
+Vienen apagados, y en esta plantilla lo están.
+
+No es un extra: la cadencia mensual del fichero está elegida **sabiendo** que un
+aviso de seguridad no espera al calendario. Si prefieres dejarlos apagados,
+cambia `interval: monthly` por `weekly` en las dos entradas, porque entonces esa
+línea es el único canal por el que un CVE puede llegarte.
+
+Y una última cosa, antes de fusionar un bump sin mirarlo: el cuerpo que escribe
+el bot no cierra ningún ticket, así que el guard de `pull-request.yml` **lo exime
+por autor**. Lo que no se salta es la puerta. El porqué de las dos cosas, y lo
+que un bump de `oxlint` puede apagar sin que nada se ponga rojo, en
+[`docs/contexto/ci.md`](docs/contexto/ci.md).
+
 ## Lo que solo se comprueba con la web publicada
 
-Cinco comprobaciones, y ninguna la puede hacer la puerta de calidad: su seam es
+Ninguna de estas la puede hacer la puerta de calidad: su seam es
 `dist/`, o sea el disco, y esto es lo que de verdad sirve el CDN y lo que de
 verdad llega a un buzón. Es el modo de fallar más desagradable que tiene este
 stack: **todo en verde y nada roto, solo que Google no te encuentra y los
@@ -608,9 +658,9 @@ mensajes no llegan**.
    negocio se entiende al otro lado.
 5. **Abre las herramientas de desarrollo, recorre todas las páginas y
    comprueba que no haya ni una cookie ni nada en el almacenamiento local.**
-   Esta no se salta nunca, y es la única de las cinco que vale para toda web
-   nacida de aquí: es la afirmación que firman los tres legales y la que sostiene
-   la decisión de no llevar banner
+   Esta no se salta nunca, y es la única que vale para toda web nacida de aquí:
+   es la afirmación que firman los tres legales y la que sostiene la decisión de
+   no llevar banner
    ([ADR-0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md)). Hasta aquí
    nadie la ha comprobado contra la web real, y con la plantilla sin tocar sale
    bien por construcción — el día que importa es cuando una web ha añadido algo.

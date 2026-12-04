@@ -201,8 +201,9 @@ estados**, porque son dos sitios distintos:
 - **Y lo que solo se ve publicado:** que el panel de Cloudflare recibe visitas
   y que **ninguna respuesta lleva `Set-Cookie`** ni deja nada en el
   almacenamiento del navegador. Esa es la comprobación del ADR-0010 que dejó de
-  ser trivial, y es el paso 12 del ritual del
-  [README](../../README.md#lo-que-solo-se-comprueba-con-la-web-publicada).
+  ser trivial, y está entre las que el
+  [README](../../README.md#lo-que-solo-se-comprueba-con-la-web-publicada) deja
+  para cuando la web está en pie.
 
 Una advertencia sobre las fuentes, porque afecta a un texto legal: que Cloudflare
 Web Analytics no use cookies ni almacenamiento del navegador **no está en la
