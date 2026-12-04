@@ -277,12 +277,27 @@ ponen rojas. Catorce mutaciones, **las catorce rojas**:
 Es la medición que justifica todo lo anterior. Sin ella, lo único que se sabría
 es que el script pasa sus propias pruebas, que es compatible con no probar nada.
 
+Hay una decimoquinta mutación, sembrada al revisar, que **no** se puso roja: la
+válvula de hosts permitidos. Está abajo, con lo que las pruebas no cubren, que
+es su sitio.
+
 #### Lo que las pruebas no cubren
 
 - **Las dos precondiciones de la cáscara**, por lo dicho arriba: son `console` y
   `process.exit`, y comprobarlas exige lanzar el proceso que el arnés existe
   para no lanzar. Siguen verificándose a mano, y están en la lista de lo
   sembrado del principio de esta sección.
+- **La válvula `HOSTS_EXTERNOS_PERMITIDOS`**, y esta sí es una comprobación que
+  no se puede probar por el seam que abrió el #39: la lista es constante de
+  módulo y no entra por `revisaDist({ dist, release })`, así que ninguna prueba
+  puede llenarla. Medido sembrando al revés: apagar su
+  `|| hostsPermitidos.has(host)` deja las pruebas **en verde** —el único mutante
+  que sobrevivió—. No se arregló metiéndola por el parámetro, que sería
+  ensanchar la firma solo para las pruebas y para una lista que en la plantilla
+  va vacía. Así que queda anotado: quien añada un host a esa válvula se queda
+  sin red debajo, y lo único que la sustituye es el motivo escrito al lado que
+  el comentario de la constante exige. El día que la lista deje de estar vacía
+  en una web de verdad, eso es lo que habrá cambiado.
 - **Nada que necesite red**, y al escribirlas no apareció ninguna comprobación
   que la pidiera: el seam de `check.mjs` es el disco, así que el de sus pruebas
   es un directorio temporal. Lo que sí necesita red sigue donde estaba —en «lo

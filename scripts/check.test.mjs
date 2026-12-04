@@ -4,52 +4,34 @@
  *
  * `check.mjs` es el único trozo de lógica de verdad del repo, y su modo de
  * fallar es el malo: si una comprobación deja de detectar lo que detectaba, la
- * puerta **sale en verde**. No hay error, no hay aviso: hay una red que ya no
- * está. Y esa red se copia en cada web que se clone de la plantilla.
+ * puerta **sale en verde**. De ahí la forma de estas pruebas: para cada
+ * comprobación, **el par que importa** —un caso que debe fallar y uno que debe
+ * pasar—. El segundo es el que se olvida y el que caza los falsos positivos:
+ * el `.clase` de un CSS en línea, el `3 .5` de una cifra, el `data-href` que no
+ * es un enlace.
  *
- * De ahí la forma de estas pruebas: para cada comprobación, **el par que
- * importa** —un caso que debe fallar y uno que debe pasar—. El segundo es el
- * que se olvida y el que caza los falsos positivos: el `.clase` de un CSS en
- * línea, el `3 .5` de una cifra, el `data-href` que no es un enlace.
+ * El porqué entero, lo que se midió rompiendo el script a propósito y lo que
+ * estas pruebas **no** cubren están en
+ * [`chequeo-dist.md`](../docs/contexto/chequeo-dist.md), que es donde se lee la
+ * pieza. Aquí queda solo lo que hace falta para escribir una prueba más.
  *
- * ## Cómo funciona el arnés
+ * ## El arnés
  *
  * `revisa()` monta un `dist/` de mentira en un directorio temporal a partir de
  * un mapa de «ruta → contenido», y le pasa ese directorio a `revisaDist()`,
  * que devuelve los fallos y los avisos. Se parte siempre de `distSano()` —un
  * sitio que pasa las dos puertas con cero fallos y cero avisos— y cada prueba
  * siembra **un** defecto encima: `null` quita un fichero, una cadena lo
- * sustituye. Así el número de fallos que sale es exactamente el de lo sembrado,
- * y una comprobación que empiece a disparar de más rompe estas pruebas.
+ * sustituye. Así el número de fallos que sale es exactamente el de lo sembrado.
  *
- * Nada de esto lanza un proceso ni parsea texto de salida, y nada toca la red:
- * el seam de `check.mjs` es un directorio en disco, así que el de sus pruebas
- * es un directorio temporal.
+ * Los casos se **derivan** de `src/config.ts` —el typo es el host del sitio con
+ * una letra menos— en vez de escribir el dominio a mano: así renombrar el de la
+ * plantilla no deja aquí una prueba mintiendo.
  *
- * ## Lo que estas pruebas NO cubren
- *
- * Las dos precondiciones que viven en la cáscara de `check.mjs` —que `dist/`
- * exista y que `SITE_URL` se pueda parsear— se quedan fuera: son `console` y
- * `process.exit`, y comprobarlas exigiría el proceso que este arnés existe para
- * no lanzar. Se verifican a mano; lo sembrado está en
- * docs/contexto/chequeo-dist.md.
- *
- * El dominio y las rutas declaradas salen de `src/config.ts` igual que en el
- * script, y los casos se **derivan** de ellos (el typo es el host del sitio con
- * una letra menos) en vez de escribir `ejemplo.com` a mano: así renombrar el
- * dominio de la plantilla no deja aquí una prueba mintiendo.
- *
- * ## Por qué cada prueba lleva `void` delante
- *
- * `test()` de `node:test` devuelve una promesa que **espera el propio ejecutor**
- * —registrar la prueba es todo lo que hay que hacer—, y la regla con tipos
- * `no-floating-promises` de oxlint la marca como promesa sin atender. El `void`
- * es la forma que la regla misma propone de decir «esta sí, a propósito».
- *
- * Se silencia caso por caso en vez de apagar la regla para los ficheros de
- * prueba, que es la otra salida: en un fichero de pruebas, un `await` olvidado
- * delante de un ayudante asíncrono es un bug de los de verdad, y apagar la regla
- * aquí dejaría de cazarlo.
+ * Cada `test()` lleva un `void` delante, que es lo que `no-floating-promises`
+ * pide para una promesa que espera el propio ejecutor; por qué no se apaga la
+ * regla para los ficheros de prueba, en
+ * [`puerta-estatica.md`](../docs/contexto/puerta-estatica.md).
  */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -72,10 +54,28 @@ const RUTAS_DECLARADAS = [
 ];
 
 /**
- * Una de las rutas declaradas, para sembrar sobre ella. Cuál sea da igual —se
- * coge la última para no tropezar con `/`, que es la única con forma propia—.
+ * La ruta sobre la que se siembra. Cuál sea da igual, pero su **forma** no: las
+ * pruebas le quitan la barra final y le buscan su `index.html`, así que tiene
+ * que ser una página con barra —no `/`, que es la única con forma propia, ni un
+ * `href` con extensión, query o fragmento—. Se filtra por esa forma en vez de
+ * coger la última de la lista a secas para que un clon que reordene `NAV` o
+ * cuelgue un enlace raro de `RUTAS_EXTRA` no deje estas pruebas rotas.
+ *
+ * @returns {string}
  */
-const RUTA_SEMBRADA = RUTAS_DECLARADAS[RUTAS_DECLARADAS.length - 1];
+const ultimaPaginaDeclarada = () => {
+  const paginas = RUTAS_DECLARADAS.filter((ruta) => /^\/[^#?]+\/$/.test(ruta));
+  const ultima = paginas.at(-1);
+  if (ultima === undefined) {
+    throw new Error("config.ts no declara ninguna página con barra final sobre la que sembrar");
+  }
+  return ultima;
+};
+
+const RUTA_SEMBRADA = ultimaPaginaDeclarada();
+
+/** Un host ajeno cualquiera, el que no se parece en nada al del sitio. */
+const HOST_AJENO = "otro-negocio-cualquiera.net";
 
 const SITEMAP_INDICE = "sitemap-index.xml";
 const SITEMAP_PAGINAS = "sitemap-0.xml";
@@ -88,6 +88,11 @@ const ICONO_SUSTITUIDO = '<svg viewBox="0 0 32 32"><circle r="16" /></svg>';
 /**
  * El fichero que `dist/` tiene que contener para servir una ruta, en la forma
  * que emite Astro con `build.format: "directory"`.
+ *
+ * Reimplementado a propósito y no importado de `check.mjs`: el arnés tiene que
+ * saber por su cuenta dónde va una página, porque si tomara prestado el mapeo
+ * del script, un mapeo equivocado escribiría el `dist/` de mentira igual de
+ * equivocado y las pruebas seguirían en verde.
  *
  * @param {string} href
  */
@@ -163,6 +168,19 @@ const distSano = () => ({
 });
 
 /**
+ * Lo que hay que sembrar para que una ruta declarada esté **sin construir**: su
+ * página no existe y el sitemap tampoco la lista, que es lo que haría Astro al
+ * no construirla. Si el sitemap la mantuviera, el defecto sembrado dispararía
+ * además la comprobación de la forma canónica.
+ *
+ * @type {Record<string, string | null>}
+ */
+const SIN_CONSTRUIR = {
+  [ficheroDe(RUTA_SEMBRADA)]: null,
+  [SITEMAP_PAGINAS]: sitemapDePaginas(RUTAS_DECLARADAS.filter((r) => r !== RUTA_SEMBRADA)),
+};
+
+/**
  * Monta un `dist/` temporal y lo revisa.
  *
  * @param {import("node:test").TestContext} t Para borrar el directorio al salir.
@@ -222,20 +240,13 @@ void test("el resultado cuenta las páginas que recorrió, que es lo que sale en
 // --- 1. Cobertura de rutas -------------------------------------------------
 
 void test("1. cobertura: una ruta declarada y sin construir avisa en regresión y rompe en publicación", (t) => {
-  // El sitemap también pierde su URL, que es lo que haría Astro al no construir
-  // la página; si no, el defecto sembrado dispararía además la comprobación 9.
-  const sinConstruir = {
-    [ficheroDe(RUTA_SEMBRADA)]: null,
-    [SITEMAP_PAGINAS]: sitemapDePaginas(RUTAS_DECLARADAS.filter((r) => r !== RUTA_SEMBRADA)),
-  };
-
-  const regresion = revisa(t, sinConstruir);
+  const regresion = revisa(t, SIN_CONSTRUIR);
   assert.deepEqual(regresion.fallos, [], "una ruta pendiente no debe romper el commit");
   assert.deepEqual(regresion.avisos, [
     `Ruta declarada en config.ts sin página en dist → ${RUTA_SEMBRADA}`,
   ]);
 
-  const publicacion = revisa(t, sinConstruir, { release: true });
+  const publicacion = revisa(t, SIN_CONSTRUIR, { release: true });
   assert.deepEqual(publicacion.avisos, []);
   assert.deepEqual(publicacion.fallos, [
     `Ruta declarada en config.ts sin página en dist → ${RUTA_SEMBRADA}`,
@@ -285,8 +296,7 @@ void test("2. enlaces: un `data-href` no es un enlace", (t) => {
 
 void test("2. enlaces: el enlace a una ruta declarada y sin construir se calla, y lo cuenta la cobertura", (t) => {
   const resultado = revisa(t, {
-    [ficheroDe(RUTA_SEMBRADA)]: null,
-    [SITEMAP_PAGINAS]: sitemapDePaginas(RUTAS_DECLARADAS.filter((r) => r !== RUTA_SEMBRADA)),
+    ...SIN_CONSTRUIR,
     "index.html": pagina({ cuerpo: `<a href="${RUTA_SEMBRADA}">Aún no escrita</a>` }),
   });
   assert.deepEqual(
@@ -339,14 +349,14 @@ void test("4. autorreferencia: un canonical a otro dominio rompe aunque el domin
   // único chequeo que lo caza: la heurística de hosts deja pasar un dominio con
   // nombre propio, a propósito.
   const resultado = revisa(t, {
-    "index.html": pagina({ canonical: "https://otro-negocio-cualquiera.net/" }),
+    "index.html": pagina({ canonical: `https://${HOST_AJENO}/` }),
   });
   assert.match(unicoFallo(resultado), /Autorreferencia \(canonical\/og:url\) a un host que no es/);
 });
 
 void test("4. autorreferencia: un og:url a otro dominio rompe igual", (t) => {
   const resultado = revisa(t, {
-    "index.html": pagina({ ogUrl: "https://otro-negocio-cualquiera.net/" }),
+    "index.html": pagina({ ogUrl: `https://${HOST_AJENO}/` }),
   });
   assert.match(unicoFallo(resultado), /Autorreferencia/);
 });
@@ -459,7 +469,7 @@ void test("7. sitemap: si falta, rompe — y arrastra al robots.txt que lo decla
 
 void test("7. sitemap: una URL de otro host rompe", (t) => {
   const resultado = revisa(t, {
-    [SITEMAP_PAGINAS]: sitemapDePaginas(["/"], "https://otro-negocio-cualquiera.net"),
+    [SITEMAP_PAGINAS]: sitemapDePaginas(["/"], `https://${HOST_AJENO}`),
   });
   assert.match(unicoFallo(resultado), /El sitemap publica una URL de otro host/);
 });
@@ -480,7 +490,7 @@ void test("8. robots.txt: sin línea `Sitemap:` rompe, que es para lo que existe
 
 void test("8. robots.txt: un `Sitemap:` de otro host rompe", (t) => {
   const resultado = revisa(t, {
-    "robots.txt": robots(`https://otro-negocio-cualquiera.net/${SITEMAP_INDICE}`),
+    "robots.txt": robots(`https://${HOST_AJENO}/${SITEMAP_INDICE}`),
   });
   assert.match(unicoFallo(resultado), /robots.txt declara un sitemap de otro host/);
 });
@@ -550,11 +560,7 @@ void test("10. icono: sustituido no dice nada, y borrado tampoco", (t) => {
 // --- El contrato entre las dos puertas ------------------------------------
 
 void test("las dos puertas: los pendientes cambian de lado, los fallos no", (t) => {
-  const pendientes = {
-    [ficheroDe(RUTA_SEMBRADA)]: null,
-    [SITEMAP_PAGINAS]: sitemapDePaginas(RUTAS_DECLARADAS.filter((r) => r !== RUTA_SEMBRADA)),
-    "favicon.svg": ICONO_DE_PLANTILLA,
-  };
+  const pendientes = { ...SIN_CONSTRUIR, "favicon.svg": ICONO_DE_PLANTILLA };
 
   const regresion = revisa(t, pendientes);
   assert.deepEqual(regresion.fallos, [], "dos pendientes no bloquean un commit");

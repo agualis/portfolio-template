@@ -120,8 +120,8 @@ enchufado**: el #2 es trabajo nuevo, ahí no hay nada que leer.
 ## La puerta de calidad
 
 **`pnpm check` verde antes de cada commit.** Es el único comando que hay que
-recordar: encadena lint, formato, tipos, build y el chequeo sobre `dist/`, y
-falla con el primero que falle. Lo que corre cada pieza y por qué está elegida
+recordar: encadena los pasos de la tabla de abajo —que es donde se mantienen,
+en un solo sitio— y falla con el primero que falle. Lo que corre cada pieza y por qué está elegida
 así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
 | Comando | Cuándo | Dónde corre | Qué exige |
@@ -141,8 +141,8 @@ marcador con freno (#35). La que tiene que estar verde al commitear y en cada
 pull request es `pnpm check`; el porqué y lo sembrado, en
 [`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md).
 
-Las dos comparten un tercer script, `pnpm check:previo` (lint, formato, tipos,
-pruebas y build), que no se corre a mano: está para que las dos puertas no
+Las dos comparten un tercer script, `pnpm check:previo` —todo lo que enumera
+la tabla de arriba menos el chequeo sobre `dist/`—, que no se corre a mano: está para que las dos puertas no
 puedan divergir al editar una sola. Las pruebas van ahí —y delante del build—
 por lo que explica
 [`docs/contexto/puerta-estatica.md`](docs/contexto/puerta-estatica.md).

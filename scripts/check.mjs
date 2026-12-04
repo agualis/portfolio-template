@@ -58,15 +58,10 @@
  * Al final del fichero está la cáscara de línea de órdenes: le pasa el `dist/`
  * del repo, imprime el informe y elige el código de salida.
  *
- * Ese corte es lo que hace probable el script sin lanzar un proceso ni parsear
- * su salida de texto: las pruebas de `check.test.mjs` montan un `dist/` de
- * mentira en un directorio temporal y leen el resultado. Y es también la razón
- * del guard del final — sin él, importar el módulo pondría a revisar el `dist/`
- * del repo.
- *
- * Dos precondiciones se quedan en la cáscara, porque no son comprobaciones del
- * sitio sino de que haya algo que comprobar: que `dist/` exista, y que
- * `SITE_URL` se pueda parsear.
+ * Dos precondiciones se quedan en la cáscara: que `dist/` exista y que
+ * `SITE_URL` se pueda parsear. Por qué el corte está donde está, qué permite y
+ * lo que se midió con él, en
+ * [`chequeo-dist.md`](../docs/contexto/chequeo-dist.md).
  *
  * ## Lo que este chequeo NO puede ver
  *
@@ -143,14 +138,9 @@ const MARCA_DEL_ICONO_DE_PLANTILLA = "ICONO SIN SUSTITUIR";
  * se explica en vez de salir como una excepción de `new URL`. Devuelve el
  * mensaje a imprimir, o `null` si el valor sirve.
  *
- * Vive aquí y no dentro de `revisaDist` porque no es una comprobación del
- * sitio: sin un dominio canónico legible no hay nada contra lo que contrastar
- * `dist/`, así que no es un fallo que se acumule, es una precondición que para
- * el programa.
- *
  * @returns {string[] | null}
  */
-export const problemaDeSiteUrl = () =>
+const problemaDeSiteUrl = () =>
   URL.canParse(SITE_URL)
     ? null
     : [
@@ -320,9 +310,8 @@ const textoVisible = (html) =>
 /**
  * Revisa un directorio construido y devuelve lo que encontró.
  *
- * Precondiciones, las dos comprobadas por la cáscara de abajo porque no son
- * comprobaciones del sitio: `dist` existe y `SITE_URL` se puede parsear
- * (`problemaDeSiteUrl()`).
+ * Precondiciones, las dos comprobadas por la cáscara de abajo: `dist` existe y
+ * `SITE_URL` se puede parsear (`problemaDeSiteUrl()`).
  *
  * @param {{ dist: string, release?: boolean }} opciones `dist` es el directorio
  *   a inspeccionar —el `dist/` del repo cuando corre la puerta, y uno temporal
@@ -711,6 +700,8 @@ export function revisaDist({ dist, release = false }) {
 // Lo que separa el módulo del programa: comprobar las dos precondiciones,
 // imprimir el informe y elegir el código de salida. Nada de esto se prueba —es
 // `console` y `process.exit`—, y por eso está aquí y no dentro de `revisaDist`.
+// Las dos precondiciones viven aquí por eso y por una razón más: no son fallos
+// que se acumulen en el informe, son motivos para no empezar a revisar.
 
 /**
  * Si este fichero se está ejecutando como programa y no importándose como
