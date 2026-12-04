@@ -1,185 +1,191 @@
 /**
- * Fuente única de verdad del sitio.
+ * The site's single source of truth.
  *
- * Esto es lo primero que rellena quien estrena la plantilla, y a ser posible lo
- * único: de aquí salen la navegación, el pie, los `canonical`, el JSON-LD, las
- * páginas legales y el formulario. Si un dato del sitio aparece también en una
- * plantilla, es un bug — no un atajo.
+ * This is the first thing whoever starts a new site from the template fills in,
+ * and ideally the only thing: the navigation, the footer, the `canonical`s, the
+ * JSON-LD, the legal pages and the form all come from here. If a piece of site
+ * data also shows up in a template, that's a bug — not a shortcut.
  *
- * Dos consecuencias prácticas de esa disciplina:
+ * Two practical consequences of that discipline:
  *
- * - El chequeo de rutas (#3) valida la cobertura leyendo `NAV` y `RUTAS_EXTRA`,
- *   así que no hay una lista de páginas que mantener aparte de la navegación.
- * - Los legales (#8) se rellenan con `TITULAR` y `CONTACTO` en vez de pedir que
- *   alguien reescriba un NIF en tres ficheros.
+ * - The route check (#3) validates coverage by reading `NAV` and
+ *   `EXTRA_ROUTES`, so there's no list of pages to maintain apart from the
+ *   navigation.
+ * - The legal pages (#8) are filled from `OWNER` and `CONTACT` instead of
+ *   asking someone to retype a NIF (Spanish tax ID) in three files.
  *
- * Se importa desde `astro.config.mjs`, así que tiene que poder evaluarse en
- * Node sin pasar por Astro: nada de `astro:` ni de dependencias del runtime.
+ * It's imported from `astro.config.mjs`, so it has to be evaluable in Node
+ * without going through Astro: no `astro:` imports and no runtime dependencies.
  *
- * Todos los valores que vienen escritos son MARCADORES DE POSICIÓN. Lo que no
- * aplique se borra: los campos opcionales están pensados para faltar, y las
- * plantillas aguantan su ausencia sin imprimir huecos vacíos. Un centro con
- * local tiene dirección postal; un ilustrador que trabaja desde casa no quiere
- * publicar la suya, y la plantilla no debe empujarle a ello.
+ * Every value written here is a PLACEHOLDER. Whatever doesn't apply gets
+ * deleted: the optional fields are designed to be missing, and the templates
+ * cope with their absence without printing empty gaps. A practice with premises
+ * has a postal address; an illustrator working from home doesn't want to
+ * publish theirs, and the template shouldn't push them into it.
  */
 
-/** Un enlace: lo mínimo para pintar un `<a>` y para que #3 compruebe la ruta. */
-export type Enlace = {
-  /** Texto visible. Se lee también en voz alta, así que que se entienda fuera de contexto. */
-  texto: string;
-  /** Ruta interna **con barra final** — el sitio va en `trailingSlash: "always"` (ver CONTEXT.md). */
+/** A link: the bare minimum to render an `<a>` and for #3 to check the route. */
+export type Link = {
+  /** Visible text. It's also read aloud, so it must make sense out of context. */
+  text: string;
+  /** Internal path **with a trailing slash** — the site runs on `trailingSlash: "always"` (see CONTEXT.md). */
   href: string;
 };
 
-/** Entrada de la navegación principal: un enlace que además puede desplegar hijos. */
-export type ItemNav = Enlace & {
-  /** Un solo nivel de profundidad, a propósito: un menú de tres niveles no se navega con el pulgar. */
-  hijos?: Enlace[];
+/** A main navigation entry: a link that can also expand children. */
+export type NavItem = Link & {
+  /** One level deep, on purpose: a three-level menu can't be navigated with a thumb. */
+  children?: Link[];
 };
 
 /**
- * Dominio canónico, sin `www` y **sin** barra final.
+ * Canonical domain, without `www` and **without** a trailing slash.
  *
- * Sin barra porque el uso real es `new URL(ruta, SITE_URL)`, y Astro ya la
- * normaliza al componer `site`. De aquí salen las URLs absolutas del sitemap,
- * los `canonical` y el OG, de modo que dejarlo sin tocar se nota en producción.
+ * No slash because the real usage is `new URL(path, SITE_URL)`, and Astro
+ * already normalizes it when composing `site`. The absolute URLs of the
+ * sitemap, the `canonical`s and the OG tags come from here, so leaving it
+ * untouched shows in production.
  */
 export const SITE_URL = "https://ejemplo.com";
 
 /**
- * Identidad pública del sitio: cómo se llama y de qué va.
+ * The site's public identity: what it's called and what it's about.
  *
- * `nombre` compone el `<title>` y el `og:site_name`; `nombreCorto` es para
- * donde el largo no cabe (pie, `alternateName` del JSON-LD). `descripcion` es
- * la `meta description` por defecto de todas las páginas que no traigan una
- * propia, así que conviene que sea una frase, no un eslogan.
+ * `name` makes up the `<title>` and the `og:site_name`; `shortName` is for
+ * where the long one doesn't fit (footer, the JSON-LD `alternateName`).
+ * `description` is the default `meta description` for every page that doesn't
+ * bring its own, so it should be a sentence, not a slogan.
  */
 export const SITE: {
-  nombre: string;
-  nombreCorto: string;
-  descripcion: string;
+  name: string;
+  shortName: string;
+  description: string;
   /**
-   * Ciudad o zona a la que se dirige el sitio. Opcional: alguien que trabaja en
-   * remoto no la tiene, y entonces no se imprime en ningún sitio.
+   * City or area the site targets. Optional: someone who works remotely
+   * doesn't have one, and then it isn't printed anywhere.
    *
-   * Es **la única** ciudad del repo: la del `address` del pie y la del
-   * `areaServed` del JSON-LD (#10) salen de aquí. Si una web necesitara algún
-   * día distinguir «ciudad del negocio» de «ciudad del local», eso es un campo
-   * nuevo con su razón escrita, no una segunda copia de este.
+   * It's **the only** city in the repo: the one in the footer's `address` and
+   * the one in the JSON-LD `areaServed` (#10) both come from here. If a site
+   * ever needed to tell "business city" from "premises city", that's a new
+   * field with its reason written down, not a second copy of this one.
    */
-  ciudad?: string;
+  city?: string;
 } = {
-  nombre: "Nombre del sitio",
-  nombreCorto: "Nombre",
-  descripcion:
+  name: "Nombre del sitio",
+  shortName: "Nombre",
+  description:
     "Una frase que diga qué se ofrece y a quién. Es la que sale en Google y al compartir el enlace.",
-  // Comentada por lo mismo que los opcionales de CONTACTO: si se queda puesta
-  // sin rellenar, el pie publica «50001 Ciudad» en cuanto haya dirección.
-  // ciudad: "Zaragoza",
+  // Commented out for the same reason as CONTACT's optional fields: if it's
+  // left set without being filled in, the footer publishes "50001 Ciudad" as
+  // soon as there's an address.
+  // city: "Zaragoza",
 };
 
 /**
- * Qué es este sitio para Google: el `@type` del JSON-LD que emite `BaseLayout`.
+ * What this site is to Google: the `@type` of the JSON-LD `BaseLayout` emits.
  *
- * Es el único campo de SEO que hay que **elegir**, y se elige mal por inercia:
- * casi todos los ejemplos que se encuentran por ahí usan `LocalBusiness`,
- * porque casi todos los tutoriales hablan de un bar o de una clínica. Para un
- * autónomo sin local es la etiqueta equivocada, y la consecuencia no es
- * cosmética: `LocalBusiness` es un negocio **en un sitio**, así que Google
- * espera de él dirección postal y horario — publicar el domicilio es justo lo
- * que quien trabaja desde casa no quiere.
+ * It's the only SEO field you have to **choose**, and it gets chosen wrong out
+ * of inertia: almost every example out there uses `LocalBusiness`, because
+ * almost every tutorial talks about a bar or a clinic. For an autónomo
+ * (self-employed) without premises it's the wrong label, and the consequence
+ * isn't cosmetic: `LocalBusiness` is a business **at a place**, so Google
+ * expects a postal address and opening hours from it — and publishing their
+ * home address is exactly what someone working from home doesn't want.
  *
- * - `Person` — alguien que se ofrece a sí mismo: ilustradora, fotógrafo,
- *   redactora. El nombre del sitio es su nombre.
- * - `ProfessionalService` — un servicio profesional con nombre propio, con
- *   local a la calle o sin él: un estudio, una gestoría, una consulta.
- * - `LocalBusiness` — un negocio al que la gente **va**: tienda, centro,
- *   taller. Es el único de los tres que busca salir en el mapa.
+ * - `Person` — someone offering themselves: illustrator, photographer,
+ *   copywriter. The site's name is their name.
+ * - `ProfessionalService` — a professional service with its own name, with or
+ *   without a street-facing office: a studio, an accountancy, a practice.
+ * - `LocalBusiness` — a business people **go to**: shop, centre, workshop.
+ *   It's the only one of the three that is trying to show up on the map.
  *
- * Viene en `ProfessionalService` porque es el que menos supone: encaja con casi
- * cualquier autónomo y no promete un local que quizá no exista.
+ * It ships as `ProfessionalService` because it assumes the least: it fits
+ * almost any self-employed person and doesn't promise premises that may not
+ * exist.
  *
- * Los dos últimos son lugares a ojos de schema.org, y por eso son los únicos
- * que admiten coordenadas, mapa y horario. Con `Person` esos campos **no se
- * emiten aunque estén rellenos** en `CONTACTO` y `HORARIO`: el porqué, en
- * `src/datos-estructurados.ts`.
+ * The last two are places in schema.org's eyes, and that's why they're the
+ * only ones that accept coordinates, a map and opening hours. With `Person`
+ * those fields **aren't emitted even if they're filled in** in `CONTACT` and
+ * `OPENING_HOURS`: the why is in `src/structured-data.ts`.
  */
-export type TipoEntidad = "Person" | "ProfessionalService" | "LocalBusiness";
-export const TIPO_ENTIDAD: TipoEntidad = "ProfessionalService";
+export type EntityType = "Person" | "ProfessionalService" | "LocalBusiness";
+export const ENTITY_TYPE: EntityType = "ProfessionalService";
 
 /**
- * Cómo contactar. Solo `email` es obligatorio.
+ * How to get in touch. Only `email` is required.
  *
- * El resto va comentado a propósito, no vacío: un marcador de posición que se
- * olvida de borrar acaba publicado («Calle Falsa 123» en una web real), y uno
- * comentado simplemente no existe. Descomenta lo que tengas.
+ * The rest is commented out on purpose, not empty: a placeholder someone
+ * forgets to delete ends up published ("Calle Falsa 123" on a real site), and a
+ * commented-out one simply doesn't exist. Uncomment what you have.
  */
-export const CONTACTO: {
-  /** Buzón de contacto. Es también donde entregan las fichas del formulario (#9). */
+export const CONTACT: {
+  /** Contact mailbox. It's also where form submissions are delivered (#9). */
   email: string;
   /**
-   * Teléfono **tal y como se lee**, con los espacios que ayuden a leerlo.
-   * El enlace `tel:` no se escribe a mano: lo compone `hrefTelefono()`.
+   * Phone number **as it's read**, with whatever spaces help reading it.
+   * The `tel:` link isn't written by hand: `phoneHref()` composes it.
    */
-  telefono?: string;
+  phone?: string;
   /**
-   * Prefijo internacional para ese enlace, cuando `telefono` no lo lleva ya
-   * escrito. Si falta, se asume España.
+   * International dialling code for that link, when `phone` doesn't already
+   * include it. If missing, Spain is assumed.
    */
-  prefijoPais?: string;
-  /** Calle y número. Si falta, el pie no imprime bloque de dirección. */
-  direccion?: string;
-  /** Código postal. Sin `direccion` no pinta nada: acompaña, no sustituye. */
-  cp?: string;
-  /** Enlace a un mapa. Opcional y aparte de `direccion`: hay quien da ciudad pero no portal. */
+  countryCode?: string;
+  /** Street and number. If missing, the footer prints no address block. */
+  address?: string;
+  /** Postal code. Without `address` it does nothing: it accompanies, it doesn't replace. */
+  postalCode?: string;
+  /** Link to a map. Optional and separate from `address`: some give a city but not a street door. */
   mapsUrl?: string;
   /**
-   * Coordenadas del local, para el `geo` del JSON-LD.
+   * Coordinates of the premises, for the JSON-LD `geo`.
    *
-   * Solo sirven si hay un sitio al que ir: son lo que pone el negocio en el
-   * mapa. Sin `TIPO_ENTIDAD` de lugar no se emiten ni rellenas, porque una
-   * `Person` no tiene coordenadas (ver `datos-estructurados.ts`).
+   * They're only useful if there's somewhere to go: they're what puts the
+   * business on the map. Without a place `ENTITY_TYPE` they aren't emitted
+   * even if filled in, because a `Person` has no coordinates (see
+   * `structured-data.ts`).
    *
-   * El orden de los dos números es el que se ve en la URL de Google Maps
-   * (`.../@41.6488,-0.8891,17z`): primero la latitud. Invertirlos no da ningún
-   * error — planta el negocio en otro continente.
+   * The order of the two numbers is the one you see in a Google Maps URL
+   * (`.../@41.6488,-0.8891,17z`): latitude first. Swapping them throws no
+   * error — it plants the business on another continent.
    */
   coords?: { lat: number; lng: number };
 } = {
   email: "hola@ejemplo.com",
-  // telefono: "600 000 000",
-  // prefijoPais: "+34",
-  // direccion: "Calle de ejemplo, 1",
-  // cp: "50001",
+  // phone: "600 000 000",
+  // countryCode: "+34",
+  // address: "Calle de ejemplo, 1",
+  // postalCode: "50001",
   // mapsUrl: "https://maps.app.goo.gl/...",
   // coords: { lat: 41.6488, lng: -0.8891 },
 };
 
 /**
- * Horario de apertura, para el `openingHoursSpecification` del JSON-LD.
+ * Opening hours, for the JSON-LD `openingHoursSpecification`.
  *
- * **Vacío a propósito**, que es el equivalente para una lista de dejar un
- * opcional comentado: sin tramos no se emite nada. Solo lo rellena una web con
- * un local al que se va en un horario; para el resto —quien atiende con cita o
- * trabaja a distancia— un horario publicado es una promesa que nadie pidió.
+ * **Empty on purpose**, which is the list equivalent of leaving an optional
+ * field commented out: with no slots, nothing is emitted. Only a site with
+ * premises people visit during set hours fills this in; for everyone else
+ * —those who see clients by appointment or work remotely— published hours are a
+ * promise nobody asked for.
  *
- * Es una lista y no un único tramo porque el caso corriente ya no cabe en uno:
- * la referencia tenía un `HORARIO` plano con `dias`, `abre` y `cierra`, y con
- * eso no se puede decir «de lunes a viernes de 9 a 14 y los sábados por la
- * mañana». Dos tramos del mismo día también valen (mañana y tarde, con el
- * mediodía cerrado), que es media España.
+ * It's a list and not a single slot because the ordinary case no longer fits
+ * in one: the reference project had a single flat object with `dias`, `abre`
+ * and `cierra`, and with that you can't say "Monday to Friday 9 to 2 and
+ * Saturday mornings". Two slots on the same day are fine too (morning and
+ * afternoon, closed at midday), which is half of Spain.
  *
  * ```ts
- * export const HORARIO: TramoHorario[] = [
- *   { dias: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], abre: "09:00", cierra: "14:00" },
- *   { dias: ["Saturday"], abre: "10:00", cierra: "13:30" },
+ * export const OPENING_HOURS: OpeningHoursSlot[] = [
+ *   { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "09:00", closes: "14:00" },
+ *   { days: ["Saturday"], opens: "10:00", closes: "13:30" },
  * ];
  * ```
  */
-export const HORARIO: TramoHorario[] = [];
+export const OPENING_HOURS: OpeningHoursSlot[] = [];
 
-/** Día de la semana **en inglés**, que es como lo nombra schema.org. */
-export type DiaSemana =
+/** Day of the week **in English**, which is how schema.org names it. */
+export type Weekday =
   | "Monday"
   | "Tuesday"
   | "Wednesday"
@@ -188,230 +194,234 @@ export type DiaSemana =
   | "Saturday"
   | "Sunday";
 
-/** Un tramo de apertura: qué días y entre qué horas. */
-export type TramoHorario = {
+/** An opening slot: which days and between which hours. */
+export type OpeningHoursSlot = {
   /**
-   * Los días del tramo. El tipo está acotado a los nombres ingleses porque es
-   * el error que de verdad ocurre: escribir «Lunes» no rompe nada, y Google
-   * descarta el horario entero en silencio.
+   * The slot's days. The type is narrowed to the English names because it's
+   * the mistake that actually happens: writing "Lunes" breaks nothing, and
+   * Google silently discards the whole schedule.
    */
-  dias: DiaSemana[];
-  /** Hora de apertura en 24 h, `HH:MM`. */
-  abre: string;
-  /** Hora de cierre en 24 h, `HH:MM`. */
-  cierra: string;
+  days: Weekday[];
+  /** Opening time in 24 h, `HH:MM`. */
+  opens: string;
+  /** Closing time in 24 h, `HH:MM`. */
+  closes: string;
 };
 
 /**
- * Enlace `tel:` derivado de `CONTACTO.telefono`.
+ * `tel:` link derived from `CONTACT.phone`.
  *
- * El número vive en **un** sitio. La referencia guardaba la versión legible y
- * la marcable como dos campos, y eso es una copia del mismo dato esperando a
- * divergir: se actualiza una y se olvida la otra, y el botón de llamar marca el
- * número viejo durante meses sin que nada falle.
+ * The number lives in **one** place. The reference project stored the readable
+ * and the dialable versions as two fields, and that's a copy of the same data
+ * waiting to diverge: one gets updated, the other is forgotten, and the call
+ * button dials the old number for months without anything failing.
  *
- * Devuelve `undefined` si no hay teléfono, para que quien lo use no tenga que
- * decidir qué hacer con un `tel:` vacío.
+ * Returns `undefined` if there's no phone, so callers don't have to decide what
+ * to do with an empty `tel:`.
  */
-export function hrefTelefono(): string | undefined {
-  if (!CONTACTO.telefono) return undefined;
-  // Quien escribe el número con prefijo —«+34 600 000 000»— ya ha dicho a qué
-  // país se llama. Anteponerle `prefijoPais` otra vez daría `+3434600000000`,
-  // que es el mismo fallo silencioso que este ayudante existe para evitar: un
-  // enlace que no marca y que nada señala.
-  const prefijo = CONTACTO.telefono.trimStart().startsWith("+")
-    ? "+"
-    : (CONTACTO.prefijoPais ?? "+34");
-  // Se queda solo con los dígitos: el formato legible (espacios, guiones,
-  // paréntesis) es para los ojos, y E.164 no admite nada de eso.
-  return `tel:${prefijo}${CONTACTO.telefono.replace(/\D/g, "")}`;
+export function phoneHref(): string | undefined {
+  if (!CONTACT.phone) return undefined;
+  // Whoever writes the number with its code —"+34 600 000 000"— has already
+  // said which country is being called. Prepending `countryCode` again would
+  // give `+3434600000000`, which is the same silent failure this helper exists
+  // to prevent: a link that doesn't dial and that nothing flags.
+  const prefix = CONTACT.phone.trimStart().startsWith("+") ? "+" : (CONTACT.countryCode ?? "+34");
+  // Keep only the digits: the readable format (spaces, dashes, parentheses)
+  // is for the eyes, and E.164 allows none of that.
+  return `tel:${prefix}${CONTACT.phone.replace(/\D/g, "")}`;
 }
 
 /**
- * Segunda línea de la dirección postal: «50001 Zaragoza».
+ * Second line of the postal address: "50001 Zaragoza".
  *
- * Sale de dos campos que viven en bloques distintos —`CONTACTO.cp` y
- * `SITE.ciudad`— y por eso se compone aquí: componerla en la plantilla era lo
- * que tenía la misma línea copiada en el pie y en los dos legales, esperando a
- * que alguien cambiara el formato en uno de los tres.
+ * It comes from two fields that live in different blocks —`CONTACT.postalCode`
+ * and `SITE.city`— and that's why it's composed here: composing it in the
+ * template is what had the same line copied in the footer and in two legal
+ * pages, waiting for someone to change the format in one of the three.
  *
- * Devuelve `undefined` si no hay ninguno de los dos, para que quien la use no
- * tenga que decidir qué hacer con una cadena vacía.
+ * Returns `undefined` if neither is present, so callers don't have to decide
+ * what to do with an empty string.
  */
-export function localidadPostal(): string | undefined {
-  return [CONTACTO.cp, SITE.ciudad].filter(Boolean).join(" ") || undefined;
+export function postalLocality(): string | undefined {
+  return [CONTACT.postalCode, SITE.city].filter(Boolean).join(" ") || undefined;
 }
 
 /**
- * Domicilio completo en una línea: «Calle de ejemplo, 1, 50001 Zaragoza».
+ * Full address on one line: "Calle de ejemplo, 1, 50001 Zaragoza".
  *
- * Es la forma que piden los legales, donde el domicilio va dentro de una frase
- * y no en un bloque de dos renglones como en el pie.
+ * It's the form the legal pages need, where the address sits inside a sentence
+ * and not in a two-line block like in the footer.
  *
- * Sin `direccion` devuelve `undefined`, y eso es deliberado: un CP y una ciudad
- * no son un domicilio a efectos de la LSSI, así que no se publica media
- * dirección en un texto que dice ser el domicilio del titular.
+ * Without `address` it returns `undefined`, and that's deliberate: a postal
+ * code and a city aren't an address for the purposes of the LSSI (Spain's
+ * e-commerce law), so half an address isn't published in a text that claims to
+ * be the owner's registered address.
  */
-export function domicilioPostal(): string | undefined {
-  if (!CONTACTO.direccion) return undefined;
-  return [CONTACTO.direccion, localidadPostal()].filter(Boolean).join(", ");
+export function postalAddress(): string | undefined {
+  if (!CONTACT.address) return undefined;
+  return [CONTACT.address, postalLocality()].filter(Boolean).join(", ");
 }
 
 /**
- * Transporte del formulario de contacto: Web3Forms (gratis, sin backend).
+ * Contact form transport: Web3Forms (free, no backend).
  *
- * La *access key* **es pública por diseño**: va en el HTML que sirve el
- * navegador, así que no hay forma de esconderla. Lo que la protege es que
- * **solo puede entregar en la cuenta con la que se dio de alta**.
+ * The *access key* **is public by design**: it goes in the HTML the browser is
+ * served, so there's no way to hide it. What protects it is that **it can only
+ * deliver to the account it was registered with**.
  *
- * Ese párrafo no es una nota al margen: sin él, el primero que vea una clave
- * en el HTML la va a tratar como un secreto filtrado y la va a mover a un
- * secreto de CI, donde no sirve de nada — el build la inlinearía igual, solo
- * que ahora además hay que mantener un secreto. Si llega a estorbar, lo que se
- * revoca es la clave en el panel de Web3Forms, no se esconde.
+ * That paragraph isn't a side note: without it, the first person to see a key
+ * in the HTML will treat it as a leaked secret and move it to a CI secret,
+ * where it's useless — the build would inline it all the same, only now there's
+ * also a secret to maintain. If it ever becomes a nuisance, what you do is
+ * revoke the key in the Web3Forms dashboard, not hide it.
  *
- * Nace **sin clave**, y eso decide lo que hace `/contacto/`: pinta la
- * invitación a escribir al correo en vez de un formulario que fallaría en cada
- * envío. Un formulario roto que *parece* funcionar es peor que no tener
- * formulario, porque quien escribe se cree atendido y nadie recibe nada.
+ * It ships **without a key**, and that decides what `/contacto/` does: it
+ * renders the invitation to write to the email address instead of a form that
+ * would fail on every submission. A broken form that *looks* like it works is
+ * worse than no form, because whoever writes thinks they've been heard and
+ * nobody receives anything.
  *
- * Aquí no se puede usar el truco del resto de los opcionales de este fichero
- * —dejar la línea comentada— porque esta constante la importan dos páginas y
- * comentarla rompería sus imports. El equivalente es `undefined`.
+ * The trick used by the rest of the optional fields in this file —leaving the
+ * line commented out— doesn't work here because two pages import this constant
+ * and commenting it out would break their imports. The equivalent is
+ * `undefined`.
  *
- * Para activarla: sustituye `undefined` por la clave entre comillas, con la
- * forma `"00000000-0000-0000-0000-000000000000"`, y **deja la anotación de
- * tipo**. Sin ella el tipo de esta constante cambia según haya clave o no
- * (`undefined` o `string`), y una de las dos ramas de `/contacto/` pasa a ser
- * código muerto. Nada falla al construir —medido: `astro check` da 0 errores
- * sin la anotación—, y por eso la razón se escribe aquí: no hay nada que vaya
- * a avisar de que se ha quitado.
+ * To enable it: replace `undefined` with the key in quotes, in the form
+ * `"00000000-0000-0000-0000-000000000000"`, and **keep the type annotation**.
+ * Without it this constant's type changes depending on whether there's a key
+ * (`undefined` or `string`), and one of the two branches of `/contacto/`
+ * becomes dead code. Nothing fails at build time —measured: `astro check`
+ * reports 0 errors without the annotation— and that's why the reason is
+ * written here: there's nothing that will warn you it was removed.
  *
- * El alta —crear la cuenta y verificar el buzón de destino— está en el README,
- * sección «El formulario de contacto». **Probar un envío real** comprobando
- * que no cae en spam va aparte, en «Lo que solo se comprueba con la web
- * publicada»: no es un paso de configuración, es el único que descubre que la
- * clave está bien y aun así las fichas no llegan.
+ * Signing up —creating the account and verifying the destination mailbox— is
+ * in the README, section "The contact form". **Testing a real submission** and
+ * checking it doesn't land in spam is separate, in "What can only be checked
+ * on the published site": it isn't a configuration step, it's the only one
+ * that discovers the key is fine and yet the submissions don't arrive.
  */
 export const WEB3FORMS_ACCESS_KEY: string | undefined = undefined;
 
 /**
- * Token del sitio en Cloudflare Web Analytics: la analítica **sin cookies**.
+ * The site's Cloudflare Web Analytics token: the **cookieless** analytics.
  *
- * Nace **sin token**, y entonces el sitio no mide nada y no pide un solo byte
- * de más: es el estado que describen los tres legales tal y como vienen
- * escritos. Con token, `BaseLayout` emite el fragmento de medición y los
- * apartados de cookies y de privacidad **cambian de texto** para describirla.
+ * It ships **without a token**, and then the site measures nothing and doesn't
+ * request a single extra byte: it's the state the three legal pages describe as
+ * written. With a token, `BaseLayout` emits the measurement snippet and the
+ * cookies and privacy sections **change their text** to describe it.
  *
- * Que una sola constante mueva las dos cosas es el punto, y no una comodidad
- * de implementación: una web que mide audiencia y publica un «esta web no
- * utiliza herramientas de medición de audiencia» está publicando un legal
- * falso. Es un fallo que no rompe nada, que no sale en la puerta de calidad y
- * que puede vivir años. Con un solo origen no se puede dar: o están las dos
- * cosas, o no está ninguna.
+ * That a single constant drives both things is the point, not an
+ * implementation convenience: a site that measures its audience and publishes
+ * a "this site uses no audience measurement tools" is publishing a false legal
+ * text. It's a failure that breaks nothing, doesn't show up in the quality gate
+ * and can live for years. With a single source it can't happen: either both
+ * things are there, or neither is.
  *
- * Como la de Web3Forms, **es pública por diseño**: viaja en el HTML, porque
- * tiene que estar ahí para que la medición funcione. Lo que la protege es que
- * solo sirve para mandar métricas al sitio que la registró. No es un secreto, y
- * moverla a un secreto de CI no la esconde — el build la inlinearía igual.
+ * Like the Web3Forms key, **it's public by design**: it travels in the HTML,
+ * because it has to be there for the measurement to work. What protects it is
+ * that it can only send metrics to the site that registered it. It isn't a
+ * secret, and moving it to a CI secret doesn't hide it — the build would
+ * inline it all the same.
  *
- * Dos cosas que hay que saber antes de pegarla aquí, y que no se deducen:
+ * Two things to know before pasting it here, which can't be inferred:
  *
- * - **En el panel hay que elegir la instalación manual** («Enable with JS
- *   Snippet installation»). Al dar de alta un sitio proxeado por Cloudflare, la
- *   inyección **automática** viene activada, y entonces Cloudflare mete el
- *   fragmento en el HTML en el borde, sin pasar por este repo. Eso mide igual,
- *   pero deja este token sobrando y **los legales negando una medición que
- *   existe**, y no hay nada en el repo que pueda detectarlo: el fragmento no
- *   está en `dist/`, aparece al servir. Con las dos activadas, además, cada
- *   visita se cuenta dos veces.
- * - **Deja la anotación de tipo.** Por lo mismo que en `WEB3FORMS_ACCESS_KEY`:
- *   sin ella el tipo se estrecha a `undefined`, la rama que emite el fragmento
- *   pasa a ser código muerto y los legales no pueden volver a hablar de
- *   analítica. Nada falla al construir, así que nada te lo va a avisar.
+ * - **In the dashboard you must choose manual installation** ("Enable with JS
+ *   Snippet installation"). When adding a site proxied through Cloudflare,
+ *   **automatic** injection comes enabled, and then Cloudflare inserts the
+ *   snippet into the HTML at the edge, bypassing this repo. That measures just
+ *   the same, but leaves this token redundant and **the legal pages denying a
+ *   measurement that exists**, and nothing in the repo can detect it: the
+ *   snippet isn't in `dist/`, it appears when served. With both enabled, every
+ *   visit is also counted twice.
+ * - **Keep the type annotation.** Same as with `WEB3FORMS_ACCESS_KEY`: without
+ *   it the type narrows to `undefined`, the branch that emits the snippet
+ *   becomes dead code and the legal pages can never talk about analytics again.
+ *   Nothing fails at build time, so nothing will warn you.
  *
- * El alta está en el README, sección «La analítica sin cookies». La decisión de
- * servicio —y por qué el token se declara aquí y no solo en el panel— está en
- * el [ADR-0011](../docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md),
- * y lo que se averiguó eligiéndolo, incluido qué dice y qué **no** dice
- * Cloudflare sobre lo que recoge, en `docs/contexto/legales.md`.
+ * Signing up is in the README, section "Cookieless analytics". The choice of
+ * service —and why the token is declared here and not only in the dashboard—
+ * is in [ADR-0011](../docs/adr/0011-cookieless-analytics-is-declared-in-the-repo.md),
+ * and what was learned while choosing it, including what Cloudflare does and
+ * does **not** say about what it collects, in `docs/context/legal.md`.
  */
 export const CLOUDFLARE_ANALYTICS_TOKEN: string | undefined = undefined;
 
 /**
- * Titular del sitio a efectos legales: quién responde, con nombre y NIF.
+ * The site's owner for legal purposes: who is responsible, with name and NIF.
  *
- * Esto es lo que exige la LSSI y lo que rellena el aviso legal y la política de
- * privacidad (#8). No se muestra en la navegación ni en el pie; está aquí para
- * que esos textos no lleven datos fiscales incrustados a mano.
+ * This is what the LSSI requires and what fills the legal notice and the
+ * privacy policy (#8). It isn't shown in the navigation or the footer; it's
+ * here so those texts don't carry tax details typed in by hand.
  */
-export const TITULAR: {
-  /** Nombre fiscal: el de la persona física o la razón social. */
-  nombre: string;
-  /** Nombre comercial, si difiere del fiscal. Suele ser `SITE.nombre`. */
-  nombreComercial: string;
-  /** NIF o CIF. */
-  nif: string;
+export const OWNER: {
+  /** Legal name: the individual's name or the company's registered name. */
+  name: string;
+  /** Trade name, if different from the legal one. Usually `SITE.name`. */
+  tradeName: string;
+  /** NIF or CIF (Spanish tax ID). */
+  taxId: string;
 } = {
-  nombre: "Nombre Apellido Apellido",
-  nombreComercial: SITE.nombre,
-  nif: "00000000X",
+  name: "Nombre Apellido Apellido",
+  tradeName: SITE.name,
+  taxId: "00000000X",
 };
 
 /**
- * Perfiles públicos. Todos opcionales: se pinta en el pie lo que haya y nada
- * más. La clave es el nombre de la red porque de ahí sale la etiqueta del
- * enlace; para añadir una, basta una línea.
+ * Public profiles. All optional: the footer renders whatever is there and
+ * nothing else. The key is the network's name because the link's label comes
+ * from it; adding one takes a single line.
  */
-export const REDES: Record<string, string | undefined> = {
+export const SOCIAL: Record<string, string | undefined> = {
   // instagram: "https://www.instagram.com/...",
   // linkedin: "https://www.linkedin.com/in/...",
 };
 
 /**
- * Navegación principal: la cabecera, el pie y la cobertura de rutas de #3.
+ * Main navigation: the header, the footer and #3's route coverage.
  *
- * El orden es el que se ve. Un item con `hijos` despliega un submenú y **sigue
- * siendo un enlace**: el padre lleva a su propia página, no es solo un rótulo.
+ * The order is the one you see. An item with `children` expands a submenu and
+ * **is still a link**: the parent leads to its own page, it isn't just a label.
  *
- * Ejemplo de un nivel de hijos, por si hace falta:
+ * An example of one level of children, in case it's needed:
  *
  * ```ts
  * {
- *   texto: "Trabajos",
+ *   text: "Trabajos",
  *   href: "/trabajos/",
- *   hijos: [
- *     { texto: "Ilustración", href: "/trabajos/ilustracion/" },
- *     { texto: "Cartelería", href: "/trabajos/carteleria/" },
+ *   children: [
+ *     { text: "Ilustración", href: "/trabajos/ilustracion/" },
+ *     { text: "Cartelería", href: "/trabajos/carteleria/" },
  *   ],
  * }
  * ```
  */
-export const NAV: ItemNav[] = [
-  { texto: "Inicio", href: "/" },
-  // Va en el menú y no en `RUTAS_EXTRA` porque el contacto se busca, no se
-  // encuentra por casualidad en el pie. Declararla aquí es además lo que hace
-  // que `pnpm check:release` exija que la página exista.
-  { texto: "Contacto", href: "/contacto/" },
+export const NAV: NavItem[] = [
+  { text: "Inicio", href: "/" },
+  // It goes in the menu and not in `EXTRA_ROUTES` because people look for the
+  // contact page, they don't stumble on it in the footer. Declaring it here is
+  // also what makes `pnpm check:release` require the page to exist.
+  { text: "Contacto", href: "/contacto/" },
 ];
 
 /**
- * Rutas que el sitio sirve pero que no van en el menú principal.
+ * Routes the site serves that aren't in the main menu.
  *
- * Son dos cosas a la vez, y por eso es una sola lista: el pie las imprime como
- * franja secundaria, y #3 las cuenta en la cobertura de rutas. Declarar aquí
- * una página que aún no existe es legítimo — el chequeo **avisa, no rompe**
- * (ver AGENTS.md), que es justo lo que hace falta para planificar.
+ * They're two things at once, and that's why it's a single list: the footer
+ * prints them as a secondary strip, and #3 counts them in route coverage.
+ * Declaring a page here that doesn't exist yet is legitimate — the check
+ * **warns, doesn't fail** (see AGENTS.md), which is exactly what's needed for
+ * planning.
  *
- * Los tres legales ya están declarados y construidos: son obligatorios para una
- * web de autónomo español y no es una lista que convenga poder vaciar por
- * descuido. Quitar una de aquí sin borrar su página no la esconde a medias:
- * deja de salir en el pie y, como los tres textos se citan entre sí, `pnpm
- * check` falla por enlace interno a una ruta que nadie ha declarado. Que cueste
- * es el punto, en una ruta que la ley espera encontrar.
+ * The three legal pages are already declared and built: they're mandatory for
+ * a Spanish self-employed person's site, and it's not a list that should be
+ * easy to empty by accident. Removing one from here without deleting its page
+ * doesn't half-hide it: it stops showing in the footer and, since the three
+ * texts link to each other, `pnpm check` fails on an internal link to a route
+ * nobody declared. That it takes effort is the point, for a route the law
+ * expects to find.
  */
-export const RUTAS_EXTRA: Enlace[] = [
-  { texto: "Aviso legal", href: "/aviso-legal/" },
-  { texto: "Privacidad", href: "/privacidad/" },
-  { texto: "Cookies", href: "/cookies/" },
+export const EXTRA_ROUTES: Link[] = [
+  { text: "Aviso legal", href: "/aviso-legal/" },
+  { text: "Privacidad", href: "/privacidad/" },
+  { text: "Cookies", href: "/cookies/" },
 ];

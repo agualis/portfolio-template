@@ -1,19 +1,19 @@
-# Sin barra final a propósito: en los worktrees de los tickets `node_modules` no
-# es un directorio, es un enlace simbólico al del repo principal
-# (`worktree.symlinkDirectories` en .claude/settings.json), y `node_modules/`
-# no casa con un enlace. Con barra, cada worktree lo veía como sin seguir.
+# No trailing slash on purpose: in the ticket worktrees `node_modules` isn't a
+# directory, it's a symlink to the main repo's one
+# (`worktree.symlinkDirectories` in .claude/settings.json), and `node_modules/`
+# doesn't match a symlink. With the slash, every worktree saw it as untracked.
 node_modules
 dist/
 .astro/
 .DS_Store
 
-# Estado local de wrangler (caché y temporales). Lo crea cualquier `wrangler
-# deploy`, y también un `--dry-run`, así que aparece sin haber desplegado nada.
+# Local wrangler state (cache and temp files). Any `wrangler deploy` creates
+# it, and so does a `--dry-run`, so it shows up without anything deployed.
 .wrangler/
 
-# Worktrees de los tickets (ver CLAUDE.md)
+# Ticket worktrees (see CLAUDE.md)
 .claude/worktrees/
 
-# Los ajustes compartidos de Claude Code sí se commitean (.claude/settings.json);
-# este fichero es el sobrescrito personal de cada dev.
+# The shared Claude Code settings are committed (.claude/settings.json); this
+# file is each dev's personal override.
 .claude/settings.local.json

@@ -1,282 +1,283 @@
 // @ts-check
 /**
- * Quién vigila a la puerta de calidad.
+ * Who watches the quality gate.
  *
- * `check.mjs` es el único trozo de lógica de verdad del repo, y su modo de
- * fallar es el malo: si una comprobación deja de detectar lo que detectaba, la
- * puerta **sale en verde**. De ahí la forma de estas pruebas: para cada
- * comprobación, **el par que importa** —un caso que debe fallar y uno que debe
- * pasar—. El segundo es el que se olvida y el que caza los falsos positivos:
- * el `.clase` de un CSS en línea, el `3 .5` de una cifra, el `data-href` que no
- * es un enlace.
+ * `check.mjs` is the only piece of real logic in the repo, and its failure
+ * mode is the bad one: if a check stops detecting what it used to detect, the
+ * gate **comes out green**. Hence the shape of these tests: for each check,
+ * **the pair that matters** —a case that must fail and one that must pass—.
+ * The second is the one that gets forgotten and the one that catches false
+ * positives: the `.class` in inline CSS, the `3 .5` in a number, the
+ * `data-href` that isn't a link.
  *
- * El porqué entero, lo que se midió rompiendo el script a propósito y lo que
- * estas pruebas **no** cubren están en
- * [`chequeo-dist.md`](../docs/contexto/chequeo-dist.md), que es donde se lee la
- * pieza. Aquí queda solo lo que hace falta para escribir una prueba más.
+ * The full why, what was measured by breaking the script on purpose and what
+ * these tests do **not** cover are in
+ * [`dist-check.md`](../docs/context/dist-check.md), which is where the piece
+ * is explained. Only what's needed to write one more test is left here.
  *
- * ## El arnés
+ * ## The harness
  *
- * `revisa()` monta un `dist/` de mentira en un directorio temporal a partir de
- * un mapa de «ruta → contenido», y le pasa ese directorio a `revisaDist()`,
- * que devuelve los fallos y los avisos. Se parte siempre de `distSano()` —un
- * sitio que pasa las dos puertas con cero fallos y cero avisos— y cada prueba
- * siembra **un** defecto encima: `null` quita un fichero, una cadena lo
- * sustituye. Así el número de fallos que sale es exactamente el de lo sembrado.
+ * `check()` builds a fake `dist/` in a temporary directory from a
+ * "route → content" map, and passes that directory to `checkDist()`, which
+ * returns the failures and warnings. It always starts from `healthyDist()` —a
+ * site that passes both gates with zero failures and zero warnings— and each
+ * test seeds **one** defect on top: `null` removes a file, a string replaces
+ * it. That way the number of failures that comes out is exactly the number
+ * seeded.
  *
- * Los casos se **derivan** de `src/config.ts` —el typo es el host del sitio con
- * una letra menos— en vez de escribir el dominio a mano: así renombrar el de la
- * plantilla no deja aquí una prueba mintiendo.
+ * The cases are **derived** from `src/config.ts` —the typo is the site's host
+ * minus one letter— instead of writing the domain by hand: that way renaming
+ * the template's domain doesn't leave a test here lying.
  *
- * Cada `test()` lleva un `void` delante, que es lo que `no-floating-promises`
- * pide para una promesa que espera el propio ejecutor; por qué no se apaga la
- * regla para los ficheros de prueba, en
- * [`puerta-estatica.md`](../docs/contexto/puerta-estatica.md).
+ * Each `test()` has a `void` in front, which is what `no-floating-promises`
+ * asks for on a promise the runner itself awaits; why the rule isn't switched
+ * off for test files, in
+ * [`static-gate.md`](../docs/context/static-gate.md).
  */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { NAV, RUTAS_EXTRA, SITE_URL } from "../src/config.ts";
-import { revisaDist } from "./check.mjs";
+import { EXTRA_ROUTES, NAV, SITE_URL } from "../src/config.ts";
+import { checkDist } from "./check.mjs";
 
 const HOST = new URL(SITE_URL).hostname;
 
 /**
- * Las mismas rutas que mira el script, derivadas aquí a propósito y no
- * importadas de él: si su `flatMap` dejara de recorrer los hijos de `NAV`, una
- * lista compartida no lo notaría.
+ * The same routes the script looks at, derived here on purpose and not
+ * imported from it: if its `flatMap` stopped walking `NAV`'s children, a
+ * shared list wouldn't notice.
  */
-const RUTAS_DECLARADAS = [
-  ...NAV.flatMap((item) => [item.href, ...(item.hijos ?? []).map((hijo) => hijo.href)]),
-  ...RUTAS_EXTRA.map((enlace) => enlace.href),
+const DECLARED_ROUTES = [
+  ...NAV.flatMap((item) => [item.href, ...(item.children ?? []).map((child) => child.href)]),
+  ...EXTRA_ROUTES.map((link) => link.href),
 ];
 
 /**
- * La ruta sobre la que se siembra. Cuál sea da igual, pero su **forma** no: las
- * pruebas le quitan la barra final y le buscan su `index.html`, así que tiene
- * que ser una página con barra —no `/`, que es la única con forma propia, ni un
- * `href` con extensión, query o fragmento—. Se filtra por esa forma en vez de
- * coger la última de la lista a secas para que un clon que reordene `NAV` o
- * cuelgue un enlace raro de `RUTAS_EXTRA` no deje estas pruebas rotas.
+ * The route defects are seeded on. Which one doesn't matter, but its **shape**
+ * does: the tests strip its trailing slash and look for its `index.html`, so it
+ * has to be a page with a slash —not `/`, the only one with a shape of its
+ * own, nor an `href` with an extension, query or fragment—. It's filtered by
+ * that shape instead of just taking the last one in the list so that a clone
+ * that reorders `NAV` or hangs an odd link off `EXTRA_ROUTES` doesn't leave
+ * these tests broken.
  *
  * @returns {string}
  */
-const ultimaPaginaDeclarada = () => {
-  const paginas = RUTAS_DECLARADAS.filter((ruta) => /^\/[^#?]+\/$/.test(ruta));
-  const ultima = paginas.at(-1);
-  if (ultima === undefined) {
-    throw new Error("config.ts no declara ninguna página con barra final sobre la que sembrar");
+const lastDeclaredPage = () => {
+  const pages = DECLARED_ROUTES.filter((route) => /^\/[^#?]+\/$/.test(route));
+  const last = pages.at(-1);
+  if (last === undefined) {
+    throw new Error("config.ts declares no page with a trailing slash to seed defects on");
   }
-  return ultima;
+  return last;
 };
 
-const RUTA_SEMBRADA = ultimaPaginaDeclarada();
+const SEEDED_ROUTE = lastDeclaredPage();
 
-/** Un host ajeno cualquiera, el que no se parece en nada al del sitio. */
-const HOST_AJENO = "otro-negocio-cualquiera.net";
+/** Any foreign host, one that looks nothing like the site's. */
+const FOREIGN_HOST = "otro-negocio-cualquiera.net";
 
-const SITEMAP_INDICE = "sitemap-index.xml";
-const SITEMAP_PAGINAS = "sitemap-0.xml";
-const IMAGEN_OG = "/og.png";
+const SITEMAP_INDEX = "sitemap-index.xml";
+const SITEMAP_PAGES = "sitemap-0.xml";
+const OG_IMAGE = "/og.png";
 
-/** La marca que `check.mjs` busca dentro del icono de la plantilla. */
-const ICONO_DE_PLANTILLA = '<svg viewBox="0 0 32 32"><!-- ICONO SIN SUSTITUIR --></svg>';
-const ICONO_SUSTITUIDO = '<svg viewBox="0 0 32 32"><circle r="16" /></svg>';
+/** The marker `check.mjs` looks for inside the template icon. */
+const TEMPLATE_ICON = '<svg viewBox="0 0 32 32"><!-- ICONO SIN SUSTITUIR --></svg>';
+const REPLACED_ICON = '<svg viewBox="0 0 32 32"><circle r="16" /></svg>';
 
 /**
- * El fichero que `dist/` tiene que contener para servir una ruta, en la forma
- * que emite Astro con `build.format: "directory"`.
+ * The file `dist/` has to contain to serve a route, in the form Astro emits
+ * with `build.format: "directory"`.
  *
- * Reimplementado a propósito y no importado de `check.mjs`: el arnés tiene que
- * saber por su cuenta dónde va una página, porque si tomara prestado el mapeo
- * del script, un mapeo equivocado escribiría el `dist/` de mentira igual de
- * equivocado y las pruebas seguirían en verde.
+ * Reimplemented on purpose and not imported from `check.mjs`: the harness has
+ * to know on its own where a page goes, because if it borrowed the script's
+ * mapping, a wrong mapping would write the fake `dist/` just as wrong and the
+ * tests would stay green.
  *
  * @param {string} href
  */
-const ficheroDe = (href) => {
-  const limpia = href.replace(/^\/+/, "").replace(/\/+$/, "");
-  if (!limpia) return "index.html";
-  return /\.[a-z0-9]+$/i.test(limpia) ? limpia : `${limpia}/index.html`;
+const fileFor = (href) => {
+  const clean = href.replace(/^\/+/, "").replace(/\/+$/, "");
+  if (!clean) return "index.html";
+  return /\.[a-z0-9]+$/i.test(clean) ? clean : `${clean}/index.html`;
 };
 
 /**
- * Una página servida. Cada cosa que una comprobación mira es un parámetro, y
- * pasarle la cadena vacía omite la etiqueta entera — que es lo que hace falta
- * para probar el caso de «la etiqueta no está».
+ * A served page. Every thing a check looks at is a parameter, and passing the
+ * empty string omits the whole tag — which is what's needed to test the "the
+ * tag isn't there" case.
  *
- * @param {object} [partes]
- * @param {string} [partes.ruta] Qué ruta dice ser, para el canonical y el `og:url`.
- * @param {string} [partes.canonical]
- * @param {string} [partes.ogUrl]
- * @param {string} [partes.ogImage]
- * @param {string} [partes.cabeza] Marcado extra dentro del `<head>`.
- * @param {string} [partes.cuerpo]
+ * @param {object} [parts]
+ * @param {string} [parts.route] Which route it claims to be, for the canonical and `og:url`.
+ * @param {string} [parts.canonical]
+ * @param {string} [parts.ogUrl]
+ * @param {string} [parts.ogImage]
+ * @param {string} [parts.head] Extra markup inside `<head>`.
+ * @param {string} [parts.body]
  */
-const pagina = ({
-  ruta = "/",
-  canonical = `${SITE_URL}${ruta}`,
-  ogUrl = `${SITE_URL}${ruta}`,
-  ogImage = `${SITE_URL}${IMAGEN_OG}`,
-  cabeza = "",
-  cuerpo = "<p>Una frase corriente.</p>",
+const page = ({
+  route = "/",
+  canonical = `${SITE_URL}${route}`,
+  ogUrl = `${SITE_URL}${route}`,
+  ogImage = `${SITE_URL}${OG_IMAGE}`,
+  head = "",
+  body = "<p>Una frase corriente.</p>",
 } = {}) =>
   '<!doctype html><html lang="es"><head><title>Página</title>' +
   (canonical ? `<link rel="canonical" href="${canonical}">` : "") +
   (ogUrl ? `<meta property="og:url" content="${ogUrl}">` : "") +
   (ogImage ? `<meta property="og:image" content="${ogImage}">` : "") +
-  `${cabeza}</head><body>${cuerpo}</body></html>`;
+  `${head}</head><body>${body}</body></html>`;
 
 /**
- * El sitemap de páginas que emitiría `@astrojs/sitemap`.
+ * The pages sitemap `@astrojs/sitemap` would emit.
  *
- * @param {string[]} [rutas]
- * @param {string} [base] Para sembrar un sitemap que publica otro dominio.
+ * @param {string[]} [routes]
+ * @param {string} [base] To seed a sitemap that publishes another domain.
  */
-const sitemapDePaginas = (rutas = RUTAS_DECLARADAS, base = SITE_URL) =>
+const pagesSitemap = (routes = DECLARED_ROUTES, base = SITE_URL) =>
   '<?xml version="1.0" encoding="UTF-8"?><urlset>' +
-  rutas.map((ruta) => `<url><loc>${base}${ruta}</loc></url>`).join("") +
+  routes.map((route) => `<url><loc>${base}${route}</loc></url>`).join("") +
   "</urlset>";
 
-/** @param {string} [ruta] */
-const sitemapIndice = (ruta = `/${SITEMAP_PAGINAS}`) =>
-  `<?xml version="1.0" encoding="UTF-8"?><sitemapindex><sitemap><loc>${SITE_URL}${ruta}</loc></sitemap></sitemapindex>`;
+/** @param {string} [route] */
+const sitemapIndex = (route = `/${SITEMAP_PAGES}`) =>
+  `<?xml version="1.0" encoding="UTF-8"?><sitemapindex><sitemap><loc>${SITE_URL}${route}</loc></sitemap></sitemapindex>`;
 
-/** @param {string} [sitemap] La cadena vacía deja el fichero sin línea `Sitemap:`. */
-const robots = (sitemap = `${SITE_URL}/${SITEMAP_INDICE}`) =>
+/** @param {string} [sitemap] The empty string leaves the file with no `Sitemap:` line. */
+const robots = (sitemap = `${SITE_URL}/${SITEMAP_INDEX}`) =>
   "User-agent: *\nAllow: /\n" + (sitemap ? `\nSitemap: ${sitemap}\n` : "");
 
 /**
- * Un `dist/` que pasa las dos puertas sin un fallo ni un aviso. Es la base
- * sobre la que cada prueba siembra su defecto, y que esté sano es lo que
- * permite contar: un fallo que salga de más es una comprobación disparando
- * donde no debe.
+ * A `dist/` that passes both gates without a single failure or warning. It's
+ * the base each test seeds its defect on, and its being healthy is what makes
+ * counting possible: an extra failure is a check firing where it shouldn't.
  *
  * @returns {Record<string, string | null>}
  */
-const distSano = () => ({
-  ...Object.fromEntries(RUTAS_DECLARADAS.map((href) => [ficheroDe(href), pagina({ ruta: href })])),
-  [SITEMAP_INDICE]: sitemapIndice(),
-  [SITEMAP_PAGINAS]: sitemapDePaginas(),
+const healthyDist = () => ({
+  ...Object.fromEntries(DECLARED_ROUTES.map((href) => [fileFor(href), page({ route: href })])),
+  [SITEMAP_INDEX]: sitemapIndex(),
+  [SITEMAP_PAGES]: pagesSitemap(),
   "robots.txt": robots(),
-  "favicon.svg": ICONO_SUSTITUIDO,
-  // No es un PNG de verdad, y a este chequeo no le hace falta: solo comprueba
-  // que el fichero esté.
-  "og.png": "bytes de mentira",
+  "favicon.svg": REPLACED_ICON,
+  // Not a real PNG, and this check doesn't need one: it only checks that the
+  // file is there.
+  "og.png": "fake bytes",
 });
 
 /**
- * Lo que hay que sembrar para que una ruta declarada esté **sin construir**: su
- * página no existe y el sitemap tampoco la lista, que es lo que haría Astro al
- * no construirla. Si el sitemap la mantuviera, el defecto sembrado dispararía
- * además la comprobación de la forma canónica.
+ * What has to be seeded for a declared route to be **unbuilt**: its page
+ * doesn't exist and the sitemap doesn't list it either, which is what Astro
+ * would do by not building it. If the sitemap kept it, the seeded defect would
+ * also trigger the canonical form check.
  *
  * @type {Record<string, string | null>}
  */
-const SIN_CONSTRUIR = {
-  [ficheroDe(RUTA_SEMBRADA)]: null,
-  [SITEMAP_PAGINAS]: sitemapDePaginas(RUTAS_DECLARADAS.filter((r) => r !== RUTA_SEMBRADA)),
+const UNBUILT = {
+  [fileFor(SEEDED_ROUTE)]: null,
+  [SITEMAP_PAGES]: pagesSitemap(DECLARED_ROUTES.filter((r) => r !== SEEDED_ROUTE)),
 };
 
 /**
- * Monta un `dist/` temporal y lo revisa.
+ * Builds a temporary `dist/` and checks it.
  *
- * @param {import("node:test").TestContext} t Para borrar el directorio al salir.
- * @param {Record<string, string | null>} [cambios] Lo que se siembra sobre
- *   `distSano()`: una cadena sustituye el fichero, `null` lo quita.
- * @param {{ release?: boolean }} [opciones]
+ * @param {import("node:test").TestContext} t To delete the directory afterwards.
+ * @param {Record<string, string | null>} [changes] What is seeded on top of
+ *   `healthyDist()`: a string replaces the file, `null` removes it.
+ * @param {{ release?: boolean }} [options]
  */
-const revisa = (t, cambios = {}, { release = false } = {}) => {
-  const dist = mkdtempSync(join(tmpdir(), "chequeo-dist-"));
+const check = (t, changes = {}, { release = false } = {}) => {
+  const dist = mkdtempSync(join(tmpdir(), "dist-check-"));
   t.after(() => rmSync(dist, { recursive: true, force: true }));
-  for (const [relativa, contenido] of Object.entries({ ...distSano(), ...cambios })) {
-    if (contenido === null) continue;
-    const destino = join(dist, relativa);
-    mkdirSync(dirname(destino), { recursive: true });
-    writeFileSync(destino, contenido);
+  for (const [relative, content] of Object.entries({ ...healthyDist(), ...changes })) {
+    if (content === null) continue;
+    const target = join(dist, relative);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
   }
-  return revisaDist({ dist, release });
+  return checkDist({ dist, release });
 };
 
 /**
- * El único fallo de la pasada, y ni un aviso. Que exija **uno** es la mitad del
- * valor de estas pruebas: cuenta lo sembrado y nada más.
+ * The pass's only failure, and not a single warning. Requiring **one** is half
+ * the value of these tests: it counts what was seeded and nothing else.
  *
- * @param {ReturnType<typeof revisaDist>} resultado
+ * @param {ReturnType<typeof checkDist>} result
  */
-const unicoFallo = (resultado) => {
-  assert.deepEqual(resultado.avisos, [], "no se esperaba ningún aviso");
+const onlyFailure = (result) => {
+  assert.deepEqual(result.warnings, [], "no warning was expected");
   assert.equal(
-    resultado.fallos.length,
+    result.failures.length,
     1,
-    `se esperaba un solo fallo y salieron ${resultado.fallos.length}: ${JSON.stringify(resultado.fallos, null, 2)}`,
+    `expected exactly one failure and got ${result.failures.length}: ${JSON.stringify(result.failures, null, 2)}`,
   );
-  return resultado.fallos[0];
+  return result.failures[0];
 };
 
 /**
- * Ni un fallo ni un aviso: el caso que tiene que pasar.
+ * Not a failure and not a warning: the case that has to pass.
  *
- * @param {ReturnType<typeof revisaDist>} resultado
+ * @param {ReturnType<typeof checkDist>} result
  */
-const nadaQueDecir = (resultado) => {
-  assert.deepEqual(resultado.fallos, [], "no se esperaba ningún fallo");
-  assert.deepEqual(resultado.avisos, [], "no se esperaba ningún aviso");
+const nothingToReport = (result) => {
+  assert.deepEqual(result.failures, [], "no failure was expected");
+  assert.deepEqual(result.warnings, [], "no warning was expected");
 };
 
-// --- El arnés, antes de fiarse de él ---------------------------------------
+// --- The harness, before trusting it ----------------------------------------
 
-void test("el dist/ sano del arnés pasa las dos puertas", (t) => {
-  nadaQueDecir(revisa(t));
-  nadaQueDecir(revisa(t, {}, { release: true }));
+void test("the harness's healthy dist/ passes both gates", (t) => {
+  nothingToReport(check(t));
+  nothingToReport(check(t, {}, { release: true }));
 });
 
-void test("el resultado cuenta las páginas que recorrió, que es lo que sale en el informe", (t) => {
-  assert.equal(revisa(t).paginas, RUTAS_DECLARADAS.length);
+void test("the result counts the pages it walked, which is what goes in the report", (t) => {
+  assert.equal(check(t).pages, DECLARED_ROUTES.length);
 });
 
-// --- 1. Cobertura de rutas -------------------------------------------------
+// --- 1. Route coverage ------------------------------------------------------
 
-void test("1. cobertura: una ruta declarada y sin construir avisa en regresión y rompe en publicación", (t) => {
-  const regresion = revisa(t, SIN_CONSTRUIR);
-  assert.deepEqual(regresion.fallos, [], "una ruta pendiente no debe romper el commit");
-  assert.deepEqual(regresion.avisos, [
-    `Ruta declarada en config.ts sin página en dist → ${RUTA_SEMBRADA}`,
+void test("1. coverage: a declared, unbuilt route warns in regression and fails in release", (t) => {
+  const regression = check(t, UNBUILT);
+  assert.deepEqual(regression.failures, [], "a pending route must not fail the commit");
+  assert.deepEqual(regression.warnings, [
+    `Route declared in config.ts with no page in dist → ${SEEDED_ROUTE}`,
   ]);
 
-  const publicacion = revisa(t, SIN_CONSTRUIR, { release: true });
-  assert.deepEqual(publicacion.avisos, []);
-  assert.deepEqual(publicacion.fallos, [
-    `Ruta declarada en config.ts sin página en dist → ${RUTA_SEMBRADA}`,
+  const release = check(t, UNBUILT, { release: true });
+  assert.deepEqual(release.warnings, []);
+  assert.deepEqual(release.failures, [
+    `Route declared in config.ts with no page in dist → ${SEEDED_ROUTE}`,
   ]);
 });
 
-void test("1. cobertura: con todas las rutas declaradas construidas, la puerta de publicación pasa", (t) => {
-  nadaQueDecir(revisa(t, {}, { release: true }));
+void test("1. coverage: with every declared route built, the release gate passes", (t) => {
+  nothingToReport(check(t, {}, { release: true }));
 });
 
-// --- 2. Enlaces internos ---------------------------------------------------
+// --- 2. Internal links ------------------------------------------------------
 
-void test("2. enlaces: un enlace a una ruta que nadie ha declarado rompe", (t) => {
-  const fallo = unicoFallo(
-    revisa(t, { "index.html": pagina({ cuerpo: '<a href="/sobre-mí/">Sobre mí</a>' }) }),
+void test("2. links: a link to a route nobody has declared fails", (t) => {
+  const failure = onlyFailure(
+    check(t, { "index.html": page({ body: '<a href="/sobre-mí/">Sobre mí</a>' }) }),
   );
-  assert.match(fallo, /Enlace a una ruta que no existe ni está declarada/);
-  assert.match(fallo, /\/sobre-mí\//, "lo accionable es qué enlace está mal escrito");
+  assert.match(failure, /Link to a route that neither exists nor is declared/);
+  assert.match(failure, /\/sobre-mí\//, "what's actionable is which link is misspelled");
 });
 
-void test("2. enlaces: los enlaces a rutas que sí existen no dicen nada", (t) => {
-  // `/robots.txt` va ahí a propósito: se sirve **sin** barra final aunque el
-  // sitio vaya con ella, y la normalización del script tiene que dejar pasar las
-  // dos formas de una ruta que existe. El `#` y el host ajeno, por lo mismo: no
-  // son rutas del sitio y la comprobación ni los mira.
-  nadaQueDecir(
-    revisa(t, {
-      "index.html": pagina({
-        cuerpo:
-          `<a href="/">Inicio</a><a href="${RUTA_SEMBRADA}">Una página</a>` +
+void test("2. links: links to routes that do exist say nothing", (t) => {
+  // `/robots.txt` is there on purpose: it's served **without** a trailing
+  // slash even though the site has one, and the script's normalisation has to
+  // let both forms of an existing route through. The `#` and the foreign host,
+  // likewise: they aren't site routes and the check doesn't even look at them.
+  nothingToReport(
+    check(t, {
+      "index.html": page({
+        body:
+          `<a href="/">Inicio</a><a href="${SEEDED_ROUTE}">Una página</a>` +
           `<a href="/robots.txt">robots</a><a href="#contenido">Saltar</a>` +
           `<a href="https://www.instagram.com/alguien/">Instagram</a>`,
       }),
@@ -284,294 +285,296 @@ void test("2. enlaces: los enlaces a rutas que sí existen no dicen nada", (t) =
   );
 });
 
-void test("2. enlaces: un `data-href` no es un enlace", (t) => {
-  // El `\s` delante de la alternativa de atributos es lo único que separa
-  // `href` de `data-href`. Sin esta prueba, quitarlo no rompería nada visible.
-  nadaQueDecir(
-    revisa(t, {
-      "index.html": pagina({ cuerpo: '<div data-href="/no-existe/">No soy un enlace</div>' }),
+void test("2. links: a `data-href` is not a link", (t) => {
+  // The `\s` in front of the attribute alternation is the only thing that
+  // separates `href` from `data-href`. Without this test, removing it wouldn't
+  // break anything visible.
+  nothingToReport(
+    check(t, {
+      "index.html": page({ body: '<div data-href="/no-existe/">No soy un enlace</div>' }),
     }),
   );
 });
 
-void test("2. enlaces: el enlace a una ruta declarada y sin construir se calla, y lo cuenta la cobertura", (t) => {
-  const resultado = revisa(t, {
-    ...SIN_CONSTRUIR,
-    "index.html": pagina({ cuerpo: `<a href="${RUTA_SEMBRADA}">Aún no escrita</a>` }),
+void test("2. links: a link to a declared, unbuilt route stays quiet, and coverage reports it", (t) => {
+  const result = check(t, {
+    ...UNBUILT,
+    "index.html": page({ body: `<a href="${SEEDED_ROUTE}">Aún no escrita</a>` }),
   });
   assert.deepEqual(
-    resultado.fallos,
+    result.failures,
     [],
-    "repetir el pendiente por cada página que lo enlaza es ruido",
+    "repeating the pending item for every page that links to it is noise",
   );
-  assert.equal(resultado.avisos.length, 1);
+  assert.equal(result.warnings.length, 1);
 });
 
-// --- 3. Coherencia de dominio ---------------------------------------------
+// --- 3. Domain consistency --------------------------------------------------
 
-void test("3. dominio: las URLs que deberían ser nuestras y no lo son rompen", (t) => {
-  /** El host del sitio con una letra menos: distancia de edición 1. */
-  const conTypo = HOST.slice(1);
+void test("3. domain: URLs that should be ours and aren't fail", (t) => {
+  /** The site's host minus one letter: edit distance 1. */
+  const withTypo = HOST.slice(1);
   /** @type {[string, RegExp][]} */
-  const sospechosas = [
-    [`https://${conTypo}/`, /tiene pinta de typo/],
-    [`https://www.${HOST}/`, /comparte dominio con/],
-    ["https://plantilla-sin-renombrar.pages.dev/", /dominio de previsualización/],
-    ["http://localhost:4321/", /host de desarrollo/],
-    [`http://${HOST}:4321/`, /puerto explícito/],
+  const suspicious = [
+    [`https://${withTypo}/`, /probably a typo/],
+    [`https://www.${HOST}/`, /shares a domain with/],
+    ["https://plantilla-sin-renombrar.pages.dev/", /preview domain/],
+    ["http://localhost:4321/", /development host/],
+    [`http://${HOST}:4321/`, /explicit port/],
   ];
-  for (const [url, esperado] of sospechosas) {
-    const resultado = revisa(t, {
-      "index.html": pagina({ cuerpo: `<a href="${url}">Un enlace</a>` }),
+  for (const [url, expected] of suspicious) {
+    const result = check(t, {
+      "index.html": page({ body: `<a href="${url}">Un enlace</a>` }),
     });
-    assert.match(unicoFallo(resultado), esperado, `no cazó ${url}`);
+    assert.match(onlyFailure(result), expected, `didn't catch ${url}`);
   }
 });
 
-void test("3. dominio: un host ajeno con nombre propio pasa sin decir nada", (t) => {
-  // Es la mitad que de verdad importa: una web enlaza a redes sociales, y una
-  // regla de «ningún host distinto de SITE_URL» rompería el primer enlace.
-  nadaQueDecir(
-    revisa(t, {
-      "index.html": pagina({
-        cuerpo:
+void test("3. domain: a foreign host with a name of its own passes without a word", (t) => {
+  // It's the half that really matters: a site links to social networks, and a
+  // "no host other than SITE_URL" rule would break on the first link.
+  nothingToReport(
+    check(t, {
+      "index.html": page({
+        body:
           '<a href="https://www.instagram.com/alguien/">Instagram</a>' +
-          `<a href="${SITE_URL}${RUTA_SEMBRADA}">Nosotros, en absoluto</a>`,
+          `<a href="${SITE_URL}${SEEDED_ROUTE}">Nosotros, en absoluto</a>`,
       }),
     }),
   );
 });
 
-// --- 4. Autorreferencias ---------------------------------------------------
+// --- 4. Self-references -----------------------------------------------------
 
-void test("4. autorreferencia: un canonical a otro dominio rompe aunque el dominio no se parezca", (t) => {
-  // El caso donde más caro sale —le dice a Google que indexe el otro— y el
-  // único chequeo que lo caza: la heurística de hosts deja pasar un dominio con
-  // nombre propio, a propósito.
-  const resultado = revisa(t, {
-    "index.html": pagina({ canonical: `https://${HOST_AJENO}/` }),
+void test("4. self-reference: a canonical to another domain fails even if the domain looks nothing alike", (t) => {
+  // The case where it costs the most —it tells Google to index the other one—
+  // and the only check that catches it: the host heuristic lets a domain with
+  // a name of its own through, on purpose.
+  const result = check(t, {
+    "index.html": page({ canonical: `https://${FOREIGN_HOST}/` }),
   });
-  assert.match(unicoFallo(resultado), /Autorreferencia \(canonical\/og:url\) a un host que no es/);
+  assert.match(onlyFailure(result), /Self-reference \(canonical\/og:url\) to a host that isn't/);
 });
 
-void test("4. autorreferencia: un og:url a otro dominio rompe igual", (t) => {
-  const resultado = revisa(t, {
-    "index.html": pagina({ ogUrl: `https://${HOST_AJENO}/` }),
+void test("4. self-reference: an og:url to another domain fails too", (t) => {
+  const result = check(t, {
+    "index.html": page({ ogUrl: `https://${FOREIGN_HOST}/` }),
   });
-  assert.match(unicoFallo(resultado), /Autorreferencia/);
+  assert.match(onlyFailure(result), /Self-reference/);
 });
 
-void test("4. autorreferencia: apuntando a nuestro dominio no dice nada", (t) => {
-  nadaQueDecir(
-    revisa(t, {
-      "index.html": pagina({
-        canonical: `${SITE_URL}${RUTA_SEMBRADA}`,
-        ogUrl: `${SITE_URL}${RUTA_SEMBRADA}`,
+void test("4. self-reference: pointing to our domain says nothing", (t) => {
+  nothingToReport(
+    check(t, {
+      "index.html": page({
+        canonical: `${SITE_URL}${SEEDED_ROUTE}`,
+        ogUrl: `${SITE_URL}${SEEDED_ROUTE}`,
       }),
     }),
   );
 });
 
-// --- 5. Imagen de compartir ------------------------------------------------
+// --- 5. Share image ---------------------------------------------------------
 
-void test("5. og:image: un fichero que no está rompe, escrito como ruta o como URL nuestra", (t) => {
-  for (const valor of ["/no-esta.png", `${SITE_URL}/no-esta.png`]) {
-    const resultado = revisa(t, { "index.html": pagina({ ogImage: valor }) });
-    assert.match(unicoFallo(resultado), /og:image apunta a un fichero que no existe en dist/);
+void test("5. og:image: a missing file fails, written as a route or as one of our URLs", (t) => {
+  for (const value of ["/no-esta.png", `${SITE_URL}/no-esta.png`]) {
+    const result = check(t, { "index.html": page({ ogImage: value }) });
+    assert.match(onlyFailure(result), /og:image points to a file that doesn't exist in dist/);
   }
 });
 
-void test("5. og:image: una imagen alojada fuera no se busca en dist", (t) => {
-  // Incluida la forma protocol-relative, que empieza por barra y **no** es una
-  // ruta nuestra: tratarla como tal buscaba el fichero bajo un directorio con
-  // el nombre del host, y era un falso positivo.
-  for (const valor of [
+void test("5. og:image: an image hosted elsewhere isn't looked for in dist", (t) => {
+  // Including the protocol-relative form, which starts with a slash and is
+  // **not** one of our routes: treating it as one looked for the file under a
+  // directory named after the host, and was a false positive.
+  for (const value of [
     "//imagenes.servicio-ajeno.net/og.png",
     "https://imagenes.servicio-ajeno.net/og.png",
   ]) {
-    nadaQueDecir(revisa(t, { "index.html": pagina({ ogImage: valor }) }));
+    nothingToReport(check(t, { "index.html": page({ ogImage: value }) }));
   }
 });
 
-void test("5. og:image: el fichero del sitio que sí está no dice nada", (t) => {
-  nadaQueDecir(revisa(t, { "index.html": pagina({ ogImage: IMAGEN_OG }) }));
+void test("5. og:image: the site's file that is there says nothing", (t) => {
+  nothingToReport(check(t, { "index.html": page({ ogImage: OG_IMAGE }) }));
 });
 
-// --- 6. Espaciado de la puntuación ----------------------------------------
+// --- 6. Punctuation spacing -------------------------------------------------
 
-void test("6. puntuación: el espacio que Astro deja entre una etiqueta y el signo siguiente rompe", (t) => {
-  // El gotcha del #25: el salto de línea entre `</a>` y la coma se emite como
-  // espacio de verdad, así que la página publica «el formulario , por favor».
-  const fallo = unicoFallo(
-    revisa(t, {
-      "index.html": pagina({
-        cuerpo: '<p>Escribe por <a href="/">el formulario</a>\n, por favor.</p>',
+void test("6. punctuation: the space Astro leaves between a tag and the next mark fails", (t) => {
+  // The #25 gotcha: the line break between `</a>` and the comma is emitted as
+  // a real space, so the page publishes "el formulario , por favor".
+  const failure = onlyFailure(
+    check(t, {
+      "index.html": page({
+        body: '<p>Escribe por <a href="/">el formulario</a>\n, por favor.</p>',
       }),
     }),
   );
-  assert.match(fallo, /Espacio delante de un signo de puntuación/);
-  assert.match(fallo, /el formulario ,/, "el contexto es lo que lleva al sitio en el .astro");
+  assert.match(failure, /Space before a punctuation mark/);
+  assert.match(failure, /el formulario ,/, "the context is what leads to the spot in the .astro");
 });
 
-void test("6. puntuación: el defecto que solo se ve quitando el texto sr-only", (t) => {
-  // En pantalla se lee «Visible , coma»: el aviso para lectores de pantalla no
-  // ocupa sitio, así que lo que precede a la coma es el espacio.
-  const resultado = revisa(t, {
-    "index.html": pagina({
-      cuerpo: '<p>Visible <span class="sr-only">se abre en una ventana nueva</span>, coma</p>',
+void test("6. punctuation: the defect that only shows once sr-only text is removed", (t) => {
+  // On screen it reads "Visible , coma": the screen-reader notice takes up no
+  // room, so what precedes the comma is the space.
+  const result = check(t, {
+    "index.html": page({
+      body: '<p>Visible <span class="sr-only">se abre en una ventana nueva</span>, coma</p>',
     }),
   });
-  assert.match(unicoFallo(resultado), /Visible ,/);
+  assert.match(onlyFailure(result), /Visible ,/);
 });
 
-void test("6. puntuación: una cifra partida no es un defecto, pero con blanco a los dos lados sí", (t) => {
-  nadaQueDecir(revisa(t, { "index.html": pagina({ cuerpo: "<p>Mide 3 .5 metros.</p>" }) }));
+void test("6. punctuation: a split number isn't a defect, but with blanks on both sides it is", (t) => {
+  nothingToReport(check(t, { "index.html": page({ body: "<p>Mide 3 .5 metros.</p>" }) }));
 
-  // El residuo que se decidió no tapar: en pantalla está igual de roto, y la
-  // forma de que aparezca es exactamente el gotcha de Astro.
-  const resultado = revisa(t, { "index.html": pagina({ cuerpo: "<p>Mide 1 . 2 metros.</p>" }) });
-  assert.match(unicoFallo(resultado), /Espacio delante de un signo de puntuación/);
+  // The residue it was decided not to cover up: on screen it's just as broken,
+  // and the way it shows up is exactly the Astro gotcha.
+  const result = check(t, { "index.html": page({ body: "<p>Mide 1 . 2 metros.</p>" }) });
+  assert.match(onlyFailure(result), /Space before a punctuation mark/);
 });
 
-void test("6. puntuación: el CSS y el JS en línea no son prosa y no cuentan", (t) => {
-  // Un selector o una cadena de métodos partida por el formateador es,
-  // literalmente, un blanco delante de un punto. Si `textoVisible` dejara de
-  // quitar `<style>` y `<script>`, esta prueba se pone roja.
-  nadaQueDecir(
-    revisa(t, {
-      "index.html": pagina({
-        cabeza: "<style>\n.boton { color: red }\n</style>",
-        cuerpo: "<p>Prosa intacta.</p><script>\nfetch(u)\n.then(leer)\n</script>",
+void test("6. punctuation: inline CSS and JS aren't prose and don't count", (t) => {
+  // A selector or a method chain split by the formatter is, literally, a
+  // blank before a dot. If `visibleText` stopped stripping `<style>` and
+  // `<script>`, this test turns red.
+  nothingToReport(
+    check(t, {
+      "index.html": page({
+        head: "<style>\n.boton { color: red }\n</style>",
+        body: "<p>Prosa intacta.</p><script>\nfetch(u)\n.then(leer)\n</script>",
       }),
     }),
   );
 });
 
-void test("6. puntuación: la prosa correcta no dice nada", (t) => {
-  nadaQueDecir(
-    revisa(t, {
-      "index.html": pagina({
-        cuerpo: "<p>Una frase con comas, puntos y dos puntos: todo pegado a su palabra.</p>",
+void test("6. punctuation: correct prose says nothing", (t) => {
+  nothingToReport(
+    check(t, {
+      "index.html": page({
+        body: "<p>Una frase con comas, puntos y dos puntos: todo pegado a su palabra.</p>",
       }),
     }),
   );
 });
 
-// --- 7. Sitemap ------------------------------------------------------------
+// --- 7. Sitemap -------------------------------------------------------------
 
-void test("7. sitemap: si falta, rompe — y arrastra al robots.txt que lo declaraba", (t) => {
-  const resultado = revisa(t, { [SITEMAP_INDICE]: null });
-  assert.deepEqual(resultado.fallos, [
-    "Falta sitemap-index.xml en dist",
-    `robots.txt declara un sitemap que no existe en dist: ${SITE_URL}/${SITEMAP_INDICE}`,
+void test("7. sitemap: if it's missing, it fails — and drags along the robots.txt that declared it", (t) => {
+  const result = check(t, { [SITEMAP_INDEX]: null });
+  assert.deepEqual(result.failures, [
+    "sitemap-index.xml is missing from dist",
+    `robots.txt declares a sitemap that doesn't exist in dist: ${SITE_URL}/${SITEMAP_INDEX}`,
   ]);
 });
 
-void test("7. sitemap: una URL de otro host rompe", (t) => {
-  const resultado = revisa(t, {
-    [SITEMAP_PAGINAS]: sitemapDePaginas(["/"], `https://${HOST_AJENO}`),
+void test("7. sitemap: a URL from another host fails", (t) => {
+  const result = check(t, {
+    [SITEMAP_PAGES]: pagesSitemap(["/"], `https://${FOREIGN_HOST}`),
   });
-  assert.match(unicoFallo(resultado), /El sitemap publica una URL de otro host/);
+  assert.match(onlyFailure(result), /The sitemap publishes a URL from another host/);
 });
 
-void test("7. sitemap: emitido y con nuestro dominio no dice nada", (t) => {
-  nadaQueDecir(revisa(t));
+void test("7. sitemap: emitted and with our domain says nothing", (t) => {
+  nothingToReport(check(t));
 });
 
-// --- 8. robots.txt ---------------------------------------------------------
+// --- 8. robots.txt ----------------------------------------------------------
 
-void test("8. robots.txt: si falta, rompe", (t) => {
-  assert.equal(unicoFallo(revisa(t, { "robots.txt": null })), "Falta robots.txt en dist");
+void test("8. robots.txt: if it's missing, it fails", (t) => {
+  assert.equal(onlyFailure(check(t, { "robots.txt": null })), "robots.txt is missing from dist");
 });
 
-void test("8. robots.txt: sin línea `Sitemap:` rompe, que es para lo que existe el fichero", (t) => {
-  assert.match(unicoFallo(revisa(t, { "robots.txt": robots("") })), /no declara ningún `Sitemap:`/);
+void test("8. robots.txt: no `Sitemap:` line fails, since that's what the file exists for", (t) => {
+  assert.match(onlyFailure(check(t, { "robots.txt": robots("") })), /declares no `Sitemap:`/);
 });
 
-void test("8. robots.txt: un `Sitemap:` de otro host rompe", (t) => {
-  const resultado = revisa(t, {
-    "robots.txt": robots(`https://${HOST_AJENO}/${SITEMAP_INDICE}`),
+void test("8. robots.txt: a `Sitemap:` from another host fails", (t) => {
+  const result = check(t, {
+    "robots.txt": robots(`https://${FOREIGN_HOST}/${SITEMAP_INDEX}`),
   });
-  assert.match(unicoFallo(resultado), /robots.txt declara un sitemap de otro host/);
+  assert.match(onlyFailure(result), /robots.txt declares a sitemap from another host/);
 });
 
-void test("8. robots.txt: un `Sitemap:` al nombre que no emite Astro rompe", (t) => {
-  // La forma real del fallo: `@astrojs/sitemap` emite `sitemap-index.xml`, y
-  // quedó escrito `/sitemap.xml`. Nada se rompe navegando; Google no lo
-  // encuentra.
-  const resultado = revisa(t, { "robots.txt": robots(`${SITE_URL}/sitemap.xml`) });
-  assert.match(unicoFallo(resultado), /declara un sitemap que no existe en dist/);
+void test("8. robots.txt: a `Sitemap:` to the name Astro doesn't emit fails", (t) => {
+  // The real shape of the failure: `@astrojs/sitemap` emits
+  // `sitemap-index.xml`, and `/sitemap.xml` was left written. Nothing breaks
+  // while browsing; Google doesn't find it.
+  const result = check(t, { "robots.txt": robots(`${SITE_URL}/sitemap.xml`) });
+  assert.match(onlyFailure(result), /declares a sitemap that doesn't exist in dist/);
 });
 
-void test("8. robots.txt: apuntando al sitemap que de verdad está no dice nada", (t) => {
-  nadaQueDecir(revisa(t, { "robots.txt": robots(`${SITE_URL}/${SITEMAP_INDICE}`) }));
+void test("8. robots.txt: pointing to the sitemap that really is there says nothing", (t) => {
+  nothingToReport(check(t, { "robots.txt": robots(`${SITE_URL}/${SITEMAP_INDEX}`) }));
 });
 
-// --- 9. Forma canónica de las URLs del sitemap ----------------------------
+// --- 9. Canonical form of sitemap URLs --------------------------------------
 
-void test("9. forma canónica: una página sin la barra final rompe aunque la URL resuelva", (t) => {
-  // Resuelve —el CDN redirige— y justo eso es el defecto: al sitemap se le
-  // entrega una lista de 307 en vez de páginas. Es la segunda mitad de ADR-0001.
-  const sinBarra = RUTA_SEMBRADA.replace(/\/+$/, "");
-  const resultado = revisa(t, { [SITEMAP_PAGINAS]: sitemapDePaginas([sinBarra]) });
+void test("9. canonical form: a page without the trailing slash fails even though the URL resolves", (t) => {
+  // It resolves —the CDN redirects— and that's exactly the defect: the sitemap
+  // hands over a list of 307s instead of pages. It's the second half of
+  // ADR-0001.
+  const withoutSlash = SEEDED_ROUTE.replace(/\/+$/, "");
+  const result = check(t, { [SITEMAP_PAGES]: pagesSitemap([withoutSlash]) });
   assert.match(
-    unicoFallo(resultado),
-    /El sitemap publica una URL que dist\/ no sirve en esa forma/,
+    onlyFailure(result),
+    /The sitemap publishes a URL that dist\/ doesn't serve in that form/,
   );
 });
 
-void test("9. forma canónica: un endpoint con extensión y con barra final rompe", (t) => {
-  // Las dos formas legítimas, sin intercambiarlas: la página con barra, el
-  // endpoint sin ella.
-  const resultado = revisa(t, { [SITEMAP_INDICE]: sitemapIndice(`/${SITEMAP_PAGINAS}/`) });
-  assert.match(unicoFallo(resultado), /no sirve en esa forma/);
+void test("9. canonical form: an endpoint with an extension and a trailing slash fails", (t) => {
+  // The two legitimate forms, not interchangeable: the page with a slash, the
+  // endpoint without one.
+  const result = check(t, { [SITEMAP_INDEX]: sitemapIndex(`/${SITEMAP_PAGES}/`) });
+  assert.match(onlyFailure(result), /doesn't serve in that form/);
 });
 
-void test("9. forma canónica: páginas con barra y endpoints sin ella no dicen nada", (t) => {
-  nadaQueDecir(
-    revisa(t, {
-      [SITEMAP_INDICE]: sitemapIndice(`/${SITEMAP_PAGINAS}`),
-      [SITEMAP_PAGINAS]: sitemapDePaginas(),
+void test("9. canonical form: pages with a slash and endpoints without one say nothing", (t) => {
+  nothingToReport(
+    check(t, {
+      [SITEMAP_INDEX]: sitemapIndex(`/${SITEMAP_PAGES}`),
+      [SITEMAP_PAGES]: pagesSitemap(),
     }),
   );
 });
 
-// --- 10. El icono de la plantilla -----------------------------------------
+// --- 10. The template icon --------------------------------------------------
 
-void test("10. icono: el de la plantilla avisa en regresión y frena la publicación", (t) => {
-  const sinSustituir = { "favicon.svg": ICONO_DE_PLANTILLA };
+void test("10. icon: the template's warns in regression and stops the release", (t) => {
+  const unreplaced = { "favicon.svg": TEMPLATE_ICON };
 
-  const regresion = revisa(t, sinSustituir);
-  assert.deepEqual(regresion.fallos, []);
-  assert.match(regresion.avisos.join(""), /El icono sigue siendo el de la plantilla/);
+  const regression = check(t, unreplaced);
+  assert.deepEqual(regression.failures, []);
+  assert.match(regression.warnings.join(""), /The icon is still the template's/);
 
-  const publicacion = revisa(t, sinSustituir, { release: true });
-  assert.deepEqual(publicacion.avisos, []);
-  assert.match(publicacion.fallos.join(""), /El icono sigue siendo el de la plantilla/);
+  const release = check(t, unreplaced, { release: true });
+  assert.deepEqual(release.warnings, []);
+  assert.match(release.failures.join(""), /The icon is still the template's/);
 });
 
-void test("10. icono: sustituido no dice nada, y borrado tampoco", (t) => {
-  nadaQueDecir(revisa(t, { "favicon.svg": ICONO_SUSTITUIDO }));
-  // Un sitio puede decidir no tener icono. Si borra el fichero y se deja el
-  // `<link>`, lo caza la comprobación de enlaces internos, no esta.
-  nadaQueDecir(revisa(t, { "favicon.svg": null }));
+void test("10. icon: replaced says nothing, and deleted neither", (t) => {
+  nothingToReport(check(t, { "favicon.svg": REPLACED_ICON }));
+  // A site can decide not to have an icon. If it deletes the file and leaves
+  // the `<link>`, the internal links check catches it, not this one.
+  nothingToReport(check(t, { "favicon.svg": null }));
 });
 
-// --- El contrato entre las dos puertas ------------------------------------
+// --- The contract between the two gates -------------------------------------
 
-void test("las dos puertas: los pendientes cambian de lado, los fallos no", (t) => {
-  const pendientes = { ...SIN_CONSTRUIR, "favicon.svg": ICONO_DE_PLANTILLA };
+void test("the two gates: pending items switch sides, failures don't", (t) => {
+  const pending = { ...UNBUILT, "favicon.svg": TEMPLATE_ICON };
 
-  const regresion = revisa(t, pendientes);
-  assert.deepEqual(regresion.fallos, [], "dos pendientes no bloquean un commit");
-  assert.equal(regresion.avisos.length, 2);
+  const regression = check(t, pending);
+  assert.deepEqual(regression.failures, [], "two pending items don't block a commit");
+  assert.equal(regression.warnings.length, 2);
 
-  const publicacion = revisa(t, pendientes, { release: true });
-  assert.deepEqual(publicacion.avisos, [], "en publicación no quedan avisos: todos son fallos");
-  assert.equal(publicacion.fallos.length, 2);
+  const release = check(t, pending, { release: true });
+  assert.deepEqual(release.warnings, [], "in release there are no warnings left: all are failures");
+  assert.equal(release.failures.length, 2);
 
-  // La otra mitad del contrato: un fallo de verdad no cambia de lado ni se
-  // suaviza en regresión.
-  const roto = { "robots.txt": null };
-  assert.deepEqual(revisa(t, roto).fallos, revisa(t, roto, { release: true }).fallos);
+  // The other half of the contract: a real failure doesn't switch sides or get
+  // softened in regression.
+  const broken = { "robots.txt": null };
+  assert.deepEqual(check(t, broken).failures, check(t, broken, { release: true }).failures);
 });

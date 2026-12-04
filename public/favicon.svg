@@ -1,14 +1,14 @@
 <!--
-  ICONO SIN SUSTITUIR · marcador de la plantilla.
+  ICONO SIN SUSTITUIR · template placeholder.
 
-  Mientras esa primera línea siga en el fichero, `pnpm check` lo cuenta como
-  pendiente y `pnpm check:release` —la puerta de publicación— falla. Sustituir
-  el fichero se la lleva por delante; editarlo a mano, no: entonces hay que
-  borrar este comentario. El ritual está en el README, «El icono del sitio».
+  While that first line is still in the file, `pnpm check` counts it as
+  pending and `pnpm check:release` —the publishing gate— fails. Replacing the
+  file gets rid of it; editing it by hand doesn't: then you have to delete
+  this comment. The ritual is in the README, "The site icon".
 
-  Los dos colores son la tinta y el fondo de `src/styles/global.css`, que no son
-  una paleta sino el gris del sistema: esto es un hueco con forma, no un
-  logotipo.
+  The two colours are the ink and the background from `src/styles/global.css`,
+  which aren't a palette but the system grey: this is a shaped placeholder,
+  not a logo.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <rect width="32" height="32" rx="7" fill="#1a1a1a" />

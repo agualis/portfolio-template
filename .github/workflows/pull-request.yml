@@ -1,29 +1,29 @@
-# La puerta de regresión en cada pull request, antes de que el trabajo entre en
+# The regression gate on every pull request, before the work gets into
 # `main`.
 #
-# Por qué existe, cuando pasito no lo tiene: pasito es un proyecto con un solo
-# autor empujando a `main`. Aquí se trabaja por ramas y worktrees, y sin este
-# workflow la primera señal de que algo se rompió llega cuando ya está
-# fusionado y el deploy la encuentra. Esta es la puerta de **regresión**
-# (`pnpm check`), no la de publicación (`pnpm check:release`, en deploy.yml):
-# la tabla de qué exige cada una está en AGENTS.md.
+# Why it exists when pasito doesn't have it: pasito is a single-author project
+# pushing to `main`. Here work happens in branches and worktrees, and without
+# this workflow the first sign that something broke arrives when it's already
+# merged and the deploy finds it. This is the **regression** gate
+# (`pnpm check`), not the publication one (`pnpm check:release`, in
+# deploy.yml): the table of what each one requires is in AGENTS.md.
 name: Pull request
 
 on:
   pull_request:
-    # Los tipos por defecto son [opened, synchronize, reopened]. `edited` va
-    # añadido por el guard de más abajo, que lee el cuerpo de la PR: sin él,
-    # editar el cuerpo para añadir la referencia al ticket NO vuelve a lanzar
-    # el check, y se queda en rojo con el problema ya arreglado — o, al revés,
-    # en verde con el cuerpo ya roto.
+    # The default types are [opened, synchronize, reopened]. `edited` is added
+    # for the guard below, which reads the PR body: without it, editing the
+    # body to add the ticket reference does NOT re-run the check, and it stays
+    # red with the problem already fixed — or, the other way round, green with
+    # the body already broken.
     #
-    # El precio —que editar el título relance también `pnpm check`— se acepta a
-    # sabiendas; el porqué de no partirlo en dos jobs, en docs/contexto/ci.md.
+    # The price —editing the title also re-runs `pnpm check`— is accepted
+    # knowingly; why it isn't split into two jobs, in docs/context/ci.md.
     types: [opened, edited, synchronize, reopened]
 
-# Un push nuevo cancela la revisión de la versión anterior de la misma PR. Aquí
-# el grupo SÍ lleva la referencia: varias PRs se revisan en paralelo sin
-# cancelarse entre ellas.
+# A new push cancels the run for the previous version of the same PR. Here the
+# group DOES include the ref: several PRs are checked in parallel without
+# cancelling each other.
 concurrency:
   group: pull-request-${{ github.ref }}
   cancel-in-progress: true
@@ -32,57 +32,67 @@ permissions:
   contents: read
 
 jobs:
+  # The job ID `puerta` ("gate") stays in Spanish on purpose: it has no `name:`,
+  # so it is also the name of the status check, and the `main` ruleset requires
+  # a check with exactly that name. Renaming it means updating the ruleset in
+  # the same go, or every PR waits forever for a check that no longer exists.
   puerta:
     runs-on: ubuntu-latest
     steps:
-      # Va primero y no necesita el checkout: cuesta un segundo y evita gastar
-      # dos minutos de runner cuando lo que falla es una línea del cuerpo.
+      # It goes first and doesn't need the checkout: it costs a second and
+      # avoids spending two runner minutes when what fails is a line in the
+      # body.
       #
-      # Tapa un agujero real: el #5 se quedó abierto con su PR ya fusionada
-      # porque el cuerpo decía «Cierra #5», y GitHub solo reconoce el juego de
-      # palabras clave en inglés. Es un guard de **forma, no de verdad**: casa
-      # la línea, no comprueba que el número sea el ticket correcto.
+      # It plugs a real hole: #5 stayed open with its PR already merged because
+      # the body said "Cierra #5", and GitHub only recognises its set of
+      # keywords in English. It's a guard of **form, not truth**: it matches the
+      # line, it doesn't check that the number is the right ticket.
       #
-      # El regex admite las nueve palabras clave de GitHub, los dos puntos
-      # opcionales (`Closes: #6`) y la forma `owner/repo#6`, y exige frontera de
-      # palabra para que `discloses #6` no cuele. Las 34 formas con las que se
-      # comprobó, y la salida si algún día molesta, en docs/contexto/ci.md.
-      - name: La PR referencia un ticket de forma que GitHub lo cierre
-        # Dependabot queda fuera, y la exención va **por autor**. Su cuerpo
-        # describe un bump —«Bumps astro from 7.4.14 to 7.5.0»— y no cierra
-        # ningún ticket: sin esta línea cada pull request del bot nace en rojo
-        # y en rojo se queda, porque no hay nada que arreglar.
+      # The regex accepts GitHub's nine keywords, the optional colon
+      # (`Closes: #6`) and the `owner/repo#6` form, and requires a word boundary
+      # so that `discloses #6` doesn't slip through. The 34 forms it was tested
+      # against, and the way out if it ever gets in the way, in
+      # docs/context/ci.md.
+      - name: The PR references a ticket in a way GitHub will close it
+        # Dependabot is left out, and the exemption is **by author**. Its body
+        # describes a bump —"Bumps astro from 7.4.14 to 7.5.0"— and closes no
+        # ticket: without this line every bot pull request is born red and
+        # stays red, because there's nothing to fix.
         #
-        # `pull_request.user.login` es el **autor** de la PR, y lo pone GitHub.
-        # No `github.actor`, que es quien dispara el evento —y que es la forma
-        # que sugiere la documentación de GitHub—: en cuanto una persona edita
-        # el cuerpo del bot o empuja a su rama, `github.actor` pasa a ser esa
-        # persona y el guard vuelve a exigir lo que esa PR no puede tener.
+        # `pull_request.user.login` is the PR's **author**, and GitHub sets it.
+        # Not `github.actor`, which is whoever triggers the event —and which is
+        # the form GitHub's docs suggest—: as soon as a person edits the bot's
+        # body or pushes to its branch, `github.actor` becomes that person and
+        # the guard goes back to requiring what that PR can't have.
         #
-        # Nadie se exime poniéndose el nombre: un login de GitHub solo admite
-        # alfanuméricos y guiones, así que `dependabot[bot]` —con corchetes— no
-        # es una cuenta registrable. Y se nombra a un bot, en vez de eximir a
-        # todo `user.type == 'Bot'`: el próximo bot puede ser uno que abra PRs
-        # desde un ticket y sepa escribir su cuerpo, y ese debe cumplir.
+        # Nobody exempts themselves by taking the name: a GitHub login only
+        # allows alphanumerics and hyphens, so `dependabot[bot]` —with
+        # brackets— is not a registrable account. And one bot is named, instead
+        # of exempting every `user.type == 'Bot'`: the next bot may be one that
+        # opens PRs from a ticket and knows how to write its body, and that one
+        # must comply.
         #
-        # El `if` va en el paso y NO en el job: un job saltado se reporta como
-        # «skipped» y las reglas de protección de rama lo cuentan como
-        # aprobado. Así el bot se salta el guard y sigue pasando `pnpm check`,
-        # que es el punto del #37. El detalle, en docs/contexto/ci.md.
+        # The `if` goes on the step and NOT on the job: a skipped job is
+        # reported as "skipped" and branch protection rules count it as
+        # passing. This way the bot skips the guard and still has to pass
+        # `pnpm check`, which is the point of #37. The details, in
+        # docs/context/ci.md.
         if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
-          # Por `env` y no interpolado en el `run`. Es texto que escribe quien
-          # abre la PR: interpolarlo directo en el script sería inyección de
-          # shell. Como variable de entorno es un dato y no código.
-          CUERPO: ${{ github.event.pull_request.body }}
+          # Through `env` and not interpolated into the `run`. It's text written
+          # by whoever opens the PR: interpolating it straight into the script
+          # would be shell injection. As an environment variable it's data, not
+          # code.
+          BODY: ${{ github.event.pull_request.body }}
         run: |
-          grep -qiE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +([[:alnum:]._-]+/[[:alnum:]._-]+)?#[0-9]+' <<< "$CUERPO" \
-            || { echo "::error::El cuerpo de la PR no cierra ningún ticket. Se escribe 'Closes #<n>', en inglés — ver AGENTS.md."; exit 1; }
+          grep -qiE '(^|[^[:alnum:]])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +([[:alnum:]._-]+/[[:alnum:]._-]+)?#[0-9]+' <<< "$BODY" \
+            || { echo "::error::The PR body doesn't close any ticket. Write 'Closes #<n>' — see AGENTS.md."; exit 1; }
 
       - uses: actions/checkout@v7
 
-      # El orden y el porqué de cada línea de estos tres pasos están explicados
-      # en deploy.yml, que es el fichero que manda: aquí son los mismos.
+      # The order and the reason for every line of these three steps are
+      # explained in deploy.yml, which is the file in charge: here they're the
+      # same.
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v7
@@ -92,7 +102,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # La puerta de regresión. Una ruta declarada pero aún sin construir avisa
-      # y NO rompe aquí: así se puede declarar la navegación antes de escribir
-      # las páginas sin tener la rama en rojo. Eso lo exige `check:release`.
+      # The regression gate. A route that is declared but not built yet warns
+      # and does NOT fail here: that way the navigation can be declared before
+      # writing the pages without the branch going red. `check:release` is what
+      # requires it.
       - run: pnpm check

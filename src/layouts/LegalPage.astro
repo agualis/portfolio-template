@@ -1,0 +1,57 @@
+---
+/*
+ * Shared frame for the three legal pages.
+ *
+ * WARNING for whoever starts a new site from the template, and it isn't a
+ * formality: the three texts hanging from here are a technical starting point,
+ * **not legal advice**. They have had no legal review, and making them tell the
+ * truth about the real activity and data processing is the responsibility of
+ * whoever publishes the site. The long version is in plain sight in the README,
+ * section "The legal layer".
+ *
+ * It exists for a maintenance reason, not an aesthetic one: legal notice,
+ * privacy and cookies have the same shape —an `h1`, prose with numbered
+ * `h2`s— and the reference project repeated the same `<style>` block in all
+ * three files. Three copies of some CSS nobody is going to remember to keep in
+ * sync.
+ *
+ * It's a thin wrapper over BaseLayout on purpose: it adds no metadata of its
+ * own and doesn't decide on `noindex`. The legal pages **are indexed** —they're
+ * part of the site's mandatory information and Google expects them—, so
+ * there's nothing to exclude here.
+ *
+ * It doesn't print any "this isn't legal advice" notice: that warning is for
+ * whoever starts a new site from the template and lives in the README, not on
+ * the published site, where it would be telling the visitor the text may not
+ * be valid.
+ */
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  /** Page title: it makes up the `<title>` and is rendered as the `h1`. */
+  title: string;
+  /** Page-specific `meta description`. These pages always bring one. */
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="legal">
+    <h1>{title}</h1>
+    <slot />
+  </article>
+</BaseLayout>
+
+<style>
+  /* The line length is already set by global.css on `main :where(p, li)`;
+     all that's missing here is the breathing room between sections, which is
+     what makes a long text of short sections readable. */
+  .legal h2 {
+    margin-top: 2rem;
+  }
+  .legal p {
+    color: var(--ink-muted);
+  }
+</style>

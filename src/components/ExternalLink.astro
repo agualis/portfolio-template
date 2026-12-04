@@ -1,0 +1,23 @@
+---
+/*
+ * A link that leaves the site, with what such a link always needs.
+ *
+ * It exists so the rule is written once and can't be forgotten on the third
+ * one: `rel="noopener"` (so the destination page can't touch ours through
+ * `window.opener`) and the notice that it opens in another tab.
+ *
+ * The notice goes in hidden text and not in the `title` attribute: screen
+ * readers don't reliably announce that a link changes tab, and losing the
+ * site's context without anyone telling you is disorienting.
+ */
+interface Props {
+  href: string;
+}
+
+const { href } = Astro.props;
+---
+
+<a href={href} target="_blank" rel="noopener">
+  <slot />
+  <span class="sr-only"> (se abre en otra pestaña)</span>
+</a>

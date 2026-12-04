@@ -642,8 +642,8 @@ locally.
 With both secrets set and the Worker renamed, the push to `main` publishes.
 
 As long as any of that is missing, or the
-[placeholder icon](#the-site-icon) is still there, **your repo's `Despliegue`
-(deploy) workflow comes out red on every push to `main`**, and that's
+[placeholder icon](#the-site-icon) is still there, **your repo's `Deploy`
+workflow comes out red on every push to `main`**, and that's
 expected: the gate stops it, or wrangler without secrets does. The template
 your repo comes from having a green `main` doesn't mean yours is born that
 way: the template isn't a site, and there that workflow doesn't publish —it

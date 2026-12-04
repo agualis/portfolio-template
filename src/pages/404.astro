@@ -1,28 +1,29 @@
 ---
 /*
- * Página de error 404.
+ * 404 error page.
  *
- * Existe por una razón concreta y no por completismo: wrangler.jsonc lleva
- * `not_found_handling: "404-page"`, y sin un `dist/404.html` esa opción sería
- * configuración con aspecto de activa que no hace nada —Workers seguiría
- * sirviendo su página genérica— que es justo lo que CONTEXT.md persigue.
+ * It exists for a concrete reason and not for completeness: wrangler.jsonc has
+ * `not_found_handling: "404-page"`, and without a `dist/404.html` that option
+ * would be configuration that looks active and does nothing —Workers would
+ * keep serving its generic page— which is exactly what CONTEXT.md is after.
  *
- * Encaja sin configurar nada porque Astro trata `404.astro` como caso especial
- * y la emite en `dist/404.html`, no en `dist/404/index.html`, aunque el sitio
- * vaya en `build.format: "directory"`. Medido, en CONTEXT.md.
+ * It fits without configuring anything because Astro treats `404.astro` as a
+ * special case and emits it at `dist/404.html`, not `dist/404/index.html`,
+ * even though the site runs on `build.format: "directory"`. Measured, in
+ * CONTEXT.md.
  *
- * El texto es deliberadamente neutro: no promete un buscador ni un mapa del
- * sitio, que es lo que una plantilla no puede dar por hecho. La salida es la
- * portada, que es la única ruta que la plantilla garantiza.
+ * The text is deliberately neutral: it doesn't promise a search box or a site
+ * map, which a template can't take for granted. The way out is the home page,
+ * which is the only route the template guarantees.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout titulo="Página no encontrada">
-  {/* Una 404 nunca debe indexarse: Google la trataría como una página real del
-      sitio y la enseñaría en los resultados. El `canonical` que compone
-      BaseLayout no lo evita, así que va la cabecera explícita. Este es el caso
-      de uso del slot `head`. */}
+<BaseLayout title="Página no encontrada">
+  {/* A 404 must never be indexed: Google would treat it as a real page of
+      the site and show it in results. The `canonical` BaseLayout composes
+      doesn't prevent that, so the explicit directive goes here. This is the use
+      case for the `head` slot. */}
   <meta slot="head" name="robots" content="noindex" />
 
   <h1>Página no encontrada</h1>

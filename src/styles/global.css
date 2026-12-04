@@ -1,31 +1,33 @@
 /*
- * Estilos base, deliberadamente sin identidad visual.
+ * Base styles, deliberately without visual identity.
  *
- * La plantilla NO trae paleta, ni fuentes propias, ni componentes decorados: si
- * el layout naciera con opiniones visuales, la primera web se las tendría que
- * pelear en vez de heredarlas, y eso es más trabajo que empezar en blanco.
+ * The template ships NO palette, no custom fonts and no decorated components:
+ * if the layout were born with visual opinions, the first site would have to
+ * fight them instead of inheriting them, and that's more work than starting
+ * from blank.
  *
- * Lo que sí trae es lo que no es cuestión de gusto y se olvida siempre: tamaños
- * de texto legibles, una medida de línea que no cansa, foco visible al tabular
- * y el cajón de la clase .sr-only. Quien estrene la plantilla añade su diseño
- * encima (o sustituye este fichero) sin tener que redescubrir esto.
+ * What it does ship is what isn't a matter of taste and always gets forgotten:
+ * readable text sizes, a line length that doesn't tire, visible focus when
+ * tabbing and the boilerplate for the .sr-only class. Whoever starts a new site
+ * from the template adds their design on top (or replaces this file) without
+ * having to rediscover any of this.
  *
- * Los colores son grises del sistema a propósito. No son una paleta: son el
- * mínimo para que haya contraste suficiente mientras no haya una.
+ * The colours are system greys on purpose. They're not a palette: they're the
+ * minimum for there to be enough contrast while there isn't one.
  */
 
-/* Las medidas de ritmo y color viven en variables para que un diseño encima
-   pueda redefinirlas sin reescribir cada regla. */
+/* The rhythm and colour measures live in variables so a design on top can
+   redefine them without rewriting every rule. */
 :root {
-  --medida: 68ch;
+  --measure: 68ch;
   --gutter: clamp(1rem, 4vw, 2rem);
-  --ancho-max: 72rem;
-  --tinta: #1a1a1a;
-  --tinta-suave: #4a4a4a;
-  --fondo: #fff;
-  --linea: #dcdcdc;
-  --accion: #0b5ca8; /* Azul enlace: 6.3:1 sobre blanco, por encima del AA de texto. */
-  --error: #b3261e; /* Rojo de aviso: 6.5:1 sobre blanco. Lo usa el estado del formulario (#9). */
+  --max-width: 72rem;
+  --ink: #1a1a1a;
+  --ink-muted: #4a4a4a;
+  --background: #fff;
+  --border: #dcdcdc;
+  --accent: #0b5ca8; /* Link blue: 6.3:1 on white, above text AA. */
+  --error: #b3261e; /* Warning red: 6.5:1 on white. Used by the form status (#9). */
 }
 
 *,
@@ -36,14 +38,14 @@
 
 body {
   margin: 0;
-  /* Pila del sistema: ni una petición a terceros para pintar el primer texto.
-     Las fuentes de marca las elige cada web. */
+  /* System stack: not a single third-party request to render the first text.
+     Each site picks its brand fonts. */
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
   line-height: 1.6;
-  color: var(--tinta);
-  background: var(--fondo);
-  /* El pie se queda abajo aunque la página tenga dos párrafos. */
+  color: var(--ink);
+  background: var(--background);
+  /* The footer stays at the bottom even if the page has two paragraphs. */
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -61,47 +63,48 @@ h3 {
   margin-block: 0 0.5em;
 }
 
-/* Un párrafo a todo el ancho de un monitor no se lee: el ojo pierde la línea al
-   volver. La medida se limita solo a la prosa del contenido —no a toda la
-   página— porque un menú o una lista del pie son columnas, no texto corrido, y
-   acotarlos obligaba a desacotarlos uno por uno en cada componente nuevo. */
+/* A paragraph the full width of a monitor can't be read: the eye loses the
+   line on the way back. The measure is limited to the content's prose only —not
+   the whole page— because a menu or a footer list are columns, not running
+   text, and constraining them meant unconstraining them one by one in every
+   new component. */
 main :where(p, li) {
-  max-width: var(--medida);
+  max-width: var(--measure);
   text-wrap: pretty;
 }
 
 a {
-  color: var(--accion);
+  color: var(--accent);
   text-underline-offset: 0.2em;
 }
 
-/* Foco siempre visible y con hueco alrededor: es la única forma de navegar con
-   teclado, y los reset de CSS lo quitan sin reponerlo. */
+/* Focus always visible and with room around it: it's the only way to navigate
+   by keyboard, and CSS resets remove it without putting it back. */
 :focus-visible {
-  outline: 2px solid var(--accion);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 2px;
 }
 
-/* `:where()` deja este reset en especificidad 0 a propósito: Astro 7 emite sus
-   propios estilos responsivos para `layout: "constrained"` (ver CONTEXT.md) y
-   tienen que poder ganar sin pelearse con un selector de reset. */
+/* `:where()` keeps this reset at specificity 0 on purpose: Astro 7 emits its
+   own responsive styles for `layout: "constrained"` (see CONTEXT.md) and they
+   have to be able to win without fighting a reset selector. */
 :where(img) {
   max-width: 100%;
   height: auto;
 }
 
-/* Carril central compartido por cabecera, contenido y pie, para que las tres
-   bandas alineen su contenido aunque sus fondos lleguen a los bordes. */
-.contenedor {
+/* Central lane shared by header, content and footer, so the three bands align
+   their content even when their backgrounds reach the edges. */
+.container {
   width: 100%;
-  max-width: var(--ancho-max);
+  max-width: var(--max-width);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
 
-/* Visible solo para lectores de pantalla. Lo usa el enlace «saltar al
-   contenido» y las etiquetas que dan contexto a un icono. */
+/* Visible only to screen readers. Used by the "skip to content" link and by
+   labels that give context to an icon. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -114,8 +117,8 @@ a {
   border: 0;
 }
 
-/* Excepción: el salto al contenido tiene que poder verse cuando recibe el foco,
-   o no sirve a quien navega con teclado. */
+/* Exception: the skip link has to become visible when it receives focus, or
+   it's useless to keyboard users. */
 .sr-only:focus-visible {
   position: fixed;
   top: 0.5rem;
@@ -126,8 +129,8 @@ a {
   margin: 0;
   padding: 0.5rem 1rem;
   clip-path: none;
-  background: var(--fondo);
-  border: 1px solid var(--linea);
+  background: var(--background);
+  border: 1px solid var(--border);
 }
 
 @media (prefers-reduced-motion: reduce) {

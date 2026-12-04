@@ -2,7 +2,7 @@
   "name": "portfolio-template",
   "version": "0.1.0",
   "private": true,
-  "description": "Plantilla de arranque para webs estáticas de escaparate (Astro 7 + Cloudflare Workers)",
+  "description": "Starter template for static showcase websites (Astro 7 + Cloudflare Workers)",
   "type": "module",
   "scripts": {
     "dev": "astro dev",
@@ -13,9 +13,9 @@
     "format:check": "oxfmt --check",
     "typecheck": "astro check --minimumFailingSeverity warning",
     "test": "node --test \"scripts/**/*.test.mjs\"",
-    "check": "pnpm check:previo && node scripts/check.mjs",
-    "check:previo": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "check:release": "pnpm check:previo && node scripts/check.mjs --release",
+    "check": "pnpm check:pre && node scripts/check.mjs",
+    "check:pre": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "check:release": "pnpm check:pre && node scripts/check.mjs --release",
     "astro": "astro"
   },
   "dependencies": {

@@ -1,66 +1,64 @@
-# Lo que mantiene vivas las dependencias de esta plantilla y de toda web que
-# nazca de ella. Que el fichero viaje con el clon es la mitad de su valor:
-# puesto aquí vale para las webs futuras, y añadido repo a repo después, no
+# What keeps the dependencies of this template, and of every site created from
+# it, alive. That the file travels with the clone is half its value: put here
+# it works for future sites, and added repo by repo afterwards, it doesn't
 # (#37).
 #
-# La decisión que lo gobierna todo es **agrupar**. Sin grupos, con las ocho
-# dependencias de `package.json` y las tres acciones de los workflows, esto
-# son hasta once pull requests por tanda, y así es como se silencia a un bot:
-# no se desactiva, se deja de mirar. Con un grupo por ecosistema, una tanda
-# normal trae una pull request o dos.
+# The decision that governs everything is **grouping**. Without groups, with
+# the eight dependencies in `package.json` and the three actions in the
+# workflows, this means up to eleven pull requests per batch, and that's how a
+# bot gets silenced: it isn't disabled, people just stop looking. With one
+# group per ecosystem, a normal batch brings one or two pull requests.
 #
-# Lo que queda **fuera** de los grupos —los *majors* de npm— llega en su propia
-# pull request, y eso es lo que se quiere: un major de Astro se lee con calma y
-# se convierte en un ticket, no se fusiona de pasada con el lint al lado.
+# What stays **outside** the groups —npm *majors*— arrives in its own pull
+# request, and that's what's wanted: an Astro major is read calmly and turned
+# into a ticket, not merged in passing with the linter next to it.
 #
-# Sin `commit-message`: el asunto que escribe Dependabot («Bump the
-# dependencias group with 3 updates») viene en inglés y no se puede traducir
-# —es la segunda excepción consciente a «castellano en todo», después de
-# `Closes #n`—, y aquí no hay check de título que lo refuse. El guard que sí
-# hay, el del cuerpo de la pull request, exime a Dependabot por autor; el
-# porqué está en `.github/workflows/pull-request.yml` y en
-# `docs/contexto/ci.md`.
+# No `commit-message`: Dependabot's default subject ("Bump the dependencias
+# group with 3 updates") is fine as it is, and there's no title check here that
+# would reject it. The guard that does exist, the one on the pull request body,
+# exempts Dependabot by author; the why is in
+# `.github/workflows/pull-request.yml` and in `docs/context/ci.md`.
 version: 2
 
 updates:
-  # Las dependencias de pnpm. `package.json` las declara con `^`, salvo `tsrs`
-  # que va fijada exacta por ser *prerelease* (ADR-0002).
+  # The pnpm dependencies. `package.json` declares them with `^`, except `tsrs`,
+  # which is pinned exactly because it's a *prerelease* (ADR-0002).
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      # Mensual, no semanal. oxlint y oxfmt publican casi cada semana, así que
-      # el intervalo del ejemplo de todas partes traería una pull request
-      # semanal perpetua en una web de escaparate que no se toca entre
-      # encargos. Lo que cuesta: un parche tarda hasta un mes en asomar. Lo
-      # que lo paga es tener los avisos de seguridad encendidos, que no
-      # esperan al calendario —ver el README—; sin ellos, esta línea es el
-      # único canal y entonces `weekly` es la elección correcta.
+      # Monthly, not weekly. oxlint and oxfmt release almost every week, so the
+      # interval from every example out there would bring a perpetual weekly
+      # pull request to a showcase site that isn't touched between
+      # commissions. The cost: a patch takes up to a month to show up. What
+      # pays for it is having security alerts switched on, which don't wait for
+      # the calendar —see the README—; without them, this line is the only
+      # channel and then `weekly` is the right choice.
       interval: monthly
     groups:
       dependencias:
         patterns:
           - "*"
-        # Minor y patch en la misma pull request; el major se queda fuera del
-        # grupo y llega solo, porque la documentación de Dependabot dice que
-        # «any outdated dependencies that do not match a rule are updated in
-        # individual pull requests». Sin esta clave el grupo se los comería
-        # también: por defecto un grupo incluye los tres niveles.
+        # Minor and patch in the same pull request; the major stays out of the
+        # group and arrives on its own, because Dependabot's docs say that
+        # "any outdated dependencies that do not match a rule are updated in
+        # individual pull requests". Without this key the group would swallow
+        # them too: by default a group includes all three levels.
         update-types:
           - minor
           - patch
-    # `increase` declarado y no heredado. La documentación describe `auto`
-    # solo como «Default behavior», sin decir en qué se resuelve para npm, así
-    # que dejarlo implícito es no saber qué hace el fichero.
+    # `increase` declared and not inherited. The docs describe `auto` only as
+    # "Default behavior", without saying what it resolves to for npm, so leaving
+    # it implicit means not knowing what the file does.
     #
-    # Con `increase`, un minor dentro de `^7` reescribe también el rango de
-    # `package.json`. Con `increase-if-necessary` se movería solo el lockfile y
-    # el manifiesto seguiría declarando un suelo —`^7.4.14`— que ya nadie
-    # prueba: quien instale desde cero resolvería otra versión que la que pasó
-    # la puerta.
+    # With `increase`, a minor within `^7` also rewrites the range in
+    # `package.json`. With `increase-if-necessary` only the lockfile would move
+    # and the manifest would keep declaring a floor —`^7.4.14`— that nobody
+    # tests anymore: whoever installs from scratch would resolve a different
+    # version from the one that passed the gate.
     versioning-strategy: increase
 
-  # Las acciones de los dos workflows. `/` aquí no es la raíz del repo en el
-  # sentido de los otros ecosistemas: este lee `.github/workflows/`.
+  # The actions of the two workflows. `/` here isn't the repo root in the sense
+  # of the other ecosystems: this one reads `.github/workflows/`.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
@@ -69,12 +67,12 @@ updates:
       acciones:
         patterns:
           - "*"
-        # Sin `update-types`, al contrario que arriba: aquí el major entra en
-        # el grupo. La asimetría es deliberada y la razón es el modo de fallo.
-        # Un major de acción que rompa deja la pull request en rojo antes de
-        # que nadie la lea; un major de dependencia construye en verde y
-        # cambia lo que se sirve, que es el fallo que hay que leer despacio.
+        # No `update-types`, unlike above: here the major does go in the group.
+        # The asymmetry is deliberate and the reason is the failure mode. An
+        # action major that breaks leaves the pull request red before anyone
+        # reads it; a dependency major builds green and changes what gets
+        # served, which is the failure that has to be read slowly.
         #
-        # Las tres acciones van fijadas por major (`@v7`), no por SHA, y esa
-        # decisión tenía como condición exactamente esto: ver
-        # `docs/contexto/ci.md`.
+        # The three actions are pinned by major (`@v7`), not by SHA, and that
+        # decision had exactly this as its condition: see
+        # `docs/context/ci.md`.
