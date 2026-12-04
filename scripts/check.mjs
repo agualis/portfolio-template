@@ -51,6 +51,18 @@
  * el constructor. Si se cuela una, Node para con
  * `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` y la línea exacta.
  *
+ * ## El seam para probarlo: módulo primero, programa después
+ *
+ * Quien revisa es `revisaDist({ dist, release })`, que recibe el directorio
+ * **desde fuera** y **devuelve** los fallos y los avisos en vez de imprimirlos.
+ * Al final del fichero está la cáscara de línea de órdenes: le pasa el `dist/`
+ * del repo, imprime el informe y elige el código de salida.
+ *
+ * Dos precondiciones se quedan en la cáscara: que `dist/` exista y que
+ * `SITE_URL` se pueda parsear. Por qué el corte está donde está, qué permite y
+ * lo que se midió con él, en
+ * [`chequeo-dist.md`](../docs/contexto/chequeo-dist.md).
+ *
  * ## Lo que este chequeo NO puede ver
  *
  * Importa tanto como lo que sí ve, porque es lo que hay que revisar a mano:
@@ -115,32 +127,27 @@ const HOSTS_DE_DESARROLLO = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]
  */
 const UMBRAL_TYPO = 2;
 
-const RELEASE = process.argv.includes("--release");
-const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DIST = join(RAIZ, "dist");
+/**
+ * Marca que lleva dentro el icono que se entrega con la plantilla. Ver la
+ * comprobación 10, al final de `revisaDist`.
+ */
+const MARCA_DEL_ICONO_DE_PLANTILLA = "ICONO SIN SUSTITUIR";
 
-/** Rompen la puerta en los dos modos. */
-const fallos = /** @type {string[]} */ ([]);
-/** Trabajo de arranque pendiente: solo rompe en `--release`. */
-const avisos = /** @type {string[]} */ ([]);
-/** @param {string} mensaje */
-const falla = (mensaje) => fallos.push(mensaje);
-/** @param {string} mensaje */
-const anotaPendiente = (mensaje) => (RELEASE ? fallos : avisos).push(mensaje);
+/**
+ * `SITE_URL` es el valor que más manos toca de todo el repo, así que su fallo
+ * se explica en vez de salir como una excepción de `new URL`. Devuelve el
+ * mensaje a imprimir, o `null` si el valor sirve.
+ *
+ * @returns {string[] | null}
+ */
+const problemaDeSiteUrl = () =>
+  URL.canParse(SITE_URL)
+    ? null
+    : [
+        `✗ SITE_URL no es una URL válida en src/config.ts: ${JSON.stringify(SITE_URL)}`,
+        "  Se espera el dominio con esquema y sin barra final: https://ejemplo.com",
+      ];
 
-if (!existsSync(DIST)) {
-  console.error("✗ No existe dist/. Ejecuta `pnpm build` primero (o usa `pnpm check`).");
-  process.exit(1);
-}
-
-// `SITE_URL` es el valor que más manos toca de todo el repo, así que su fallo
-// se explica en vez de salir como una excepción de `new URL`.
-if (!URL.canParse(SITE_URL)) {
-  console.error(`✗ SITE_URL no es una URL válida en src/config.ts: ${JSON.stringify(SITE_URL)}`);
-  console.error("  Se espera el dominio con esquema y sin barra final: https://ejemplo.com");
-  process.exit(1);
-}
-const hostDelSitio = new URL(SITE_URL).hostname.toLowerCase();
 const hostsPermitidos = new Set(HOSTS_EXTERNOS_PERMITIDOS.map((host) => host.toLowerCase()));
 
 // --- Rutas declaradas: las que el sitio dice que va a servir ----------------
@@ -171,47 +178,6 @@ const rutasDeclaradas = [
 const canonica = (url) => "/" + url.split(/[?#]/)[0].replace(/^\/+/, "").replace(/\/+$/, "");
 
 const declaradas = new Set(rutasDeclaradas.map(canonica));
-
-/**
- * Fichero que `dist/` tiene que contener para servir una ruta, o `null` si no
- * está. Las dos formas posibles son `ruta/index.html` (páginas, por
- * `build.format: "directory"`) y `ruta` a secas (endpoints como `robots.txt`).
- *
- * @param {string} href
- * @returns {string | null}
- */
-const ficheroDeRuta = (href) => {
-  const limpia = href.split(/[?#]/)[0];
-  if (limpia === "/" || limpia === "") return join(DIST, "index.html");
-  const relativa = limpia.replace(/^\/+/, "").replace(/\/+$/, "");
-  const comoDirectorio = join(DIST, relativa, "index.html");
-  if (existsSync(comoDirectorio)) return comoDirectorio;
-  const comoFichero = join(DIST, relativa);
-  if (existsSync(comoFichero) && statSync(comoFichero).isFile()) return comoFichero;
-  return null;
-};
-
-// --- 1. Cobertura de rutas (avisa por commit, obligatoria en --release) -----
-for (const href of rutasDeclaradas) {
-  if (!ficheroDeRuta(href)) {
-    anotaPendiente(`Ruta declarada en config.ts sin página en dist → ${href}`);
-  }
-}
-
-// --- Inventario de lo que se ha servido ------------------------------------
-const paginas = /** @type {string[]} */ ([]);
-const xmls = /** @type {string[]} */ ([]);
-(function recorre(directorio) {
-  for (const nombre of readdirSync(directorio)) {
-    const ruta = join(directorio, nombre);
-    if (statSync(ruta).isDirectory()) recorre(ruta);
-    else if (nombre.endsWith(".html")) paginas.push(ruta);
-    else if (nombre.endsWith(".xml")) xmls.push(ruta);
-  }
-})(DIST);
-
-/** @param {string} ruta */
-const relativaADist = (ruta) => ruta.slice(DIST.length + 1);
 
 /**
  * Valores de unos atributos concretos en un HTML, sin repetidos.
@@ -278,89 +244,6 @@ function distanciaDeEdicion(a, b) {
 }
 
 /**
- * Por qué un host **debería** ser el del sitio y no lo es, o `null` si es un
- * host ajeno legítimo.
- *
- * Generaliza lo que la web de referencia comprobaba a mano: un typo heredado
- * concreto de su dominio, buscado como cadena en `config.ts`. Aquí no hay
- * ningún nombre propio; el script no sabe cuál es el dominio correcto, sabe
- * cuál dice `SITE_URL` que es y comprueba que el HTML concuerde. El mismo
- * mecanismo caza el typo, el dominio de pruebas y el `localhost`.
- *
- * @param {string} host
- * @returns {string | null}
- */
-const motivoSospechoso = (host) => {
-  if (host === hostDelSitio || hostsPermitidos.has(host)) return null;
-  if (HOSTS_DE_DESARROLLO.has(host)) return "es un host de desarrollo";
-  if (SUFIJOS_NO_PUBLICABLES.some((sufijo) => host.endsWith(sufijo))) {
-    return "es un dominio de previsualización del stack, no el dominio público";
-  }
-  // Subdominio nuestro, o nosotros subdominio suyo: `www.ejemplo.com` cuando el
-  // canónico es `ejemplo.com` es el caso más común, y sirve la misma web en dos
-  // sitios, que es lo que ADR-0001 existe para evitar.
-  if (host.endsWith("." + hostDelSitio) || hostDelSitio.endsWith("." + host)) {
-    return `comparte dominio con ${hostDelSitio} pero no es él`;
-  }
-  if (distanciaDeEdicion(host, hostDelSitio) <= UMBRAL_TYPO) {
-    return `se parece demasiado a ${hostDelSitio}: tiene pinta de typo`;
-  }
-  return null;
-};
-
-// --- Las cinco comprobaciones que leen una página -------------------------
-
-/**
- * Enlaces internos: un typo rompe, una ruta declarada se calla.
- *
- * Un enlace interno que no resuelve es una de dos cosas, y la diferencia es
- * justo la que separa las dos puertas:
- *
- * - A una ruta declarada en `config.ts`: trabajo pendiente, y ya lo ha contado
- *   la cobertura una sola vez. Aquí se calla a propósito; repetirlo por cada
- *   página que la enlaza convierte un pendiente en doce líneas de ruido, y el
- *   ruido es lo que enseña a no leer la salida.
- * - A una ruta que nadie ha declarado: un typo. Esos sí se listan por página,
- *   porque lo accionable es dónde está escrito el enlace mal, no la ruta.
- *
- * @param {string} html
- * @param {string} donde
- */
-const revisaEnlacesInternos = (html, donde) => {
-  for (const url of valoresDeAtributos(html, ["href", "src"])) {
-    if (url.startsWith("#") || !esRutaDelSitio(url)) continue;
-    if (ficheroDeRuta(url) || declaradas.has(canonica(url))) continue;
-    falla(`Enlace a una ruta que no existe ni está declarada en config.ts: ${url} (en ${donde})`);
-  }
-};
-
-/**
- * Coherencia de dominio en las URLs absolutas de la página.
- *
- * Se miran también los `content` porque ahí viven `og:url` y compañía; el texto
- * de una `meta description` no pasa el filtro de «parece una URL».
- *
- * @param {string} html
- * @param {string} donde
- */
-const revisaHostsAbsolutos = (html, donde) => {
-  const absolutas = [...valoresDeAtributos(html, ["href", "src", "content"])].filter((url) =>
-    /^(?:https?:)?\/\//i.test(url),
-  );
-  for (const url of absolutas) {
-    const partes = hostYPuerto(url);
-    if (!partes) continue;
-    const motivo = motivoSospechoso(partes.host);
-    if (motivo) falla(`URL a un host que ${motivo}: ${url} (en ${donde})`);
-    else if (partes.port && partes.host === hostDelSitio) {
-      falla(
-        `URL del sitio con puerto explícito (fuga del servidor de desarrollo): ${url} (en ${donde})`,
-      );
-    }
-  }
-};
-
-/**
  * Las etiquetas `<link>` y `<meta>` de una página, enteras.
  *
  * Enteras y no por atributo para no depender del orden en que se escribieron
@@ -370,69 +253,6 @@ const revisaHostsAbsolutos = (html, donde) => {
  * @param {string} html
  */
 const etiquetasDeMetadatos = (html) => html.match(/<(?:link|meta)\b[^>]*>/gi) ?? [];
-
-/**
- * Autorreferencias: tienen que ser nuestro dominio, sin excepción.
- *
- * `canonical` y `og:url` no son enlaces: son la página diciendo cuál es su
- * propia dirección. Ahí un host distinto nunca es legítimo, así que no pasa por
- * la heurística ni por `HOSTS_EXTERNOS_PERMITIDOS`. Y es donde más caro sale:
- * un canonical a otro dominio le dice a Google que indexe el otro.
- *
- * @param {string} html
- * @param {string} donde
- */
-const revisaAutorreferencias = (html, donde) => {
-  for (const etiqueta of etiquetasDeMetadatos(html)) {
-    const esAutorreferencia =
-      /\brel\s*=\s*["']canonical["']/i.test(etiqueta) ||
-      /\b(?:property|name)\s*=\s*["']og:url["']/i.test(etiqueta);
-    if (!esAutorreferencia) continue;
-    const [valor] = valoresDeAtributos(etiqueta, ["href", "content"]);
-    const host = valor ? hostYPuerto(valor)?.host : undefined;
-    if (host && host !== hostDelSitio) {
-      falla(
-        `Autorreferencia (canonical/og:url) a un host que no es ${hostDelSitio}: ${valor} (en ${donde})`,
-      );
-    }
-  }
-};
-
-/**
- * La imagen de compartir existe de verdad.
- *
- * Un `og:image` que apunta a un fichero que no está es **peor** que no ponerlo:
- * las redes sociales pintan un hueco roto en vez de ignorar la etiqueta
- * (docs/contexto/seo.md). Y no lo caza ninguna de las otras comprobaciones: no
- * es un `href` ni un `src`, así que los enlaces internos no lo miran, y el host
- * es el correcto, así que la coherencia de dominio lo deja pasar.
- *
- * Solo se exige para las imágenes **del sitio**: una alojada en otro dominio es
- * una decisión de quien la pone, y comprobarla necesitaría red.
- *
- * @param {string} html
- * @param {string} donde
- */
-const revisaImagenDeCompartir = (html, donde) => {
-  for (const etiqueta of etiquetasDeMetadatos(html)) {
-    if (!/\b(?:property|name)\s*=\s*["']og:image["']/i.test(etiqueta)) continue;
-    const [valor] = valoresDeAtributos(etiqueta, ["content"]);
-    if (!valor) continue;
-    // El orden de estas dos preguntas importa, y lo que las separa es
-    // `esRutaDelSitio`: una URL protocol-relative empieza por una barra y **no**
-    // es una ruta nuestra. Tratarla como tal buscaba el fichero bajo un
-    // directorio con el nombre del host, y daba un falso positivo. Medido
-    // sembrándolo.
-    const ruta = esRutaDelSitio(valor)
-      ? valor
-      : hostYPuerto(valor)?.host === hostDelSitio
-        ? new URL(valor.startsWith("//") ? "https:" + valor : valor).pathname
-        : undefined;
-    if (ruta && !ficheroDeRuta(ruta)) {
-      falla(`og:image apunta a un fichero que no existe en dist: ${valor} (en ${donde})`);
-    }
-  }
-};
 
 /**
  * El texto tal y como lo ve quien mira la página: sin marcado, sin lo que no se
@@ -477,192 +297,454 @@ const textoVisible = (html) =>
     .replace(/\s+/g, " ");
 
 /**
- * Ningún signo de puntuación separado de lo que lo precede.
+ * Lo que una pasada del chequeo encontró. Devolverlo en vez de imprimirlo es
+ * todo el seam: la cáscara de abajo lo convierte en informe y en código de
+ * salida, y una prueba lo mira tal cual.
  *
- * Es el freno al gotcha de Astro que `docs/contexto/legales.md` explica: el
- * salto de línea entre una etiqueta y lo que sigue **se emite como espacio de
- * verdad**, no se colapsa como en JSX. Así que `</a>` y una coma en la línea
- * siguiente publican `hola@ejemplo.com ,`. Lo peor del defecto es quién lo
- * escribe: no lo escribe nadie — aparece al formatear, cuando `oxfmt` parte una
- * línea que ha crecido, *después* de que la frase estuviera bien.
- *
- * Por eso vive aquí y no en el lint: el `.astro` se lee perfecto y el único
- * sitio donde el defecto existe es el HTML emitido, que es el seam de este
- * script. Hasta el #25 era una comprobación a mano de treinta segundos, o sea,
- * una que se corría cuando alguien se acordaba.
- *
- * En prosa castellana un blanco delante de `,`, `.`, `;` o `:` es siempre un
- * error tipográfico, con una excepción: **las cifras**. Un `3 .5` partido por
- * la mitad no es lo que se persigue, y se descarta mirando el dígito de la
- * derecha, que es lo que hacía la comprobación manual. Ojo con el residuo que
- * eso deja: `1 . 2`, con blanco a los dos lados, sí se marca — y está bien que
- * se marque, porque en pantalla está igual de roto.
- *
- * @param {string} html
- * @param {string} donde
+ * @typedef {object} Resultado
+ * @property {string[]} fallos Rompen la puerta en los dos modos.
+ * @property {string[]} avisos Trabajo de arranque pendiente: solo rompe en `--release`. En `release` esta lista va siempre vacía, porque sus mensajes se han ido a `fallos`.
+ * @property {number} paginas Cuántos `.html` se recorrieron. Va en el informe de éxito.
  */
-const revisaEspaciadoDePuntuacion = (html, donde) => {
-  const texto = textoVisible(html);
-  // Se busca solo el defecto y el contexto se recorta aparte, por `index`. Con
-  // los 40 caracteres metidos en el patrón, dos defectos a menos de 40 se
-  // solapaban y `matchAll` reportaba uno: el contexto se comía el siguiente.
-  // Y el contexto no es adorno — lo accionable es la frase, no el signo: con
-  // ella se encuentra el sitio en el `.astro` de una pasada.
-  for (const defecto of texto.matchAll(/\s[,.;:](?![0-9])/g)) {
-    const desde = Math.max(0, defecto.index - 40);
-    const fragmento = texto.slice(desde, defecto.index + 2).trim();
-    falla(`Espacio delante de un signo de puntuación: «…${fragmento}» (en ${donde})`);
+
+/**
+ * Revisa un directorio construido y devuelve lo que encontró.
+ *
+ * Precondiciones, las dos comprobadas por la cáscara de abajo: `dist` existe y
+ * `SITE_URL` se puede parsear (`problemaDeSiteUrl()`).
+ *
+ * @param {{ dist: string, release?: boolean }} opciones `dist` es el directorio
+ *   a inspeccionar —el `dist/` del repo cuando corre la puerta, y uno temporal
+ *   cuando corre una prueba—. `release` es la vara de publicación: los avisos
+ *   pasan a fallos y la cobertura de rutas se exige entera.
+ * @returns {Resultado}
+ */
+export function revisaDist({ dist, release = false }) {
+  /** Rompen la puerta en los dos modos. */
+  const fallos = /** @type {string[]} */ ([]);
+  /** Trabajo de arranque pendiente: solo rompe en `--release`. */
+  const avisos = /** @type {string[]} */ ([]);
+  /** @param {string} mensaje */
+  const falla = (mensaje) => fallos.push(mensaje);
+  /** @param {string} mensaje */
+  const anotaPendiente = (mensaje) => (release ? fallos : avisos).push(mensaje);
+
+  // El dominio se lee aquí y no al cargar el módulo para que un `SITE_URL`
+  // ilegible salga por el mensaje de la cáscara —que explica qué forma se
+  // espera— y no como una excepción de `new URL` al importar el fichero.
+  const hostDelSitio = new URL(SITE_URL).hostname.toLowerCase();
+
+  /**
+   * Por qué un host **debería** ser el del sitio y no lo es, o `null` si es un
+   * host ajeno legítimo.
+   *
+   * Generaliza lo que la web de referencia comprobaba a mano: un typo heredado
+   * concreto de su dominio, buscado como cadena en `config.ts`. Aquí no hay
+   * ningún nombre propio; el script no sabe cuál es el dominio correcto, sabe
+   * cuál dice `SITE_URL` que es y comprueba que el HTML concuerde. El mismo
+   * mecanismo caza el typo, el dominio de pruebas y el `localhost`.
+   *
+   * @param {string} host
+   * @returns {string | null}
+   */
+  const motivoSospechoso = (host) => {
+    if (host === hostDelSitio || hostsPermitidos.has(host)) return null;
+    if (HOSTS_DE_DESARROLLO.has(host)) return "es un host de desarrollo";
+    if (SUFIJOS_NO_PUBLICABLES.some((sufijo) => host.endsWith(sufijo))) {
+      return "es un dominio de previsualización del stack, no el dominio público";
+    }
+    // Subdominio nuestro, o nosotros subdominio suyo: `www.ejemplo.com` cuando
+    // el canónico es `ejemplo.com` es el caso más común, y sirve la misma web en
+    // dos sitios, que es lo que ADR-0001 existe para evitar.
+    if (host.endsWith("." + hostDelSitio) || hostDelSitio.endsWith("." + host)) {
+      return `comparte dominio con ${hostDelSitio} pero no es él`;
+    }
+    if (distanciaDeEdicion(host, hostDelSitio) <= UMBRAL_TYPO) {
+      return `se parece demasiado a ${hostDelSitio}: tiene pinta de typo`;
+    }
+    return null;
+  };
+
+  /**
+   * Fichero que `dist/` tiene que contener para servir una ruta, o `null` si no
+   * está. Las dos formas posibles son `ruta/index.html` (páginas, por
+   * `build.format: "directory"`) y `ruta` a secas (endpoints como `robots.txt`).
+   *
+   * @param {string} href
+   * @returns {string | null}
+   */
+  const ficheroDeRuta = (href) => {
+    const limpia = href.split(/[?#]/)[0];
+    if (limpia === "/" || limpia === "") return join(dist, "index.html");
+    const relativa = limpia.replace(/^\/+/, "").replace(/\/+$/, "");
+    const comoDirectorio = join(dist, relativa, "index.html");
+    if (existsSync(comoDirectorio)) return comoDirectorio;
+    const comoFichero = join(dist, relativa);
+    if (existsSync(comoFichero) && statSync(comoFichero).isFile()) return comoFichero;
+    return null;
+  };
+
+  // --- 1. Cobertura de rutas (avisa por commit, obligatoria en --release) -----
+  for (const href of rutasDeclaradas) {
+    if (!ficheroDeRuta(href)) {
+      anotaPendiente(`Ruta declarada en config.ts sin página en dist → ${href}`);
+    }
   }
-};
 
-// --- 2, 3, 4, 5 y 6: una sola pasada por las páginas -----------------------
-// Cada fichero se lee una vez. Cuatro bucles con su propio `readFileSync` eran
-// el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto,
-// que llegó en el #25.
-for (const pagina of paginas) {
-  const html = readFileSync(pagina, "utf8");
-  const donde = relativaADist(pagina);
-  revisaEnlacesInternos(html, donde);
-  revisaHostsAbsolutos(html, donde);
-  revisaAutorreferencias(html, donde);
-  revisaImagenDeCompartir(html, donde);
-  revisaEspaciadoDePuntuacion(html, donde);
-}
+  // --- Inventario de lo que se ha servido ------------------------------------
+  const paginas = /** @type {string[]} */ ([]);
+  const xmls = /** @type {string[]} */ ([]);
+  (function recorre(directorio) {
+    for (const nombre of readdirSync(directorio)) {
+      const ruta = join(directorio, nombre);
+      if (statSync(ruta).isDirectory()) recorre(ruta);
+      else if (nombre.endsWith(".html")) paginas.push(ruta);
+      else if (nombre.endsWith(".xml")) xmls.push(ruta);
+    }
+  })(dist);
 
-// --- 7. Sitemap: emitido y apuntando a nuestro dominio ---------------------
-// Siempre obligatorio: sin sitemap el sitio sigue funcionando, y por eso nadie
-// se da cuenta de que se rompió. El nombre es `sitemap-index.xml` y no
-// `sitemap.xml` porque es el que emite `@astrojs/sitemap`
-// (docs/contexto/astro-7.md).
-if (existsSync(join(DIST, "sitemap-index.xml"))) {
+  /** @param {string} ruta */
+  const relativaADist = (ruta) => ruta.slice(dist.length + 1);
+
+  // --- Las cinco comprobaciones que leen una página -------------------------
+
+  /**
+   * Enlaces internos: un typo rompe, una ruta declarada se calla.
+   *
+   * Un enlace interno que no resuelve es una de dos cosas, y la diferencia es
+   * justo la que separa las dos puertas:
+   *
+   * - A una ruta declarada en `config.ts`: trabajo pendiente, y ya lo ha contado
+   *   la cobertura una sola vez. Aquí se calla a propósito; repetirlo por cada
+   *   página que la enlaza convierte un pendiente en doce líneas de ruido, y el
+   *   ruido es lo que enseña a no leer la salida.
+   * - A una ruta que nadie ha declarado: un typo. Esos sí se listan por página,
+   *   porque lo accionable es dónde está escrito el enlace mal, no la ruta.
+   *
+   * @param {string} html
+   * @param {string} donde
+   */
+  const revisaEnlacesInternos = (html, donde) => {
+    for (const url of valoresDeAtributos(html, ["href", "src"])) {
+      if (url.startsWith("#") || !esRutaDelSitio(url)) continue;
+      if (ficheroDeRuta(url) || declaradas.has(canonica(url))) continue;
+      falla(`Enlace a una ruta que no existe ni está declarada en config.ts: ${url} (en ${donde})`);
+    }
+  };
+
+  /**
+   * Coherencia de dominio en las URLs absolutas de la página.
+   *
+   * Se miran también los `content` porque ahí viven `og:url` y compañía; el texto
+   * de una `meta description` no pasa el filtro de «parece una URL».
+   *
+   * @param {string} html
+   * @param {string} donde
+   */
+  const revisaHostsAbsolutos = (html, donde) => {
+    const absolutas = [...valoresDeAtributos(html, ["href", "src", "content"])].filter((url) =>
+      /^(?:https?:)?\/\//i.test(url),
+    );
+    for (const url of absolutas) {
+      const partes = hostYPuerto(url);
+      if (!partes) continue;
+      const motivo = motivoSospechoso(partes.host);
+      if (motivo) falla(`URL a un host que ${motivo}: ${url} (en ${donde})`);
+      else if (partes.port && partes.host === hostDelSitio) {
+        falla(
+          `URL del sitio con puerto explícito (fuga del servidor de desarrollo): ${url} (en ${donde})`,
+        );
+      }
+    }
+  };
+
+  /**
+   * Autorreferencias: tienen que ser nuestro dominio, sin excepción.
+   *
+   * `canonical` y `og:url` no son enlaces: son la página diciendo cuál es su
+   * propia dirección. Ahí un host distinto nunca es legítimo, así que no pasa por
+   * la heurística ni por `HOSTS_EXTERNOS_PERMITIDOS`. Y es donde más caro sale:
+   * un canonical a otro dominio le dice a Google que indexe el otro.
+   *
+   * @param {string} html
+   * @param {string} donde
+   */
+  const revisaAutorreferencias = (html, donde) => {
+    for (const etiqueta of etiquetasDeMetadatos(html)) {
+      const esAutorreferencia =
+        /\brel\s*=\s*["']canonical["']/i.test(etiqueta) ||
+        /\b(?:property|name)\s*=\s*["']og:url["']/i.test(etiqueta);
+      if (!esAutorreferencia) continue;
+      const [valor] = valoresDeAtributos(etiqueta, ["href", "content"]);
+      const host = valor ? hostYPuerto(valor)?.host : undefined;
+      if (host && host !== hostDelSitio) {
+        falla(
+          `Autorreferencia (canonical/og:url) a un host que no es ${hostDelSitio}: ${valor} (en ${donde})`,
+        );
+      }
+    }
+  };
+
+  /**
+   * La imagen de compartir existe de verdad.
+   *
+   * Un `og:image` que apunta a un fichero que no está es **peor** que no ponerlo:
+   * las redes sociales pintan un hueco roto en vez de ignorar la etiqueta
+   * (docs/contexto/seo.md). Y no lo caza ninguna de las otras comprobaciones: no
+   * es un `href` ni un `src`, así que los enlaces internos no lo miran, y el host
+   * es el correcto, así que la coherencia de dominio lo deja pasar.
+   *
+   * Solo se exige para las imágenes **del sitio**: una alojada en otro dominio es
+   * una decisión de quien la pone, y comprobarla necesitaría red.
+   *
+   * @param {string} html
+   * @param {string} donde
+   */
+  const revisaImagenDeCompartir = (html, donde) => {
+    for (const etiqueta of etiquetasDeMetadatos(html)) {
+      if (!/\b(?:property|name)\s*=\s*["']og:image["']/i.test(etiqueta)) continue;
+      const [valor] = valoresDeAtributos(etiqueta, ["content"]);
+      if (!valor) continue;
+      // El orden de estas dos preguntas importa, y lo que las separa es
+      // `esRutaDelSitio`: una URL protocol-relative empieza por una barra y **no**
+      // es una ruta nuestra. Tratarla como tal buscaba el fichero bajo un
+      // directorio con el nombre del host, y daba un falso positivo. Medido
+      // sembrándolo.
+      const ruta = esRutaDelSitio(valor)
+        ? valor
+        : hostYPuerto(valor)?.host === hostDelSitio
+          ? new URL(valor.startsWith("//") ? "https:" + valor : valor).pathname
+          : undefined;
+      if (ruta && !ficheroDeRuta(ruta)) {
+        falla(`og:image apunta a un fichero que no existe en dist: ${valor} (en ${donde})`);
+      }
+    }
+  };
+
+  /**
+   * Ningún signo de puntuación separado de lo que lo precede.
+   *
+   * Es el freno al gotcha de Astro que `docs/contexto/legales.md` explica: el
+   * salto de línea entre una etiqueta y lo que sigue **se emite como espacio de
+   * verdad**, no se colapsa como en JSX. Así que `</a>` y una coma en la línea
+   * siguiente publican `hola@ejemplo.com ,`. Lo peor del defecto es quién lo
+   * escribe: no lo escribe nadie — aparece al formatear, cuando `oxfmt` parte una
+   * línea que ha crecido, *después* de que la frase estuviera bien.
+   *
+   * Por eso vive aquí y no en el lint: el `.astro` se lee perfecto y el único
+   * sitio donde el defecto existe es el HTML emitido, que es el seam de este
+   * script. Hasta el #25 era una comprobación a mano de treinta segundos, o sea,
+   * una que se corría cuando alguien se acordaba.
+   *
+   * En prosa castellana un blanco delante de `,`, `.`, `;` o `:` es siempre un
+   * error tipográfico, con una excepción: **las cifras**. Un `3 .5` partido por
+   * la mitad no es lo que se persigue, y se descarta mirando el dígito de la
+   * derecha, que es lo que hacía la comprobación manual. Ojo con el residuo que
+   * eso deja: `1 . 2`, con blanco a los dos lados, sí se marca — y está bien que
+   * se marque, porque en pantalla está igual de roto.
+   *
+   * @param {string} html
+   * @param {string} donde
+   */
+  const revisaEspaciadoDePuntuacion = (html, donde) => {
+    const texto = textoVisible(html);
+    // Se busca solo el defecto y el contexto se recorta aparte, por `index`. Con
+    // los 40 caracteres metidos en el patrón, dos defectos a menos de 40 se
+    // solapaban y `matchAll` reportaba uno: el contexto se comía el siguiente.
+    // Y el contexto no es adorno — lo accionable es la frase, no el signo: con
+    // ella se encuentra el sitio en el `.astro` de una pasada.
+    for (const defecto of texto.matchAll(/\s[,.;:](?![0-9])/g)) {
+      const desde = Math.max(0, defecto.index - 40);
+      const fragmento = texto.slice(desde, defecto.index + 2).trim();
+      falla(`Espacio delante de un signo de puntuación: «…${fragmento}» (en ${donde})`);
+    }
+  };
+
+  // --- 2, 3, 4, 5 y 6: una sola pasada por las páginas -----------------------
+  // Cada fichero se lee una vez. Cuatro bucles con su propio `readFileSync` eran
+  // el mismo recorrido escrito cuatro veces, y la tentación de añadir un quinto,
+  // que llegó en el #25.
+  for (const pagina of paginas) {
+    const html = readFileSync(pagina, "utf8");
+    const donde = relativaADist(pagina);
+    revisaEnlacesInternos(html, donde);
+    revisaHostsAbsolutos(html, donde);
+    revisaAutorreferencias(html, donde);
+    revisaImagenDeCompartir(html, donde);
+    revisaEspaciadoDePuntuacion(html, donde);
+  }
+
+  // --- 7. Sitemap: emitido y apuntando a nuestro dominio ---------------------
+  // Siempre obligatorio: sin sitemap el sitio sigue funcionando, y por eso nadie
+  // se da cuenta de que se rompió. El nombre es `sitemap-index.xml` y no
+  // `sitemap.xml` porque es el que emite `@astrojs/sitemap`
+  // (docs/contexto/astro-7.md).
+  if (existsSync(join(dist, "sitemap-index.xml"))) {
+    for (const fichero of xmls) {
+      const xml = readFileSync(fichero, "utf8");
+      for (const [, url] of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
+        const host = hostYPuerto(url)?.host;
+        if (host && host !== hostDelSitio) {
+          falla(
+            `El sitemap publica una URL de otro host (${host} en vez de ${hostDelSitio}): ${url} (en ${relativaADist(fichero)})`,
+          );
+        }
+      }
+    }
+  } else {
+    falla("Falta sitemap-index.xml en dist");
+  }
+
+  // --- 8. robots.txt: emitido, y su `Sitemap:` apunta a algo que existe ------
+  // El fallo que esto caza es el peor de los silenciosos: no rompe el build, no
+  // rompe ninguna página y nadie lo nota navegando — simplemente Google no
+  // encuentra el sitemap. Y tiene dos formas, las dos vistas en proyectos reales:
+  // el endpoint que se borró o se renombró, y el `Sitemap:` que quedó apuntando a
+  // `/sitemap.xml` cuando `@astrojs/sitemap` emite `sitemap-index.xml`.
+  //
+  // No se comprueba la barra final de `/robots.txt`: el endpoint se sirve **sin**
+  // ella aunque el sitio vaya en `trailingSlash: "always"`, y eso no es un fallo
+  // (docs/contexto/astro-7.md). Lo que hay que verificar de esa excepción es que
+  // el CDN tampoco la fuerce, y eso no se ve en `dist/`: se mide con `curl`
+  // contra Workers (docs/contexto/seo.md).
+  const robots = join(dist, "robots.txt");
+  if (existsSync(robots)) {
+    const sitemapsDeclarados = [
+      ...readFileSync(robots, "utf8").matchAll(/^[ \t]*Sitemap:[ \t]*(\S+)/gim),
+    ].map(([, url]) => url);
+    if (sitemapsDeclarados.length === 0) {
+      falla("robots.txt no declara ningún `Sitemap:`, que es para lo que existe el fichero");
+    }
+    for (const url of sitemapsDeclarados) {
+      const host = hostYPuerto(url)?.host;
+      if (host !== hostDelSitio) {
+        falla(
+          `robots.txt declara un sitemap de otro host (${host} en vez de ${hostDelSitio}): ${url}`,
+        );
+      } else if (!ficheroDeRuta(new URL(url).pathname)) {
+        falla(`robots.txt declara un sitemap que no existe en dist: ${url}`);
+      }
+    }
+  } else {
+    falla("Falta robots.txt en dist");
+  }
+
+  /**
+   * Si una ruta está escrita **en la forma en que el sitio la sirve**, y no solo
+   * en una que resuelva.
+   *
+   * Es más estricta que `ficheroDeRuta` a propósito, y es justo la diferencia que
+   * importa en un sitemap: `ficheroDeRuta` normaliza la barra final —tiene que
+   * hacerlo, porque compara rutas escritas a mano— y por eso da por bueno
+   * `/contacto` cuando lo que existe es `dist/contacto/index.html`. Para un
+   * enlace eso es correcto: el CDN redirige y el visitante llega. Para un sitemap
+   * no, porque lo que se le entrega a Google es una lista de 307 en vez de
+   * páginas, y es la segunda mitad de ADR-0001: una sola forma canónica por URL.
+   *
+   * Las dos formas legítimas son las mismas de siempre, pero sin intercambiarlas:
+   * una página va con barra final (`/contacto/`) y un endpoint con extensión va
+   * sin ella (`/sitemap-0.xml`).
+   *
+   * @param {string} pathname
+   */
+  const esFormaCanonica = (pathname) => {
+    if (/\.[a-z0-9]+$/i.test(pathname)) {
+      const fichero = join(dist, pathname.replace(/^\/+/, ""));
+      return existsSync(fichero) && statSync(fichero).isFile();
+    }
+    return (
+      pathname.endsWith("/") && existsSync(join(dist, pathname.replace(/^\/+/, ""), "index.html"))
+    );
+  };
+
+  // --- 9. El sitemap publica cada URL en su forma canónica -------------------
+  // Que la URL exista no basta: si está escrita sin la barra final que lleva el
+  // sitio (`trailingSlash: "always"`), el sitemap manda a Google a coleccionar
+  // las redirecciones 307 de Workers (wrangler.jsonc) en vez de páginas. No lo
+  // caza nada más: la comprobación de enlaces internos no mira dentro del XML, y
+  // la de dominio solo mira el host.
   for (const fichero of xmls) {
     const xml = readFileSync(fichero, "utf8");
     for (const [, url] of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
-      const host = hostYPuerto(url)?.host;
-      if (host && host !== hostDelSitio) {
+      if (hostYPuerto(url)?.host !== hostDelSitio) continue;
+      if (!esFormaCanonica(new URL(url).pathname)) {
         falla(
-          `El sitemap publica una URL de otro host (${host} en vez de ${hostDelSitio}): ${url} (en ${relativaADist(fichero)})`,
+          `El sitemap publica una URL que dist/ no sirve en esa forma: ${url} (en ${relativaADist(fichero)})`,
         );
       }
     }
   }
-} else {
-  falla("Falta sitemap-index.xml en dist");
+
+  // --- 10. El icono: se entrega un marcador y así no se publica -------------
+  // Es el único marcador de posición del repo con freno, porque es el único que
+  // se entrega **puesto**: comentarlo no es posible y no entregarlo tampoco sirve
+  // —un navegador sin icono no se queda sin icono, pinta el suyo—. Por qué la
+  // marca es un comentario dentro del SVG y no el hash del fichero, con lo
+  // sembrado y sus límites, en docs/contexto/chequeo-dist.md.
+  //
+  // Que el fichero **no esté** no se comprueba: un sitio puede decidir no tener
+  // icono, borrando el fichero y la línea de `BaseLayout`. Si borra solo una de
+  // las dos, lo caza la comprobación de enlaces internos, que además dice en qué
+  // página quedó el `<link>` roto.
+  const icono = join(dist, "favicon.svg");
+  if (existsSync(icono) && readFileSync(icono, "utf8").includes(MARCA_DEL_ICONO_DE_PLANTILLA)) {
+    anotaPendiente(
+      "El icono sigue siendo el de la plantilla (public/favicon.svg) → README, «El icono del sitio»",
+    );
+  }
+
+  return { fallos, avisos, paginas: paginas.length };
 }
 
-// --- 8. robots.txt: emitido, y su `Sitemap:` apunta a algo que existe ------
-// El fallo que esto caza es el peor de los silenciosos: no rompe el build, no
-// rompe ninguna página y nadie lo nota navegando — simplemente Google no
-// encuentra el sitemap. Y tiene dos formas, las dos vistas en proyectos reales:
-// el endpoint que se borró o se renombró, y el `Sitemap:` que quedó apuntando a
-// `/sitemap.xml` cuando `@astrojs/sitemap` emite `sitemap-index.xml`.
-//
-// No se comprueba la barra final de `/robots.txt`: el endpoint se sirve **sin**
-// ella aunque el sitio vaya en `trailingSlash: "always"`, y eso no es un fallo
-// (docs/contexto/astro-7.md). Lo que hay que verificar de esa excepción es que
-// el CDN tampoco la fuerce, y eso no se ve en `dist/`: se mide con `curl`
-// contra Workers (docs/contexto/seo.md).
-const ROBOTS = join(DIST, "robots.txt");
-if (existsSync(ROBOTS)) {
-  const sitemapsDeclarados = [
-    ...readFileSync(ROBOTS, "utf8").matchAll(/^[ \t]*Sitemap:[ \t]*(\S+)/gim),
-  ].map(([, url]) => url);
-  if (sitemapsDeclarados.length === 0) {
-    falla("robots.txt no declara ningún `Sitemap:`, que es para lo que existe el fichero");
-  }
-  for (const url of sitemapsDeclarados) {
-    const host = hostYPuerto(url)?.host;
-    if (host !== hostDelSitio) {
-      falla(
-        `robots.txt declara un sitemap de otro host (${host} en vez de ${hostDelSitio}): ${url}`,
-      );
-    } else if (!ficheroDeRuta(new URL(url).pathname)) {
-      falla(`robots.txt declara un sitemap que no existe en dist: ${url}`);
-    }
-  }
-} else {
-  falla("Falta robots.txt en dist");
-}
+// --- La cáscara de línea de órdenes ----------------------------------------
+// Lo que separa el módulo del programa: comprobar las dos precondiciones,
+// imprimir el informe y elegir el código de salida. Nada de esto se prueba —es
+// `console` y `process.exit`—, y por eso está aquí y no dentro de `revisaDist`.
+// Las dos precondiciones viven aquí por eso y por una razón más: no son fallos
+// que se acumulen en el informe, son motivos para no empezar a revisar.
 
 /**
- * Si una ruta está escrita **en la forma en que el sitio la sirve**, y no solo
- * en una que resuelva.
+ * Si este fichero se está ejecutando como programa y no importándose como
+ * módulo. Sin este guard, `import` desde una prueba pondría el chequeo a
+ * revisar el `dist/` del repo y a llamar a `process.exit`.
  *
- * Es más estricta que `ficheroDeRuta` a propósito, y es justo la diferencia que
- * importa en un sitemap: `ficheroDeRuta` normaliza la barra final —tiene que
- * hacerlo, porque compara rutas escritas a mano— y por eso da por bueno
- * `/contacto` cuando lo que existe es `dist/contacto/index.html`. Para un
- * enlace eso es correcto: el CDN redirige y el visitante llega. Para un sitemap
- * no, porque lo que se le entrega a Google es una lista de 307 en vez de
- * páginas, y es la segunda mitad de ADR-0001: una sola forma canónica por URL.
- *
- * Las dos formas legítimas son las mismas de siempre, pero sin intercambiarlas:
- * una página va con barra final (`/contacto/`) y un endpoint con extensión va
- * sin ella (`/sitemap-0.xml`).
- *
- * @param {string} pathname
+ * Se compara la ruta en vez de usar `import.meta.main`, que no existe en todo
+ * el rango de Node que declara `package.json` (`>=22.23.4`).
  */
-const esFormaCanonica = (pathname) => {
-  if (/\.[a-z0-9]+$/i.test(pathname)) {
-    const fichero = join(DIST, pathname.replace(/^\/+/, ""));
-    return existsSync(fichero) && statSync(fichero).isFile();
+const esElProgramaPrincipal = () =>
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (esElProgramaPrincipal()) {
+  const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const DIST = join(RAIZ, "dist");
+  const RELEASE = process.argv.includes("--release");
+
+  if (!existsSync(DIST)) {
+    console.error("✗ No existe dist/. Ejecuta `pnpm build` primero (o usa `pnpm check`).");
+    process.exit(1);
   }
-  return (
-    pathname.endsWith("/") && existsSync(join(DIST, pathname.replace(/^\/+/, ""), "index.html"))
-  );
-};
-
-// --- 9. El sitemap publica cada URL en su forma canónica -------------------
-// Que la URL exista no basta: si está escrita sin la barra final que lleva el
-// sitio (`trailingSlash: "always"`), el sitemap manda a Google a coleccionar
-// las redirecciones 307 de Workers (wrangler.jsonc) en vez de páginas. No lo
-// caza nada más: la comprobación de enlaces internos no mira dentro del XML, y
-// la de dominio solo mira el host.
-for (const fichero of xmls) {
-  const xml = readFileSync(fichero, "utf8");
-  for (const [, url] of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
-    if (hostYPuerto(url)?.host !== hostDelSitio) continue;
-    if (!esFormaCanonica(new URL(url).pathname)) {
-      falla(
-        `El sitemap publica una URL que dist/ no sirve en esa forma: ${url} (en ${relativaADist(fichero)})`,
-      );
-    }
+  const problemaDelDominio = problemaDeSiteUrl();
+  if (problemaDelDominio) {
+    for (const linea of problemaDelDominio) console.error(linea);
+    process.exit(1);
   }
-}
 
-// --- 10. El icono: se entrega un marcador y así no se publica -------------
-// Es el único marcador de posición del repo con freno, porque es el único que
-// se entrega **puesto**: comentarlo no es posible y no entregarlo tampoco sirve
-// —un navegador sin icono no se queda sin icono, pinta el suyo—. Por qué la
-// marca es un comentario dentro del SVG y no el hash del fichero, con lo
-// sembrado y sus límites, en docs/contexto/chequeo-dist.md.
-//
-// Que el fichero **no esté** no se comprueba: un sitio puede decidir no tener
-// icono, borrando el fichero y la línea de `BaseLayout`. Si borra solo una de
-// las dos, lo caza la comprobación de enlaces internos, que además dice en qué
-// página quedó el `<link>` roto.
-const ICONO = join(DIST, "favicon.svg");
-const MARCA_DEL_ICONO_DE_PLANTILLA = "ICONO SIN SUSTITUIR";
-if (existsSync(ICONO) && readFileSync(ICONO, "utf8").includes(MARCA_DEL_ICONO_DE_PLANTILLA)) {
-  anotaPendiente(
-    "El icono sigue siendo el de la plantilla (public/favicon.svg) → README, «El icono del sitio»",
-  );
-}
+  const { fallos, avisos, paginas } = revisaDist({ dist: DIST, release: RELEASE });
 
-// --- Informe ---------------------------------------------------------------
-if (avisos.length) {
+  if (avisos.length) {
+    console.log(
+      `\nℹ ${avisos.length} pendiente(s) — no bloquean el commit; se exigen en \`pnpm check:release\`:`,
+    );
+    for (const aviso of avisos) console.log("  · " + aviso);
+  }
+  if (fallos.length) {
+    console.error(`\n✗ ${fallos.length} problema(s)${RELEASE ? " (modo release)" : ""}:\n`);
+    for (const fallo of fallos) console.error("  - " + fallo);
+    console.error("");
+    process.exit(1);
+  }
+  const puerta = RELEASE ? "release: cobertura completa" : "regresión";
   console.log(
-    `\nℹ ${avisos.length} pendiente(s) — no bloquean el commit; se exigen en \`pnpm check:release\`:`,
+    `\n✓ OK [${puerta}] — ${paginas} página(s); enlaces, dominio, imagen de compartir, espaciado de la puntuación, sitemap y robots.txt correctos.`,
   );
-  for (const aviso of avisos) console.log("  · " + aviso);
 }
-if (fallos.length) {
-  console.error(`\n✗ ${fallos.length} problema(s)${RELEASE ? " (modo release)" : ""}:\n`);
-  for (const fallo of fallos) console.error("  - " + fallo);
-  console.error("");
-  process.exit(1);
-}
-const puerta = RELEASE ? "release: cobertura completa" : "regresión";
-console.log(
-  `\n✓ OK [${puerta}] — ${paginas.length} página(s); enlaces, dominio, imagen de compartir, espaciado de la puntuación, sitemap y robots.txt correctos.`,
-);
