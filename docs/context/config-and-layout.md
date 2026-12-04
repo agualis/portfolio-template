@@ -96,7 +96,7 @@ halfway.
 ### Nobody validates the SVG, and it bites on the first try
 
 The placeholder was written with the reference to the colours as-is
-(`--tinta`, `--fondo`) inside the header comment, and that **invalidates the
+(`--ink`, `--background`) inside the header comment, and that **invalidates the
 file**: an XML comment can't contain a double hyphen. The gate doesn't open
 the SVG —`oxfmt` doesn't format it, and `check.mjs` doesn't look at it beyond
 searching for the marker— and Astro copies it from `public/` without reading
