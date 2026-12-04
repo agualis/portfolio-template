@@ -326,9 +326,10 @@ gh api repos/agualis/portfolio-template/rulesets/<id> --jq '.rules'
 ```
 
 Por qué se pudo poner solo ahora, y lo que se miró antes: el
-[ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md). En corto, en un repo
-privado con plan gratuito tanto la API de rulesets como la de branch protection
-responden `403: Upgrade to GitHub Pro or make this repository public`.
+[ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md), que cita el mensaje
+entero. En corto, en un repo privado con plan gratuito tanto la API de rulesets
+como la de branch protection responden un **403** que manda pagar Pro o hacer
+público el repo.
 
 Tres cosas que muerden, y ninguna se ve en la pantalla de ajustes:
 
@@ -344,9 +345,8 @@ Tres cosas que muerden, y ninguna se ve en la pantalla de ajustes:
   no como fallido. Mientras el `if` esté en el **paso**, el job corre siempre y
   el check es real. Movido al job, las PRs del bot pasarían la regla sin haber
   corrido `pnpm check` — y nada se pondría rojo para avisarlo.
-- **La regla no exige revisión humana.** No hay `required_approving_review_count`
-  a propósito: el repo tiene un autor, y exigirse una aprobación a sí mismo es un
-  clic de ruido que no lee nadie. Lo que esto significa es que «protegido» aquí
+- **No hay `required_approving_review_count`.** Es deliberado y la razón está en
+  el [ADR-0012](../adr/0012-repo-publico-con-licencia-mit.md): aquí «protegido»
   quiere decir «pasó la puerta», no «alguien lo leyó».
 
 Y una propiedad del conjunto que conviene tener presente: la regla **se cae con

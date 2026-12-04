@@ -517,14 +517,24 @@ sobrevive para siempre.
       `robots.txt.ts` que habla del dominio y no hay que tocar.
 - [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya al
       [renombrar el proyecto](#renombrar-el-proyecto).
-- [ ] **El `LICENSE`.** Es la licencia *de la plantilla* —MIT, porque la
-      plantilla se copia a propósito ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md))—
-      y «Use this template» se la lleva con los demás ficheros aunque no herede
-      el historial. Dejarla puesta en la web de un cliente es ofrecer al mundo el
-      código de ese cliente bajo MIT, que casi nunca es lo que se quiere. Bórrala
-      si el repo es privado, o sustitúyela por la que decidáis. Y si la sustituyes
-      por otra que no sea MIT, el `Copyright (c)` cambia de titular: el de aquí es
-      el autor de la plantilla, no tú.
+- [ ] **El `LICENSE`, que se *sustituye* y no se borra.** Es la licencia *de la
+      plantilla* —MIT, porque la plantilla se copia a propósito
+      ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md))— y «Use this
+      template» se la lleva con los demás ficheros aunque no herede el historial.
+      Dejarla tal cual dice que el código de tu cliente es MIT, que casi nunca es
+      lo que se quiere; **pero borrarla a secas tampoco vale**, porque MIT permite
+      todo lo que permite *a cambio* de una sola cosa: que su aviso viaje con las
+      copias y con las partes sustanciales. Una web nacida de aquí es una de esas
+      partes.
+
+      Así que lo que se hace es: **escribe tu `LICENSE`** —la que decidáis, o un
+      «todos los derechos reservados» si el repo es privado, que es lo normal en
+      la web de un cliente— y **deja el aviso de la plantilla donde se vea**, en
+      un `NOTICE` al lado o en un apartado al final de tu propia licencia. Son
+      cuatro líneas y es la única obligación que MIT te impone.
+
+      Ojo con el titular al escribir la tuya: el `Copyright (c)` que viene es del
+      autor de la plantilla, no tuyo.
 - [ ] **El icono de relleno**, si no lo hiciste ya en
       [El icono del sitio](#el-icono-del-sitio). Es el único de
       esta lista que no hace falta recordar: mientras siga puesto,

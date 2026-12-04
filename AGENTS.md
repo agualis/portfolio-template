@@ -275,7 +275,8 @@ de `.github/workflows/pull-request.yml` esté **verde**.
 Es el mismo tipo de ajuste que el borrado de rama de arriba —vive del lado de
 GitHub, no en un fichero de aquí— y por eso está escrito. Lo que lo desbloqueó
 fue hacer el repo público: en privado con plan gratuito, las dos APIs que hacen
-falta contestan `403: Upgrade to GitHub Pro or make this repository public`. La
+falta —rulesets y branch protection— contestan un **403** que manda pagar Pro o
+hacer público el repo. La
 decisión entera, con lo que se miró antes de publicar, está en el
 [ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md); el cómo de la regla,
 en [`docs/contexto/ci.md`](docs/contexto/ci.md).
@@ -292,11 +293,10 @@ Qué cambia al trabajar, en concreto:
 - **El bypass existe y es del dueño del repo.** Un `push --force` sobre `main`
   no es algo que un agente pueda decidir; si una regla estorba de verdad, se
   cambia la regla —con su porqué— y no se la rodea.
-- **Un job saltado cuenta como aprobado.** Es la razón por la que el `if` de
-  Dependabot va en el **paso** y no en el job (ver el apartado anterior y
-  `ci.md`): un job con `if` falso se reporta como *skipped*, y para una regla de
-  protección eso no es un fallo. Mover ese `if` al job dejaría la puerta abierta
-  sin que nada se pusiera rojo.
+- **Un job saltado cuenta como aprobado**, y por eso el `if` de Dependabot del
+  apartado anterior tiene que seguir en el **paso** y no en el job. Mover ese
+  `if` abriría la puerta sin poner nada rojo; el porqué, en
+  [`ci.md`](docs/contexto/ci.md).
 
 ---
 
@@ -328,10 +328,12 @@ ficheros que necesita cualquier agente para orientarse.
 ## Convenciones
 
 - **Castellano** en todo: código, comentarios, commits, documentación, issues.
-  Las dos excepciones son texto que escribe GitHub o que GitHub lee: el
-  `Closes #<n>` del cuerpo de una pull request, y el asunto de los commits de
-  Dependabot («Bump the dependencias group with 3 updates»), que viene en inglés
-  y no se puede traducir.
+  Las excepciones son todas del mismo tipo —texto que escribe GitHub o que
+  GitHub lee— y son tres: el `Closes #<n>` del cuerpo de una pull request; el
+  asunto de los commits de Dependabot («Bump the dependencias group with 3
+  updates»), que viene en inglés y no se puede traducir; y el `LICENSE`, que es
+  el texto canónico de MIT y **se cita literal o no es esa licencia** — GitHub
+  lo lee para reconocerla ([ADR-0012](docs/adr/0012-repo-publico-con-licencia-mit.md)).
 - **El comentario explica el *porqué*, no repite la línea.** Es el estilo de
   pasito y es la razón de que su configuración se entienda un año después. Si un
   comentario se limita a narrar lo que el código ya dice, sobra.
