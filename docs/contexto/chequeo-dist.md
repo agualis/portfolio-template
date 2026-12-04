@@ -157,7 +157,14 @@ segunda rama no añadía ni un caso: solo triplicaba la salida. Está quitada.
 ### El icono es el único marcador con freno (#35)
 
 El repo tiene marcadores de posición por todas partes —`ejemplo.com`,
-`Nombre del sitio`, `plantilla-sin-renombrar`— y **ninguno** rompe la puerta. El
+`Nombre del sitio`, `plantilla-sin-renombrar`— y **ninguno** rompe la puerta. Ojo
+con esto último, porque hay una frase que dice lo contrario: el contexto de
+[ADR-0003](../adr/0003-el-arranque-es-una-checklist-y-no-un-script.md) da por
+atajado el `https://ejemplo.com` «porque rompe la coherencia de dominio de
+`scripts/check.mjs`», y **no es así** — esa comprobación contrasta el HTML
+contra `SITE_URL`, y un dominio de ejemplo es perfectamente coherente consigo
+mismo. Comprobado: hasta el #35, este repo pasaba `pnpm check:release` en
+verde con `ejemplo.com` por dominio. El
 icono sí, y no es incoherencia: los demás se entregan comentados o vacíos, y el
 icono se entrega puesto porque un navegador sin icono pinta el suyo (el porqué
 de que viva en `public/`, en [`config-y-layout.md`](config-y-layout.md)).
