@@ -13,7 +13,7 @@
 # request, and that's what's wanted: an Astro major is read calmly and turned
 # into a ticket, not merged in passing with the linter next to it.
 #
-# No `commit-message`: Dependabot's default subject ("Bump the dependencias
+# No `commit-message`: Dependabot's default subject ("Bump the dependencies
 # group with 3 updates") is fine as it is, and there's no title check here that
 # would reject it. The guard that does exist, the one on the pull request body,
 # exempts Dependabot by author; the why is in
@@ -35,7 +35,7 @@ updates:
       # channel and then `weekly` is the right choice.
       interval: monthly
     groups:
-      dependencias:
+      dependencies:
         patterns:
           - "*"
         # Minor and patch in the same pull request; the major stays out of the
@@ -64,7 +64,7 @@ updates:
     schedule:
       interval: monthly
     groups:
-      acciones:
+      actions:
         patterns:
           - "*"
         # No `update-types`, unlike above: here the major does go in the group.

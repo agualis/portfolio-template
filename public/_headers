@@ -46,7 +46,7 @@
 # Known limit, in case it ever doesn't match: it's two labels before
 # `.workers.dev`, which is the shape of the deploy host and of Cloudflare's
 # example. A host with one more label is left out.
-https://:proyecto.:subdominio.workers.dev/*
+https://:project.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
 
 
@@ -61,5 +61,5 @@ https://:proyecto.:subdominio.workers.dev/*
 # name would stay the same and browsers would serve the old one for a year. A
 # month is the usual middle ground.
 #
-# /fuentes/*
+# /fonts/*
 #   Cache-Control: public, max-age=2592000

@@ -42,7 +42,7 @@ out of sync silently**, because whoever runs it is looking at the file while
 reading it: if `config.ts` has a field the list doesn't mention, they see it.
 And the list isn't the only defence: the quality gate already catches the
 placeholders that matter —`https://ejemplo.com` breaks the domain consistency
-check in `scripts/check.mjs`— and `plantilla-sin-renombrar` is written to be
+check in `scripts/check.mjs`— and `template-not-renamed` is written to be
 read on the first line of the deploy.
 
 ## Decision

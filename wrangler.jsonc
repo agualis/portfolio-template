@@ -21,11 +21,11 @@
   // together with the `name` in package.json.
   //
   // The value is written to be annoying: if it's deployed without renaming,
-  // the site gets published at `plantilla-sin-renombrar.<subdomain>.workers.dev`
+  // the site gets published at `template-not-renamed.<subdomain>.workers.dev`
   // and it shows on the first line of the CI output. A plausible name
   // —`portfolio`, `my-site`— would go unnoticed, and the Worker name is what
   // can't be changed later without creating another project.
-  "name": "plantilla-sin-renombrar",
+  "name": "template-not-renamed",
 
   // Pins the runtime behaviour to the date this config was verified. Bumping
   // it is a decision, not routine maintenance.

@@ -6,8 +6,9 @@ the repo root. **There is no local markdown for tickets**: no `.scratch/`, no
 
 Issues are written in **English** —title, body and comments—, like everything
 else in the repo; see the language convention in
-[`AGENTS.md`](../../AGENTS.md#conventions). Some older issues and labels are in
-Spanish; leave them as they are.
+[`AGENTS.md`](../../AGENTS.md#conventions). Some older issues are in Spanish;
+leave them as they are. The labels were renamed to English in #59 and the
+issues kept them, so an old issue labelled `calidad` now shows `quality`.
 
 > **If you're coming from `pasito-web`**: there, issues are markdown files
 > under `.scratch/<slug>/` and the spec is `.scratch/<slug>/spec.md`. Here,
@@ -28,7 +29,7 @@ gh issue view <n> --comments           # …with the conversation, which often c
 gh issue create -t "…" -F body.md      # open a ticket
 gh issue comment <n> -b "…"            # record a decision
 gh issue close <n> -c "…"              # close by hand, saying why
-gh issue edit <n> --add-label calidad  # adjust labels (`calidad` = quality)
+gh issue edit <n> --add-label quality  # adjust labels
 ```
 
 **Always read the comments, not just the body.** An issue's body is written

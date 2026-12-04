@@ -1,5 +1,5 @@
 <!--
-  ICONO SIN SUSTITUIR · template placeholder.
+  ICON NOT REPLACED · template placeholder.
 
   While that first line is still in the file, `pnpm check` counts it as
   pending and `pnpm check:release` —the publishing gate— fails. Replacing the

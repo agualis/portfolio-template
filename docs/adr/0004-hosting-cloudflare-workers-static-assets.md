@@ -153,13 +153,13 @@ of the operation is noted.
 ### What every site born from here inherits
 
 - A `wrangler.jsonc` with a `name` that **is annoying on purpose**
-  (`plantilla-sin-renombrar`): the Worker's name can't be changed later without
+  (`template-not-renamed`): the Worker's name can't be changed later without
   creating another project, so a plausible-looking name left unrenamed would be
   the silent failure.
 - A deploy token with the `Account · Workers Scripts · Edit` permission.
 - A staging URL of the form `<project>.<subdomain>.workers.dev`, which **must
   not be indexed**. The `noindex` rule in `public/_headers` covers it with
-  placeholders (`https://:proyecto.:subdominio.workers.dev/*`), so it comes in
+  placeholders (`https://:project.:subdomain.workers.dev/*`), so it comes in
   active with nothing to fill in — unlike the reference project, which carries
   the literal host and forces editing it after the first deploy.
 

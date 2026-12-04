@@ -53,7 +53,7 @@ and Cloudflare's documentation has this exact recipe under *"Prevent your
 workers.dev URLs showing in search results"*:
 
 ```
-https://:proyecto.:subdominio.workers.dev/*
+https://:project.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
 ```
 

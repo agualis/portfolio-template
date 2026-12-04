@@ -48,7 +48,7 @@ one step and negated on the other two:
 
 **Why `is_template` and not the Worker's name.** The two options aren't
 equivalent. `github.event.repository.is_template` says "this repo is the
-template"; `plantilla-sin-renombrar` in `wrangler.jsonc` would say "nobody has
+template"; `template-not-renamed` in `wrangler.jsonc` would say "nobody has
 done the ritual", which also covers a derived site that slipped up. The first
 was chosen for the property that makes it clean: **it switches itself off**. A
 repo created with "Use this template" isn't a template, so it inherits the
@@ -88,7 +88,7 @@ is a requirement for publishing, and nothing is published here. In any repo
 that isn't this one, the release gate is the same as before, without
 `continue-on-error`, and the filler icon still blocks.
 
-**What makes it impossible to publish `plantilla-sin-renombrar` from here**,
+**What makes it impossible to publish `template-not-renamed` from here**,
 even if given the secrets: the wrangler step has the same `if` as the release
 gate. They're two `if`s that have to go together —removing only wrangler's
 would publish from the template with no gate in front—, and the step's comment
@@ -411,7 +411,7 @@ The forms that matter are written above precisely for that.
 The workflows above **report**; what turns them into a requirement is a
 ruleset on GitHub's side, which you can't deduce by reading the repo. It
 requires two things on `main`: that changes come in through a pull request,
-and that the `puerta` check —the job in `pull-request.yml`— has passed. It
+and that the `gate` check —the job in `pull-request.yml`— has passed. It
 also prevents deleting the branch and rewriting its history. What's in place
 can be read like this:
 
@@ -429,7 +429,7 @@ Pro or make the repo public.
 Things that bite, and none of them shows on the settings screen:
 
 - **The check is required by name, and the name is the job's.** The rule
-  looks for `puerta` ("gate"), which is the key under `jobs:` in
+  looks for `gate`, which is the key under `jobs:` in
   `pull-request.yml`. **Renaming that job breaks the rule in the worst way**:
   it doesn't fail, it sits waiting for a check that will never arrive, and the
   PR can never be merged, with an "Expected — waiting for status to be

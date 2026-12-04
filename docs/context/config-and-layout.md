@@ -119,6 +119,6 @@ answered by measuring, with `wrangler dev` and `curl` (the setup from
 
 **It gets no rule**, and the reason is the opposite of `/_astro/*`'s: the name
 has no hash, so an `immutable` would leave the old icon cached for a year after
-a rebrand — the same trap as the commented-out `/fuentes/*` template in
+a rebrand — the same trap as the commented-out `/fonts/*` template in
 `public/_headers`. What it gets by default is revalidation with `ETag`: one 304
 per visit, which for a file under a kilobyte is the right trade-off.

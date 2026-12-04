@@ -286,7 +286,7 @@ click on the PR.
 
 **Why.** The gate can fail for reasons that have nothing to do with the code.
 The repo-wide translation to English (#53–#56) had no ticket to close, so
-`puerta` died at the `Closes #` step and never ran `pnpm check`. Without an
+`puerta` (now `gate`) died at the `Closes #` step and never ran `pnpm check`. Without an
 exemption, the only way through was to change the rule each time, which is
 more dangerous than a door that's narrow and visible.
 
