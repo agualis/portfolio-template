@@ -57,26 +57,59 @@ void test("deja pasar una lectura que nombra la referencia por su variable", () 
   assert.equal(hook('ls "$PORTFOLIO_REF_PATH/src"', conRef), 0);
 });
 
-void test("sin ruta configurada no hay nada que proteger y todo pasa", () => {
-  const vacio = mkdtempSync(join(tmpdir(), "guard-"));
+/**
+ * Un directorio temporal que se borra al acabar, se pase o no la prueba.
+ * @param {(dir: string) => void} fn
+ */
+function enTemporal(fn) {
+  const dir = mkdtempSync(join(tmpdir(), "guard-"));
   try {
-    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: vacio }), 0);
+    fn(dir);
   } finally {
-    rmSync(vacio, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** @param {string} proyecto */
+function escribeLocal(proyecto) {
+  mkdirSync(join(proyecto, ".claude"), { recursive: true });
+  writeFileSync(
+    join(proyecto, ".claude", "settings.local.json"),
+    JSON.stringify({ env: { PORTFOLIO_REF_PATH: REF } }),
+  );
+}
+
+void test("sin ruta configurada no hay nada que proteger y todo pasa", () => {
+  enTemporal((vacio) => {
+    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: vacio }), 0);
+  });
 });
 
 void test("sin la variable, lee la ruta del settings.local.json del proyecto", () => {
-  const proyecto = mkdtempSync(join(tmpdir(), "guard-"));
-  try {
-    mkdirSync(join(proyecto, ".claude"));
-    writeFileSync(
-      join(proyecto, ".claude", "settings.local.json"),
-      JSON.stringify({ env: { PORTFOLIO_REF_PATH: REF } }),
-    );
+  enTemporal((proyecto) => {
+    escribeLocal(proyecto);
     assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: proyecto }), 2);
     assert.equal(hook(`cat ${REF}/package.json`, { CLAUDE_PROJECT_DIR: proyecto }), 0);
-  } finally {
-    rmSync(proyecto, { recursive: true, force: true });
-  }
+  });
+});
+
+void test("desde un worktree, lee el settings.local.json de la copia principal", () => {
+  // Es donde se extrae —cada ticket va en un worktree— y donde el fichero
+  // local no está: es de la copia principal y git no lo lleva al worktree.
+  enTemporal((dir) => {
+    const principal = join(dir, "principal");
+    const arbol = join(principal, ".claude", "worktrees", "ticket");
+    const git = (/** @type {string[]} */ ...args) =>
+      spawnSync("git", ["-c", "user.name=prueba", "-c", "user.email=prueba@ejemplo.com", ...args], {
+        cwd: principal,
+        encoding: "utf8",
+      });
+    mkdirSync(principal);
+    git("init", "-q");
+    git("commit", "-q", "--allow-empty", "-m", "inicio");
+    assert.equal(git("worktree", "add", "-q", arbol).status, 0);
+    escribeLocal(principal);
+
+    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: arbol }), 2);
+  });
 });

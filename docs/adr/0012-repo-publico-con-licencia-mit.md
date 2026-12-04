@@ -247,9 +247,11 @@ No se reabre por verla en un `git log -p`. Se reabre si algún día lo que hay e
 el historial es **una credencial**, y entonces el remedio tampoco es reescribir:
 es revocarla.
 
-**Para la próxima vez que un repo de esta familia se haga público**, la lista de
-[«Lo que se comprobó antes de publicar»](#lo-que-se-comprobó-antes-de-publicar-no-después)
-lleva una línea más, sobre los ficheros y sobre el historial:
+**Para la próxima vez que un repo de esta familia se haga público**, a la lista
+de [«Lo que se comprobó antes de publicar»](#lo-que-se-comprobó-antes-de-publicar-no-después)
+le falta esta línea. Se deja aquí y no allí, porque esa lista es el registro de
+lo que se miró aquel día; la búsqueda va sobre los ficheros y sobre el
+historial:
 
 ```sh
 git grep -nIE '/(Users|home)/[A-Za-z0-9._-]+/'               # ficheros de hoy

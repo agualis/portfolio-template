@@ -12,9 +12,13 @@
 # `.claude/settings.local.json`. Ese fichero se lee también aquí directamente,
 # y no por desconfianza gratuita: que el `env` de los ajustes llegue al proceso
 # del hook es una inferencia de la documentación de Claude Code, no una frase
-# suya, y si no llegara este freno se apagaría sin avisar. `CLAUDE_PROJECT_DIR`
-# apunta a la copia principal también dentro de un worktree, que es justo donde
-# vive el fichero local.
+# suya, y si no llegara este freno se apagaría sin avisar.
+#
+# El fichero local vive en la copia principal, y los tickets se trabajan en
+# worktrees donde git no lo lleva. Así que no se busca en `CLAUDE_PROJECT_DIR`
+# —que según la documentación sigue en la copia principal dentro de un
+# worktree, pero eso no está medido— sino donde dice git: el directorio común
+# de un worktree es el `.git` de la copia principal, y su padre es ella.
 #
 # Sin ruta en ninguno de los dos sitios no hay referencia que proteger y todo
 # pasa: es lo correcto en un clon que no tiene `pasito-web` al lado.
@@ -22,7 +26,10 @@ set -uo pipefail
 
 REF="${PORTFOLIO_REF_PATH:-}"
 if [ -z "$REF" ]; then
-  local_json="${CLAUDE_PROJECT_DIR:-.}/.claude/settings.local.json"
+  proyecto="${CLAUDE_PROJECT_DIR:-.}"
+  comun=$(git -C "$proyecto" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) &&
+    proyecto="${comun%/.git}"
+  local_json="$proyecto/.claude/settings.local.json"
   [ -f "$local_json" ] && REF=$(jq -r '.env.PORTFOLIO_REF_PATH // empty' "$local_json" 2>/dev/null)
 fi
 [ -n "$REF" ] || exit 0
@@ -51,8 +58,8 @@ cmd="$sin_cuerpos"
 # escribe `rm "$PORTFOLIO_REF_PATH/x"` y en el texto no aparece la ruta. Se
 # expande aquí, en el texto, antes de buscarla; si no, la forma documentada
 # sería justo la que pasa sin freno.
-cmd=${cmd//'${PORTFOLIO_REF_PATH}'/$REF}
-cmd=${cmd//'$PORTFOLIO_REF_PATH'/$REF}
+cmd=${cmd//'${PORTFOLIO_REF_PATH}'/"$REF"}
+cmd=${cmd//'$PORTFOLIO_REF_PATH'/"$REF"}
 
 case "$cmd" in *"$REF"*) ;; *) exit 0 ;; esac
 

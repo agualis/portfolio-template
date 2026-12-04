@@ -47,8 +47,8 @@ decisión estructural, su sitio es un ADR bajo [`docs/adr/`](docs/adr/) y en
 > **Esta sección se borra al estrenar la plantilla** —es la primera casilla de
 > [«Qué borrar»](README.md#qué-borrar-de-la-plantilla), en el README—: es el
 > mapa de un proyecto del que a tu web no le hace falta nada. Con ella se van
-> `scripts/hooks/guard-referencia.sh` y su enganche en el bloque `hooks` de
-> `.claude/settings.json`.
+> `scripts/hooks/guard-referencia.sh`, su prueba (`guard-referencia.test.mjs`,
+> al lado) y su enganche en el bloque `hooks` de `.claude/settings.json`.
 
 Casi todo lo que se construye aquí se **extrae** de la web de Terapia Pasito a
 Paso, que es el primer sitio real hecho con este stack:
@@ -155,7 +155,7 @@ así, en [ADR-0002](docs/adr/0002-puerta-estatica-sobre-oxc.md).
 
 | Comando | Cuándo | Dónde corre | Qué exige |
 |---|---|---|---|
-| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, **las pruebas de `scripts/`** (las de `check.mjs`, la del hook de la referencia y la que impide versionar la ruta del disco de alguien), build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
+| `pnpm check` | antes de cada commit | en local, y en **cada pull request** (`.github/workflows/pull-request.yml`) | lint, formato, tipos, **las pruebas de `scripts/`** (las de `check.mjs` y la que impide versionar la ruta del disco de alguien), build y **regresión** sobre `dist/`: enlaces internos a rutas que nadie ha declarado (typos), URLs a un host que no es el del sitio, `og:image` a un fichero inexistente, sitemap o `robots.txt` ausentes, un `Sitemap:` que no resuelve, URLs del sitemap fuera de su forma canónica y un espacio delante de un signo de puntuación en el texto servido. El trabajo de arranque pendiente **avisa, no rompe**: una ruta declarada pero sin construir, y el icono de la plantilla sin sustituir |
 | `pnpm check:release` | antes de publicar | en el **push a `main`**, delante del despliegue (`.github/workflows/deploy.yml`) | lo mismo y además **cobertura**: todas las rutas de `NAV` y `RUTAS_EXTRA` existen en `dist/`. Los avisos pasan a fallos, así que aquí el icono de relleno frena la publicación |
 
 La asimetría de la columna de la derecha es el reparto entero: una ruta
