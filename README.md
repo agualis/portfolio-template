@@ -62,6 +62,12 @@ aquí que en la tercera hora de uso.
 - Despliegue en Cloudflare con un push a `main`, con la puerta delante
   ([ADR-0004](docs/adr/0004-hosting-cloudflare-workers-static-assets.md), que
   incluye lo que **no** hay que tocar al mover un dominio con correo).
+- Las dependencias se actualizan solas y **agrupadas**, para que una tanda sea
+  una pull request o dos y no once, con la puerta delante de cada una
+  ([`.github/dependabot.yml`](.github/dependabot.yml)). Los *majors* llegan
+  sueltos, que es como hay que leerlos. Hay un ajuste de GitHub que sí tienes
+  que encender tú: [los avisos de
+  seguridad](#las-dependencias-se-actualizan-solas-los-avisos-de-seguridad-no).
 - `src/config.ts` como fuente única de verdad: navegación, pie, legales,
   JSON-LD y formulario salen de ahí.
 - Aviso legal, privacidad, cookies, formulario de contacto **sin backend**
@@ -100,7 +106,7 @@ existe hasta que la web está publicada**.
 | 8 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
 | 9 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
 | 10 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
-| 11 | Dar de alta los dos secretos del CI y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
+| 11 | Dar de alta los dos secretos del CI, encender los avisos de Dependabot y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
 | 12 | Las comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
 
 El de **[Web3Forms](#el-formulario-de-contacto) se puede saltar** si la web no
@@ -464,8 +470,10 @@ Y dos cosas que **no** hay que borrar, por si la tentación aparece:
   «Si vienes de `pasito-web`»** se borra, que es andamio de la extracción; y el
   ejemplo de `domain.md` que cita «ADR-0002, la puerta estática sobre oxc» pasa a
   citar un ADR tuyo, o cualquiera.
-- **El `.github/workflows/` entero.** Los dos workflows son el despliegue y la
-  puerta en cada pull request, no ejemplos.
+- **El `.github/` entero.** Los dos workflows son el despliegue y la puerta en
+  cada pull request, no ejemplos; y `dependabot.yml` es lo que mantiene vivas
+  las dependencias de tu web — borrarlo no se nota el primer día y se nota a los
+  seis meses, que es el fallo que esa configuración existe para evitar.
 
 ### Y lo que hay que escribir
 
@@ -522,6 +530,34 @@ igualmente: sin ella, un token que alcanza más de una cuenta deja a wrangler si
 saber en cuál publicar, y el fallo aparece en el CI y no en local.
 
 Con los dos secretos puestos y el Worker renombrado, el push a `main` publica.
+
+## Las dependencias se actualizan solas (los avisos de seguridad, no)
+
+[`.github/dependabot.yml`](.github/dependabot.yml) viaja con tu repo y no hay
+que configurarlo: con el fichero en tu rama por defecto, Dependabot abre **como
+mucho una pull request al mes por ecosistema** —las dependencias de pnpm en una,
+las acciones de los workflows en otra— con las subidas menores agrupadas dentro,
+y `pnpm check` corre en cada una igual que en las tuyas. Un *major* llega en su
+propia pull request, y eso es deliberado: subir Astro de major se lee con calma,
+no se fusiona de pasada. Si pasa el mes y no aparece ninguna, el log de cada
+ecosistema está en *Insights › Dependency graph › Dependabot*.
+
+Lo que **sí** hay que encender a mano, porque es un ajuste del repositorio y no
+un fichero que se pueda clonar, son los **avisos de seguridad**: en *Settings*,
+busca «Dependabot» en la barra lateral —GitHub ha movido y renombrado esa página
+más de una vez— y activa *Dependabot alerts* y *Dependabot security updates*.
+Vienen apagados, y en esta plantilla lo están.
+
+No es un extra: la cadencia mensual del fichero está elegida **sabiendo** que un
+aviso de seguridad no espera al calendario. Si prefieres dejarlos apagados,
+cambia `interval: monthly` por `weekly` en las dos entradas, porque entonces esa
+línea es el único canal por el que un CVE puede llegarte.
+
+Y una última cosa, antes de fusionar un bump sin mirarlo: el cuerpo que escribe
+el bot no cierra ningún ticket, así que el guard de `pull-request.yml` **lo exime
+por autor**. Lo que no se salta es la puerta. El porqué de las dos cosas, y lo
+que un bump de `oxlint` puede apagar sin que nada se ponga rojo, en
+[`docs/contexto/ci.md`](docs/contexto/ci.md).
 
 ## Lo que solo se comprueba con la web publicada
 

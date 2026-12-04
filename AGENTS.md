@@ -164,7 +164,7 @@ los `.astro`**. Oxlint solo lee el bloque de script, el *frontmatter* entre
 | **nadie** | **el SVG del icono** (`public/favicon.svg`). `oxfmt` no entra en `.svg`, Astro lo copia sin leerlo y `check.mjs` solo busca dentro la marca de la plantilla: un comentario XML con un doble guion lo invalida y el fallo no aparece hasta el navegador (pasó, ver [`docs/contexto/config-y-layout.md`](docs/contexto/config-y-layout.md)) |
 | **nadie** | **la sintaxis de `public/_redirects` y `public/_headers`**. Ni la puerta ni `wrangler --dry-run`: una línea basura pasa las dos en silencio (medido, en [`docs/contexto/cloudflare.md`](docs/contexto/cloudflare.md)). Los errores los reporta Cloudflare al desplegar. Su **comportamiento** sí se puede observar en local, que es otra cosa: `wrangler dev` + `curl`, receta en [`docs/contexto/seo.md`](docs/contexto/seo.md) |
 | **nadie** | **si el CDN sirve de verdad lo que hay en `dist/`**. El seam de la puerta es el disco, y `/robots.txt` es el caso donde no basta: existe como fichero y aun así podría llegar redirigido a `/robots.txt/`. Se mide con `curl` (misma receta) |
-| **nadie** | **el YAML de `.github/workflows/`**. `oxfmt` no entra en `.yml` y la puerta no lo abre: un workflow mal indentado pasa `pnpm check` y falla en GitHub. Y la puerta **no puede** cubrirlo, porque quien la corre es el propio workflow (ver [`docs/contexto/ci.md`](docs/contexto/ci.md)) |
+| **nadie** | **el YAML de `.github/`**: ni los workflows ni `dependabot.yml`. `oxfmt` no entra en `.yml` y la puerta no lo abre: un workflow mal indentado pasa `pnpm check` y falla en GitHub, y una clave inventada en `dependabot.yml` no falla en ninguna parte — solo aparece en el log del bot. Y la puerta **no puede** cubrir los workflows, porque quien la corre es el propio workflow (ver [`docs/contexto/ci.md`](docs/contexto/ci.md)) |
 
 Consecuencia práctica: si escribes marcado, **nada va a avisarte** de un
 `<img>` sin `alt` ni de un `<button>` sin nombre accesible. Revísalo tú. Lo
@@ -224,6 +224,12 @@ Dos cosas que conviene saber antes de apoyarse en esto:
   cualquier parte del cuerpo para pasar: un cuerpo que discuta esta convención
   pasa el guard sin cerrar nada. El regex, las formas con las que se comprobó y
   la salida si algún día molesta, en
+  [`docs/contexto/ci.md`](docs/contexto/ci.md).
+- **Dependabot está eximido; las PRs de personas, no.** El paso lleva un `if`
+  por autor de la PR: el bot no puede escribir `Closes #n` —su cuerpo describe
+  un bump— y sin la exención sus actualizaciones nacerían en rojo para siempre.
+  Por qué por autor y no por `github.actor`, por qué nadie se exime poniéndose
+  el nombre, y por qué el `if` va en el paso y no en el job, en
   [`docs/contexto/ci.md`](docs/contexto/ci.md).
 - **Solo cierra si la PR va contra la rama por defecto.** Aquí todas van a
   `main`, así que no estorba — pero si algún día se trabaja sobre una rama de
@@ -286,6 +292,10 @@ ficheros que necesita cualquier agente para orientarse.
 ## Convenciones
 
 - **Castellano** en todo: código, comentarios, commits, documentación, issues.
+  Las dos excepciones son texto que escribe GitHub o que GitHub lee: el
+  `Closes #<n>` del cuerpo de una pull request, y el asunto de los commits de
+  Dependabot («Bump the dependencias group with 3 updates»), que viene en inglés
+  y no se puede traducir.
 - **El comentario explica el *porqué*, no repite la línea.** Es el estilo de
   pasito y es la razón de que su configuración se entienda un año después. Si un
   comentario se limita a narrar lo que el código ya dice, sobra.
