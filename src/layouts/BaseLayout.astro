@@ -93,23 +93,15 @@ const jsonLd = datosEstructurados(imagenDelSitio);
     <meta name="description" content={descripcion} />
     <link rel="canonical" href={canonical} />
 
-    {/* El icono de la pestaña, del marcador y de la pantalla de inicio. Dos
-        cosas que la línea no cuenta:
+    {/* El icono vive en `public/` y no pasa por `astro:assets`, al revés que
+        la imagen de compartir: esa URL la piden clientes que no leen el HTML y
+        el icono no cambia casi nunca, así que lo que interesa es una ruta
+        estable y no un nombre con hash (docs/contexto/config-y-layout.md).
 
-        - La ruta es fija porque el fichero vive en `public/`, que Astro copia
-          tal cual, y la quiere fija: esa URL la piden también clientes que no
-          leen el HTML, y un icono no cambia casi nunca. Pasarlo por `astro:assets` —el camino
-          de la imagen de compartir— le pondría hash al nombre, que es lo
-          contrario de una URL estable.
-        - No va condicionada a nada, al contrario que `og:image`, porque aquí el
-          fichero sí viaja con la plantilla. Una web que no quiera icono borra
-          el fichero **y** esta línea: con solo una de las dos, `pnpm check`
-          falla por enlace a una ruta que no existe —el mismo chequeo que
-          vigila los enlaces del menú—, así que no se puede publicar un `<link>`
-          que apunte al vacío.
-
-        El icono que trae la plantilla es un marcador y la puerta de publicación
-        no lo deja pasar: README, «El icono del sitio». */}
+        La etiqueta no va condicionada a nada, al contrario que `og:image`,
+        porque aquí el fichero sí viaja con la plantilla. Quien no quiera icono
+        borra el fichero **y** esta línea: con solo una de las dos, `pnpm check`
+        falla por enlace a una ruta que no existe. */}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
     {/* Open Graph: lo que se ve al pegar el enlace en WhatsApp o LinkedIn.

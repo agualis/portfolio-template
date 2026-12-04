@@ -184,6 +184,13 @@ ahí sale lo sembrado:
 | sustituido (sin la marca) | 0 | 0 |
 | borrado, con el `<link>` puesto | **1**, seis fallos de enlace | 1 |
 
+Dos formas conocidas de apagar el freno sin sustituir el icono, por si alguna
+vez hace falta explicarlas: pasar el SVG por un optimizador que descarte
+comentarios —svgo lo hace por defecto, y aquí no hay ninguno montado— y
+renombrar el fichero junto con su etiqueta, porque el chequeo busca
+`dist/favicon.svg` por nombre. Las dos exigen una acción deliberada, que es
+justo lo que no exigía la alternativa del hash.
+
 La fila de arriba tiene una consecuencia que hay que tener presente al trabajar
 en este repo: **la plantilla sin estrenar no pasa su propia puerta de
 publicación**, y es lo buscado —con `ejemplo.com` por dominio no es publicable—.

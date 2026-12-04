@@ -80,17 +80,13 @@ suyo. De ahí el marcador con freno en la puerta, cuyo diseño está en
 
 ### La etiqueta va cableada, y lo que la protege es la puerta
 
-`<link rel="icon">` no está condicionada a nada, al contrario que `og:image`.
-Condicionarla no era posible sin salirse del modelo: `public/` no está en el
-grafo de módulos de Astro, así que el layout no puede «saber» si el fichero
-está sin ir al disco por su cuenta.
-
-No hace falta. Un `<link>` a un fichero que no existe lo caza la comprobación de
-enlaces internos de `check.mjs`, porque `href` es exactamente lo que mira.
-Medido borrando `dist/favicon.svg` con la línea puesta: `pnpm check` sale con 1
-y **seis** fallos, uno por página, diciendo en cuál está el enlace roto. Así que
-el estado «sin icono» sigue siendo legítimo —se borran el fichero y la línea—,
-pero no se puede llegar a él a medias.
+Condicionar el `<link>` a que el fichero exista no era posible sin salirse del
+modelo: `public/` no está en el grafo de módulos de Astro, así que el layout no
+puede saber si está sin ir al disco por su cuenta. Y no hace falta — un `href`
+a un fichero que no existe es exactamente lo que mira la comprobación de
+enlaces internos. Medido borrando `dist/favicon.svg` con la línea puesta: `pnpm
+check` sale con 1 y **seis** fallos, uno por página. El estado «sin icono»
+sigue siendo legítimo, pero no se puede llegar a él a medias.
 
 ### Nadie valida el SVG, y muerde a la primera
 
@@ -118,4 +114,5 @@ la pregunta de si merece una propia se contestó midiendo, con
 nombre no lleva hash, así que un `immutable` dejaría el icono viejo cacheado un
 año después de un cambio de marca — la misma trampa que la plantilla comentada
 de `/fuentes/*` en `public/_headers`. Lo que cae por defecto es revalidación con
-`ETag`: un 304 por visita, que para 779 bytes es el reparto correcto.
+`ETag`: un 304 por visita, que para un fichero que no llega al kilobyte es el
+reparto correcto.

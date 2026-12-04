@@ -631,23 +631,11 @@ for (const fichero of xmls) {
 }
 
 // --- 10. El icono: se entrega un marcador y así no se publica -------------
-// Es el único marcador de posición del repo con freno, y la asimetría tiene
-// motivo: los de `config.ts` van **comentados** —un opcional que nadie
-// descomenta no existe— y la imagen de compartir no se entrega. Un icono no
-// admite ninguna de las dos salidas: comentado no hay forma de dejarlo, y sin
-// fichero el navegador no se queda sin icono, pinta el suyo. Así que se entrega
-// uno neutro, y lo que evita que acabe publicado es esto.
-//
-// Lo que se busca es un comentario dentro del propio SVG y no el hash del
-// fichero: con el hash, retocarle el color al marcador —que es lo que alguien
-// hace justo antes de sustituirlo de verdad— apagaría el freno en silencio. Al
-// sustituir el fichero la marca se va con él, que es el caso corriente.
-//
-// Que la plantilla sin estrenar **no pase su propia puerta de publicación** es
-// la consecuencia buscada y no un efecto colateral: con `ejemplo.com` por
-// dominio tampoco debería publicarse. `pnpm check` —la puerta de cada commit y
-// la de cada pull request— se queda en verde con un pendiente, que es lo que
-// hace que estrenar la plantilla no empiece en rojo.
+// Es el único marcador de posición del repo con freno, porque es el único que
+// se entrega **puesto**: comentarlo no es posible y no entregarlo tampoco sirve
+// —un navegador sin icono no se queda sin icono, pinta el suyo—. Por qué la
+// marca es un comentario dentro del SVG y no el hash del fichero, con lo
+// sembrado y sus límites, en docs/contexto/chequeo-dist.md.
 //
 // Que el fichero **no esté** no se comprueba: un sitio puede decidir no tener
 // icono, borrando el fichero y la línea de `BaseLayout`. Si borra solo una de

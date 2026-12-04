@@ -135,12 +135,11 @@ la publicación**. Es deliberado — así se puede declarar la navegación antes
 escribir las páginas sin tener la rama en rojo— y está comprobado sembrando esa
 ruta: `pnpm check` sale con 0 y un aviso, `pnpm check:release` con 1.
 
-Y una consecuencia de eso que conviene saber antes de correr nada: **este repo,
-sin estrenar, no pasa su propia puerta de publicación**. El icono que la
-plantilla entrega es un marcador con freno (#35), así que `pnpm check:release`
-sale con 1 aquí y seguirá saliendo así mientras sea una plantilla — lo cual es
-correcto: un sitio con `ejemplo.com` por dominio no es publicable. La puerta que
-tiene que estar verde al commitear y en cada pull request es `pnpm check`.
+Y una consecuencia que conviene saber antes de correr nada: **este repo, sin
+estrenar, no pasa su propia puerta de publicación** — el icono que entrega es un
+marcador con freno (#35). La que tiene que estar verde al commitear y en cada
+pull request es `pnpm check`; el porqué y lo sembrado, en
+[`docs/contexto/chequeo-dist.md`](docs/contexto/chequeo-dist.md).
 
 Las dos comparten un tercer script, `pnpm check:previo` (lint, formato, tipos y
 build), que no se corre a mano: está para que las dos puertas no puedan

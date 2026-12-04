@@ -29,6 +29,13 @@ aquí que en la tercera hora de uso.
 - **No trae diseño ni paleta.** Solo un layout mínimo y legible, sin
   tipografías propias, sin componentes de UI y sin sistema de tokens. Una web
   recién estrenada se ve sobria y sosa, y eso es lo esperado.
+- **No trae el juego completo de iconos.** Trae uno de relleno
+  (`public/favicon.svg`) y una etiqueta, y ahí se acaba: ni `favicon.ico`, ni el
+  `apple-touch-icon` que iOS usa en la pantalla de inicio, ni
+  `manifest.webmanifest`. Los dos primeros son un fichero y una línea cuando
+  hagan falta; el último no se contempla. Y el que trae **hay que
+  sustituirlo**: la puerta de publicación no lo deja pasar
+  ([El icono del sitio](#el-icono-del-sitio)).
 - **Los textos legales no son asesoramiento jurídico.** Van sin revisión de
   nadie que sepa de derecho. El detalle, y los casos en que directamente no
   bastan, en [la sección de más abajo](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento).
@@ -244,24 +251,31 @@ comentario: es lo que la puerta lee, no el dibujo.
 falla en todas las páginas por enlace a una ruta que no existe. Es deliberado —
 un `<link>` que apunta al vacío es peor que no tener la etiqueta.
 
-### Un SVG basta, y lo que se queda fuera
+### Una etiqueta, y lo que se queda fuera
 
-Un solo `favicon.svg` cubre Chrome, Firefox, Edge y Safari 16+, que es con lo
-que hoy se mira una web. Los dos huecos que deja son de añadir un fichero a
-`public/` y una línea al layout, y ninguno es obligatorio:
+La plantilla emite **una sola** etiqueta, el `favicon.svg`. Con eso pintan el
+icono Chrome, Firefox y Edge. Lo que **no** está comprobado aquí es Safari: su
+soporte del SVG en `rel="icon"` ha ido cambiando de versión en versión y no se
+ha medido contra un Safari real, así que si tu público es de Mac y de iPhone,
+dalo por un hueco y tápalo. Cada uno es un fichero en `public/` y, como mucho,
+una línea en el layout:
 
-- **Quien pida `/favicon.ico` de oficio** —Safari viejo, lectores de RSS, algún
-  bot— se encuentra un 404 (medido contra el runtime de Cloudflare). Si eso
-  importa en tu caso, un `favicon.ico` de 32×32 en `public/` lo tapa sin tocar
-  el layout: esa ruta se pide sola, sin etiqueta.
-- **El icono de la pantalla de inicio en iOS**: Safari no usa el SVG, quiere un
-  `apple-touch-icon.png` de 180×180. Sin él, iOS pone una captura de la página.
-  Va con su propia línea:
+- **`favicon.ico`**, de 32×32, para quien pida `/favicon.ico` de oficio —
+  navegadores viejos, lectores de RSS, algún bot—. Ahora mismo esa ruta
+  devuelve 404, medido contra el runtime de Cloudflare. Es el único de los tres
+  que **no** necesita etiqueta: se pide solo.
+- **`apple-touch-icon.png`**, de 180×180, que es lo que iOS usa en la pantalla
+  de inicio; sin él pone una captura de la página. Lleva su línea:
   `<link rel="apple-touch-icon" href="/apple-touch-icon.png" />`.
 
-Lo que la plantilla **no** trae a propósito es un `manifest.webmanifest`. Es la
-puerta a una web instalable como app —nombre, colores, iconos de todos los
-tamaños, pantalla de arranque— y una web de escaparate no es eso.
+Ninguno de los dos lo trae la plantilla, y la razón es la misma por la que el
+que sí trae lleva freno: un icono de relleno que nadie sustituye se publica, y
+dos ficheros más son dos marcadores más que vigilar. Prefiere un hueco escrito
+a un relleno olvidado.
+
+Y lo que no trae **ni con huecos** es un `manifest.webmanifest`: es la puerta a
+una web instalable como app —nombre, colores, iconos de todos los tamaños,
+pantalla de arranque— y una web de escaparate no es eso.
 
 ## La capa legal es un punto de partida, no asesoramiento
 
@@ -416,6 +430,9 @@ sobrevive para siempre.
       `robots.txt.ts` que habla del dominio y no hay que tocar.
 - [ ] **`plantilla-sin-renombrar`** en `wrangler.jsonc`, si no lo hiciste ya en
       el paso 3.
+- [ ] **El icono de relleno**, si no lo hiciste ya en el paso 5. Es el único de
+      esta lista que no hace falta recordar: mientras siga puesto,
+      `pnpm check:release` no publica.
 
 Y dos cosas que **no** hay que borrar, por si la tentación aparece:
 
