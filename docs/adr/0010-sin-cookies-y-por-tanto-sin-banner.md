@@ -2,6 +2,10 @@
 
 Status: Accepted (2026-12-03)
 Owner: desarrollador
+Revisado por: [ADR-0011](0011-la-analitica-sin-cookies-se-declara-en-el-repo.md)
+(2026-12-04), que cablea la analítica sin cookies y deja sin valer **una parte
+de la «Verificación» de abajo**: con analítica enchufada sí hay un tercero
+incrustado. La decisión de este ADR no cambia.
 
 ## Contexto
 
@@ -113,6 +117,15 @@ Lo que esta plantilla trae hoy lo hace cierto por construcción —no hay
 analítica, ni terceros incrustados, ni código que escriba en el dispositivo—,
 así que la comprobación es trivial ahora y deja de serlo en cuanto una web añada
 algo. Es entonces cuando vale la pena correrla.
+
+**Y ya hay un caso en el que deja de ser trivial, dentro de la propia
+plantilla.** Desde el
+[ADR-0011](0011-la-analitica-sin-cookies-se-declara-en-el-repo.md), una web
+puede enchufar analítica sin cookies poniendo un token en `config.ts`, y
+entonces hay analítica y hay un tercero incrustado: de las tres cosas que
+hacían trivial esta comprobación solo queda la que de verdad la sostiene —que
+**no se escribe nada en el dispositivo**—, y esa es justo la que hay que medir.
+Con token puesto, esta verificación pasa de formalidad a trabajo.
 
 El porqué de cada pieza de la capa legal, y el gotcha de espaciado que hay que
 conocer antes de editar esos tres textos, en

@@ -46,7 +46,7 @@ la primera línea del despliegue.
 
 ## Decisión
 
-**El ritual de arranque es documentación ejecutada por una persona: doce pasos
+**El ritual de arranque es documentación ejecutada por una persona: trece pasos
 numerados en el README, con una checklist de «qué borrar». No hay
 `scripts/init.mjs`, ni plantillas con marcas de sustitución, ni un paso de
 andamiaje.**

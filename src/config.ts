@@ -296,6 +296,49 @@ export function domicilioPostal(): string | undefined {
 export const WEB3FORMS_ACCESS_KEY: string | undefined = undefined;
 
 /**
+ * Token del sitio en Cloudflare Web Analytics: la analítica **sin cookies**.
+ *
+ * Nace **sin token**, y entonces el sitio no mide nada y no pide un solo byte
+ * de más: es el estado que describen los tres legales tal y como vienen
+ * escritos. Con token, `BaseLayout` emite el fragmento de medición y los
+ * apartados de cookies y de privacidad **cambian de texto** para describirla.
+ *
+ * Que una sola constante mueva las dos cosas es el punto, y no una comodidad
+ * de implementación: una web que mide audiencia y publica un «esta web no
+ * utiliza herramientas de medición de audiencia» está publicando un legal
+ * falso. Es un fallo que no rompe nada, que no sale en la puerta de calidad y
+ * que puede vivir años. Con un solo origen no se puede dar: o están las dos
+ * cosas, o no está ninguna.
+ *
+ * Como la de Web3Forms, **es pública por diseño**: viaja en el HTML, porque
+ * tiene que estar ahí para que la medición funcione. Lo que la protege es que
+ * solo sirve para mandar métricas al sitio que la registró. No es un secreto, y
+ * moverla a un secreto de CI no la esconde — el build la inlinearía igual.
+ *
+ * Dos cosas que hay que saber antes de pegarla aquí, y que no se deducen:
+ *
+ * - **En el panel hay que elegir la instalación manual** («Enable with JS
+ *   Snippet installation»). Al dar de alta un sitio proxeado por Cloudflare, la
+ *   inyección **automática** viene activada, y entonces Cloudflare mete el
+ *   fragmento en el HTML en el borde, sin pasar por este repo. Eso mide igual,
+ *   pero deja este token sobrando y **los legales negando una medición que
+ *   existe**, y no hay nada en el repo que pueda detectarlo: el fragmento no
+ *   está en `dist/`, aparece al servir. Con las dos activadas, además, cada
+ *   visita se cuenta dos veces.
+ * - **Deja la anotación de tipo.** Por lo mismo que en `WEB3FORMS_ACCESS_KEY`:
+ *   sin ella el tipo se estrecha a `undefined`, la rama que emite el fragmento
+ *   pasa a ser código muerto y los legales no pueden volver a hablar de
+ *   analítica. Nada falla al construir, así que nada te lo va a avisar.
+ *
+ * El alta está en el README, sección «La analítica sin cookies». La decisión de
+ * servicio —y por qué el token se declara aquí y no solo en el panel— está en
+ * el [ADR-0011](../docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md),
+ * y lo que se averiguó eligiéndolo, incluido qué dice y qué **no** dice
+ * Cloudflare sobre lo que recoge, en `docs/contexto/legales.md`.
+ */
+export const CLOUDFLARE_ANALYTICS_TOKEN: string | undefined = undefined;
+
+/**
  * Titular del sitio a efectos legales: quién responde, con nombre y NIF.
  *
  * Esto es lo que exige la LSSI y lo que rellena el aviso legal y la política de
