@@ -15,7 +15,7 @@ import { getImage } from "astro:assets";
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import { SITE, SITE_URL } from "../config";
+import { CLOUDFLARE_ANALYTICS_TOKEN, SITE, SITE_URL } from "../config";
 import { datosEstructurados } from "../datos-estructurados";
 import { ANCHO_OG, FORMATO_OG, IMAGEN_OG } from "../imagen-og";
 
@@ -144,5 +144,37 @@ const jsonLd = datosEstructurados(imagenDelSitio);
       <slot />
     </main>
     <Footer />
+    {/* Analítica sin cookies, y solo si esta web la ha pedido: sin token en
+        `config.ts` no se emite nada, y lo que se sirve es el HTML de una web sin
+        medición. El mismo token decide lo que dicen los apartados de cookies y
+        de privacidad, que es lo que impide que el sitio mida y los legales lo
+        nieguen (ADR-0011).
+
+        `is:inline` es obligatorio aquí, no una precaución: sin él Astro trata
+        el `<script>` como código propio —lo recoge, lo empaqueta y le cambia
+        los atributos—, y lo que este fragmento necesita es llegar tal cual,
+        con su `src` al CDN de Cloudflare y su `data-cf-beacon` intacto.
+
+        **El `type="module"` no es nuestro y no se quita.** Parece de más —y es
+        lo primero que una revisión propone borrar— pero lo pide Cloudflare
+        justo para la instalación manual, que es la que usa esta plantilla: «for
+        customers using the manual embed approach, you will need to add
+        `type="module"` to the `<script>` tag manually». Está para que el
+        fragmento no se cargue en Internet Explorer ni en navegadores
+        igual de viejos, donde da errores de sintaxis. En la inyección
+        automática lo añade Cloudflare por su cuenta; aquí lo añadimos nosotros
+        porque no hay nadie más que lo haga.
+
+        Va al final del `<body>` porque es donde lo pide Cloudflare, y porque
+        así no retrasa el pintado: medir cuántas visitas hay no puede costarle
+        tiempo de carga a la visita que se está midiendo. */}
+    {CLOUDFLARE_ANALYTICS_TOKEN && (
+      <script
+        is:inline
+        type="module"
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: CLOUDFLARE_ANALYTICS_TOKEN })}
+      />
+    )}
   </body>
 </html>

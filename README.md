@@ -74,6 +74,9 @@ aquí que en la tercera hora de uso.
   ([ADR-0009](docs/adr/0009-el-formulario-lo-entrega-un-servicio-externo.md)) y
   consentimiento RGPD. Sin cookies y por tanto **sin banner**
   ([ADR-0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md)).
+- Analítica **sin cookies** lista para enchufar con un token, y los párrafos
+  legales que hoy dicen que esta web no mide audiencia cambian con él
+  ([ADR-0011](docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md)).
 - SEO base: sitemap, `robots.txt`, `canonical`, Open Graph y JSON-LD.
 - La capa de orientación para agentes de IA ([`AGENTS.md`](AGENTS.md),
   [`CONTEXT.md`](CONTEXT.md) + [`docs/contexto/`](docs/contexto/),
@@ -103,15 +106,20 @@ existe hasta que la web está publicada**.
 | 5 | Sustituir el icono de relleno que la plantilla trae puesto | [El icono del sitio](#el-icono-del-sitio) |
 | 6 | Leer los tres legales y comprobar que dicen la verdad de tu actividad | [La capa legal](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento) |
 | 7 | Dar de alta Web3Forms y pegar la clave | [El formulario de contacto](#el-formulario-de-contacto) |
-| 8 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
-| 9 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
-| 10 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
-| 11 | Dar de alta los dos secretos del CI, encender los avisos de Dependabot y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
-| 12 | Las comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
+| 8 | Enchufar la analítica sin cookies, si quieres saber cuántas visitas tienes | [La analítica sin cookies](#la-analítica-sin-cookies) |
+| 9 | Escribir la portada y las páginas que la web necesite | [Escribir las páginas](#escribir-las-páginas) |
+| 10 | Borrar lo que la plantilla trae de andamio, y escribir el vocabulario que solo tú puedes escribir | [Qué borrar de la plantilla](#qué-borrar-de-la-plantilla) |
+| 11 | `pnpm check` en verde | [Antes de empezar](#antes-de-empezar) |
+| 12 | Dar de alta los dos secretos del CI, encender los avisos de Dependabot y publicar | [Publicar](#publicar-los-dos-secretos-del-ci) |
+| 13 | Las comprobaciones que solo existen con la web en pie | [Con la web publicada](#lo-que-solo-se-comprueba-con-la-web-publicada) |
 
-El de **[Web3Forms](#el-formulario-de-contacto) se puede saltar** si la web no
-va a llevar formulario: sin clave, `/contacto/` enseña el correo y dice que el
-formulario está sin configurar, que es un estado válido y no un error.
+**Se pueden saltar dos, y son los dos únicos.** El de
+[Web3Forms](#el-formulario-de-contacto), si la web no va a llevar formulario:
+sin clave, `/contacto/` enseña el correo y dice que el formulario está sin
+configurar. Y el de [la analítica](#la-analítica-sin-cookies), si no necesitas
+el dato: sin token, la web no mide nada y sus legales dicen que no mide. Los dos
+son estados válidos y no errores a medio arreglar: es la diferencia entre un
+opcional que falta y un opcional mal puesto.
 
 ---
 
@@ -134,7 +142,9 @@ Y lo que hace falta tener instalado:
 - **pnpm**, que lo fija `packageManager`. Con Corepack activado
   (`corepack enable`) no hay que instalarlo a mano.
 - Una **cuenta de Cloudflare**, para
-  [publicar](#publicar-los-dos-secretos-del-ci). No hace falta hasta entonces.
+  [publicar](#publicar-los-dos-secretos-del-ci) —y para
+  [la analítica](#la-analítica-sin-cookies), si la quieres—. No hace falta hasta
+  entonces.
 - Opcional, pero recomendable: una cuenta en
   [web3forms.com](https://web3forms.com) para el formulario.
 
@@ -329,6 +339,13 @@ retirarlo con la misma facilidad. Es un ticket, y si se reabre la decisión, se
 reabre con un ADR. El detalle está en
 [`docs/contexto/legales.md`](docs/contexto/legales.md).
 
+Lo que **sí** cabe sin reabrir nada es saber cuántas visitas tienes: eso se
+resuelve con analítica que no escribe en el dispositivo, y viene lista para
+enchufar en [su propio paso del ritual](#la-analítica-sin-cookies). Si la
+enchufas, los dos párrafos que hoy dicen que esta web no mide audiencia
+**cambian solos** — por eso es un token en el config y no un `<script>` que
+pegar a mano.
+
 ## El formulario de contacto
 
 `/contacto/` trae un formulario **sin backend**: el navegador hace POST a
@@ -365,6 +382,62 @@ formulario que aceptaría el envío y fallaría en cada intento.
 
 Que la clave esté puesta no quiere decir que las fichas lleguen. Eso se
 comprueba enviando de verdad, y para eso hace falta la web publicada: está entre
+[las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
+
+## La analítica sin cookies
+
+Un paso opcional del ritual, y el que responde la pregunta que llega la primera
+semana: **¿cuánta gente entra en la web?** Se contesta sin banner de
+consentimiento, porque la analítica que trae cableada la plantilla no escribe
+nada en el dispositivo de quien visita
+([ADR-0011](docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md)).
+
+**De serie no mide nada.** Sin token, el HTML servido es el de una web sin
+analítica —ni un byte de más— y los legales dicen que no se mide audiencia. Si
+la web no necesita el dato, este paso se salta y no queda nada a medias.
+
+### Enchufarla
+
+1. Entra en el panel de Cloudflare, en **Web Analytics**, y añade el dominio de
+   la web.
+2. **Elige la instalación manual: «Enable with JS Snippet installation».** Este
+   paso es el que se hace mal, porque la opción que viene marcada es otra —la
+   inyección automática— y además funciona, así que nada parece ir mal. Lo que
+   va mal se explica abajo.
+3. Copia el *site token* y pégalo en `CLOUDFLARE_ANALYTICS_TOKEN`, en
+   [`src/config.ts`](src/config.ts), sustituyendo `undefined` y **dejando la
+   anotación de tipo** — el porqué, en el comentario de esa constante.
+4. **Vuelve a leer la política de cookies y el apartado 7 de privacidad.** Con
+   el token puesto los dos textos han cambiado: ahora describen la medición en
+   vez de negarla, nombran a Cloudflare y explican por qué no se te pide
+   consentimiento. Son los mismos textos que firmas tú, así que léelos como
+   leíste los tres de
+   [la capa legal](#la-capa-legal-es-un-punto-de-partida-no-asesoramiento).
+
+> **Por qué la instalación manual y no la automática.** La automática mide igual
+> —Cloudflare mete el fragmento al servir la página— pero entonces la medición
+> vive **solo en el panel**: el repo no sabe que esta web mide, así que los dos
+> párrafos legales siguen diciendo que no mide, y **nada lo puede detectar**. El
+> fragmento no está en `dist/`, aparece al servir, así que no hay puerta de
+> calidad que pueda avisarte. Un legal falso publicado que nadie va a notar es
+> exactamente el fallo que esta plantilla intenta no cometer. Y si dejas las dos
+> instalaciones activadas, cada visita se cuenta dos veces.
+
+Lo que ganas a cambio de ese clic bien dado: el token está en el repo, a la
+vista, y la prosa legal cuelga de él. **O mides y los legales lo dicen, o no
+mides y lo dicen también.** No hay un tercer estado.
+
+### Lo que esta analítica no te va a dar
+
+Conviene saberlo antes de prometérselo a nadie: no hay embudos, ni usuarios
+recurrentes identificados, ni atribución de campañas. Todo eso necesita estado
+en el navegador, y con ello vuelve el banner y el trabajo que arrastra
+([ADR-0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md)). Lo que da son
+las visitas por página, de dónde vienen y cómo de rápido carga — que para una
+web de escaparate es lo que alguien va a mirar de verdad.
+
+Que el token esté puesto no quiere decir que el panel reciba datos. Eso se
+comprueba con la web publicada: está entre
 [las que solo se comprueban publicando](#lo-que-solo-se-comprueba-con-la-web-publicada).
 
 ## Escribir las páginas
@@ -583,6 +656,19 @@ mensajes no llegan**.
    [Rich Results Test](https://search.google.com/test/rich-results)** de Google,
    que necesita una URL pública y es lo único que confirma que la ficha del
    negocio se entiende al otro lado.
+5. **Abre las herramientas de desarrollo, recorre todas las páginas y
+   comprueba que no haya ni una cookie ni nada en el almacenamiento local.**
+   Esta no se salta nunca, y es la única que vale para toda web nacida de aquí:
+   es la afirmación que firman los tres legales y la que sostiene la decisión de
+   no llevar banner
+   ([ADR-0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md)). Hasta aquí
+   nadie la ha comprobado contra la web real, y con la plantilla sin tocar sale
+   bien por construcción — el día que importa es cuando una web ha añadido algo.
+
+   **Y si pusiste token de analítica**, entra en la web y comprueba además que el
+   panel de Cloudflare cuenta la visita; tarda un par de minutos en aparecer. Si
+   no la cuenta y las cookies siguen vacías, lo primero que hay que mirar es si
+   en el panel quedó elegida la inyección automática en vez de la manual.
 
 Hecho esto, el ritual ha terminado.
 

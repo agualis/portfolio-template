@@ -1,6 +1,7 @@
 ---
 /*
- * Política de cookies: texto mínimo, porque no hay cookies.
+ * Política de cookies: corta porque no hay cookies, condicional porque puede
+ * haber analítica.
  *
  * Esta página es corta por una decisión, no por falta de trabajo. El camino por
  * defecto de la plantilla es **analítica sin cookies → sin banner de
@@ -12,25 +13,75 @@
  * Analytics, no cuando alguien pida el banner. Si una web futura mete analítica
  * con cookies, hay que reescribir esta página y además implementar el banner y
  * el bloqueo previo al consentimiento: es trabajo nuevo, no un ajuste.
+ *
+ * La rareza de este fichero, y hay que conocerla antes de editarlo: **el texto
+ * es doble**. «Sin cookies» y «sin medición de audiencia» son dos afirmaciones
+ * distintas, y la segunda deja de ser verdad en cuanto una web enchufa la
+ * analítica sin cookies que la plantilla trae cableada. Así que los párrafos
+ * que la afirman cuelgan de `CLOUDFLARE_ANALYTICS_TOKEN`, igual que las
+ * cláusulas del formulario cuelgan de la clave de Web3Forms en
+ * `privacidad.astro`. Al construir solo se ve uno de los dos: hay que leer los
+ * dos antes de dar por buena una edición aquí (ADR-0011).
  */
+import EnlaceExterno from "../components/EnlaceExterno.astro";
 import PaginaLegal from "../layouts/PaginaLegal.astro";
-import { SITE } from "../config";
+import { CLOUDFLARE_ANALYTICS_TOKEN, SITE } from "../config";
+
+// El token no se usa aquí para medir nada: es el interruptor que dice si el
+// sitio mide audiencia, y por tanto si este texto puede seguir afirmando que no
+// la mide.
+const hayAnalitica = Boolean(CLOUDFLARE_ANALYTICS_TOKEN);
+
+// Las dos versiones del párrafo de apertura, compuestas aquí y con su
+// puntuación dentro, por lo mismo que las cláusulas de `privacidad.astro`: en
+// una plantilla de Astro el salto de línea que mete el formateador se publica
+// como espacio de verdad (docs/contexto/legales.md).
+const cookiesYMedicion = hayAnalitica
+  ? `${SITE.nombre} no instala cookies propias ni de terceros en tu navegador cuando visitas esta web. Sí mide cuántas visitas recibe, con una herramienta de analítica que no almacena ninguna información en tu dispositivo: no escribe cookies, no usa el almacenamiento local del navegador y no crea ningún identificador que permita reconocerte en una visita posterior. Por eso no hace falta pedirte consentimiento ni mostrarte un banner: lo que hay que consentir es el almacenamiento o el acceso a información en tu dispositivo, y aquí no ocurre ninguno de los dos.`
+  : `${SITE.nombre} no instala cookies propias ni de terceros en tu navegador cuando visitas esta web, y tampoco emplea herramientas de analítica o de medición de audiencia que requieran almacenar información en tu dispositivo. Por eso no hace falta pedirte consentimiento ni mostrarte un banner.`;
+
+// Con analítica, «las únicas conexiones» pasaría a ser falso: el fragmento de
+// medición se descarga de un servidor de Cloudflare. Cambia el arranque de la
+// frase y no el párrafo entero, y el corte queda delante de una palabra y no de
+// un signo, que es la condición para que el salto de línea no se note.
+const lasConexiones = hayAnalitica
+  ? "Aparte de esa medición, las conexiones"
+  : "Las únicas conexiones";
 ---
 
 <PaginaLegal
   titulo="Política de cookies"
-  descripcion={`Política de cookies de ${SITE.nombre}: este sitio web no utiliza cookies ni herramientas de analítica.`}
+  descripcion={
+    hayAnalitica
+      ? `Política de cookies de ${SITE.nombre}: este sitio web no utiliza cookies y su analítica no almacena información en tu dispositivo.`
+      : `Política de cookies de ${SITE.nombre}: este sitio web no utiliza cookies ni herramientas de analítica.`
+  }
 >
   <p>
     <strong>Este sitio web no utiliza cookies.</strong>
-    {SITE.nombre} no instala cookies propias ni de terceros en tu navegador cuando visitas esta web,
-    y tampoco emplea herramientas de analítica o de medición de audiencia que requieran almacenar
-    información en tu dispositivo. Por eso no hace falta pedirte consentimiento ni mostrarte un
-    banner.
+    {cookiesYMedicion}
   </p>
+  {hayAnalitica && (
+    <p>
+      La medición la hace
+      <EnlaceExterno href="https://www.cloudflare.com/web-analytics/">
+        Cloudflare Web Analytics
+      </EnlaceExterno>{" "}
+      en calidad de encargado del tratamiento, y registra de forma agregada qué páginas se visitan,
+      desde dónde se ha llegado a ellas y datos técnicos del navegador y del rendimiento de la
+      página. Cloudflare declara que para hacerlo no utiliza cookies ni el almacenamiento local del
+      navegador, que no elabora huellas digitales a partir de la dirección IP o del navegador y que
+      no sigue a las personas entre las webs de sus clientes. Las condiciones con las que trata esos
+      datos son las de su propia
+      <EnlaceExterno href="https://www.cloudflare.com/privacypolicy/">
+        política de privacidad
+      </EnlaceExterno>{" "}
+      y no las fija esta web.
+    </p>
+  )}
   <p>
-    Las únicas conexiones a servidores ajenos al sitio se producen cuando pulsas un enlace que lleva
-    a otra web, y en ese caso se aplican las políticas de privacidad de esos servicios. Qué datos se
+    {lasConexiones} a servidores ajenos al sitio se producen cuando pulsas un enlace que lleva a
+    otra web, y en ese caso se aplican las políticas de privacidad de esos servicios. Qué datos se
     tratan y con qué finalidad está en la
     <a href="/privacidad/">política de privacidad</a>, y en el
     <a href="/aviso-legal/">aviso legal</a> está quién es el titular de este sitio.

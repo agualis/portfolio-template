@@ -4,7 +4,8 @@
  *
  * Como el aviso legal, se rellena desde `TITULAR` y `CONTACTO`. Y describe el
  * tratamiento que el sitio **tiene de verdad**, no el que una plantilla podría
- * suponer. Nada de analítica, nada de perfilado, nada de cookies.
+ * suponer: nada de perfilado y nada de cookies, y de analítica solo la que esta
+ * web haya declarado tener.
  *
  * Eso es deliberado y es la mitad del trabajo de esta página. Un texto de
  * privacidad que describe un formulario que el sitio no tiene —y un «encargado
@@ -19,9 +20,16 @@
  * Es la misma disciplina que el domicilio y el teléfono opcionales: la cláusula
  * desaparece entera en vez de imprimir un hueco o una media verdad.
  *
- * Consecuencia al revisar: estos textos son **dos**, y al construir solo se ve
- * uno. Hay que leer los dos —con clave y sin ella— antes de dar por buena una
- * edición aquí. Cómo se comprueba, en `docs/contexto/formulario.md`.
+ * Desde el #36 hay un segundo interruptor con la misma disciplina: el apartado
+ * 7 afirmaba en plano que esta web no mide audiencia, y eso deja de ser verdad
+ * en cuanto se enchufa la analítica sin cookies de `CLOUDFLARE_ANALYTICS_TOKEN`
+ * (ADR-0011). Un legal que niega una medición que existe no rompe nada, no sale
+ * en la puerta y puede vivir años publicado.
+ *
+ * Consecuencia al revisar: estos textos son **cuatro** —dos interruptores
+ * independientes— y al construir solo se ve uno. Hay que leerlos antes de dar
+ * por buena una edición aquí. Cómo se comprueba, en
+ * `docs/contexto/formulario.md` y en `docs/contexto/legales.md`.
  *
  * Qué es esta capa y qué no es, y el gotcha de espaciado de la prosa:
  * `docs/contexto/legales.md`.
@@ -29,6 +37,7 @@
 import EnlaceExterno from "../components/EnlaceExterno.astro";
 import PaginaLegal from "../layouts/PaginaLegal.astro";
 import {
+  CLOUDFLARE_ANALYTICS_TOKEN,
   CONTACTO,
   SITE,
   TITULAR,
@@ -44,12 +53,29 @@ const telefonoHref = hrefTelefono();
 // sitio tiene formulario, y por tanto si este texto debe hablar de uno.
 const hayFormulario = Boolean(WEB3FORMS_ACCESS_KEY);
 
-// Las dos aperturas del apartado 2, compuestas aquí y con su puntuación dentro,
-// por lo mismo que `responsable`: en una plantilla de Astro el salto de línea
-// que mete el formateador se publica como espacio de verdad.
-const origenDeLosDatos = hayFormulario
-  ? "Esta web no pide datos personales para navegar por ella. Los únicos que se tratan son los que tú facilitas voluntariamente, y hay dos vías para hacerlo: el formulario de contacto y el correo electrónico."
-  : "Esta web no pide datos personales para navegar por ella y no incorpora formularios. Los únicos datos que se tratan son los que tú facilitas voluntariamente al escribir al correo de contacto: tu dirección y lo que cuentes en el mensaje.";
+// Y el que dice si el sitio mide audiencia, que es lo que decide si el apartado
+// 7 puede seguir afirmando que no la mide.
+const hayAnalitica = Boolean(CLOUDFLARE_ANALYTICS_TOKEN);
+
+// Las aperturas del apartado 2, compuestas aquí y con su puntuación dentro, por
+// lo mismo que `responsable`: en una plantilla de Astro el salto de línea que
+// mete el formateador se publica como espacio de verdad.
+//
+// Son cuatro y no dos porque los dos interruptores muerden aquí a la vez. El del
+// formulario decide cuántas vías de contacto se describen; el de la analítica
+// decide algo más fino y más fácil de pasar por alto: **«los únicos datos que se
+// tratan son los que tú facilitas» deja de ser verdad en cuanto la web mide**.
+// La medición trata datos técnicos de cada visita sin que nadie facilite nada,
+// así que con analítica la frase se abre con ella y acota su alcance a lo que de
+// verdad acota —lo que facilitas tú— en vez de afirmar un absoluto falso. Es el
+// mismo fallo que el apartado 7, solo que escrito de pasada (ADR-0011).
+const origenDeLosDatos = hayAnalitica
+  ? hayFormulario
+    ? "Esta web mide su audiencia de la forma que describe el apartado 7, sin almacenar nada en tu dispositivo. Al margen de eso no te pide datos personales para navegar por ella: los que se tratan son los que tú facilitas voluntariamente, y hay dos vías para hacerlo, el formulario de contacto y el correo electrónico."
+    : "Esta web mide su audiencia de la forma que describe el apartado 7, sin almacenar nada en tu dispositivo. Al margen de eso no te pide datos personales para navegar por ella y no incorpora formularios: los que se tratan son los que tú facilitas voluntariamente al escribir al correo de contacto, tu dirección y lo que cuentes en el mensaje."
+  : hayFormulario
+    ? "Esta web no pide datos personales para navegar por ella. Los únicos que se tratan son los que tú facilitas voluntariamente, y hay dos vías para hacerlo: el formulario de contacto y el correo electrónico."
+    : "Esta web no pide datos personales para navegar por ella y no incorpora formularios. Los únicos datos que se tratan son los que tú facilitas voluntariamente al escribir al correo de contacto: tu dirección y lo que cuentes en el mensaje.";
 
 // Sin formulario, el consentimiento se deduce del acto de escribir; con él, hay
 // una casilla que marcar, y entonces decir «al dirigirte voluntariamente» se
@@ -57,6 +83,18 @@ const origenDeLosDatos = hayFormulario
 const baseJuridica = hayFormulario
   ? "La base legal del tratamiento es tu consentimiento, que das de forma expresa al enviar el formulario o al dirigirte voluntariamente al responsable por correo."
   : "La base legal del tratamiento es tu consentimiento, que otorgas al dirigirte voluntariamente al responsable.";
+
+// El apartado 7 afirma dos cosas, y solo una de ellas es permanente: que no hay
+// cookies. Que no haya medición de audiencia depende de la analítica, así que
+// publicar una web que mide con el texto de «no mide» intacto sería publicar un
+// legal falso — y es un fallo que no rompe nada y que nadie va a ver (ADR-0011).
+//
+// Las dos versiones acaban en «en la» y el enlace va detrás: el corte queda
+// delante de una palabra y no de un signo, que es la condición para que el
+// salto de línea del formateador no se publique como espacio de más.
+const cookiesYAnalitica = hayAnalitica
+  ? "Esta web no utiliza cookies. Sí mide cuántas visitas recibe, con Cloudflare Web Analytics, una herramienta de analítica que no almacena ninguna información en tu dispositivo y que no elabora perfiles: por eso esa medición no necesita tu consentimiento y no se te muestra ningún banner. Qué se registra exactamente está detallado en la"
+  : "Esta web no utiliza cookies ni herramientas de medición de audiencia, como se detalla en la";
 
 // Compuesta aquí y con su punto final dentro, por lo mismo que la del aviso
 // legal: el salto de línea entre `}` y una coma se publica como espacio.
@@ -168,7 +206,7 @@ const responsable = [
 
   <h2>7. Cookies y analítica</h2>
   <p>
-    Esta web no utiliza cookies ni herramientas de medición de audiencia, como se detalla en la
+    {cookiesYAnalitica}
     <a href="/cookies/">política de cookies</a>, y en el
     <a href="/aviso-legal/">aviso legal</a> están los datos identificativos del titular.
   </p>

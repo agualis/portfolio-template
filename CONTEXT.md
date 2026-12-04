@@ -37,7 +37,7 @@ que en la documentación.
 
 ## Las decisiones están en `docs/adr/`
 
-Si lo que buscas es **la decisión** y no el cómo se midió, está aquí. Los diez
+Si lo que buscas es **la decisión** y no el cómo se midió, está aquí. Los once
 son las decisiones que la plantilla ya trae tomadas, y cada uno dice **cuándo
 dejaría de valer**, que es la mitad que suele faltar:
 
@@ -53,6 +53,7 @@ dejaría de valer**, que es la mitad que suele faltar:
 | [0008](docs/adr/0008-node-24-una-lts-por-detras-a-proposito.md) | Node 24, una LTS por detrás: el techo lo pone el hosting |
 | [0009](docs/adr/0009-el-formulario-lo-entrega-un-servicio-externo.md) | sin backend: el formulario lo entrega un servicio externo |
 | [0010](docs/adr/0010-sin-cookies-y-por-tanto-sin-banner.md) | sin cookies y, por tanto, sin banner de consentimiento |
+| [0011](docs/adr/0011-la-analitica-sin-cookies-se-declara-en-el-repo.md) | la analítica sin cookies se declara en el repo, y mueve los legales |
 
 Si vas a usar esta plantilla para una web de un cliente, el que hay que leer
 antes de decir sí es el **[0005](docs/adr/0005-sin-cms-el-contenido-vive-en-git.md)**:
