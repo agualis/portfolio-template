@@ -3,47 +3,47 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { SITE_URL } from "./src/config.ts";
 
-// El razonamiento largo de estas decisiones está en
-// docs/contexto/esqueleto.md, con las
-// comprobaciones que las respaldan. Aquí queda solo lo que hay que saber para
-// no deshacerlas por error.
+// The long reasoning behind these decisions is in docs/context/skeleton.md,
+// along with the checks that back them. Only what you need to know so you
+// don't undo them by mistake stays here.
 // https://docs.astro.build/en/reference/configuration-reference/
 export default defineConfig({
-  // El dominio no se escribe aquí: sale de src/config.ts, que es la única
-  // fuente de verdad del sitio. Si aparece dos veces, es un bug.
+  // The domain isn't written here: it comes from src/config.ts, which is the
+  // site's single source of truth. If it appears twice, it's a bug.
   site: SITE_URL,
 
-  // trailingSlash y build.format son una sola decisión, no dos ajustes
-  // independientes: juntos dejan una única forma canónica de cada URL —la que
-  // acaba en "/"— y hacen que el disco tenga la misma forma que las URLs
-  // (/sobre-mi/ ↔ dist/sobre-mi/index.html). Eso es lo que permite verificar el
-  // sitio mirando ficheros en vez de levantarlo, y es lo que hay que replicar
-  // en el CDN para que no sirva una segunda forma de cada URL. Si se toca una
-  // de las dos, hay que revisar el chequeo (#3) y Cloudflare (#5).
+  // trailingSlash and build.format are a single decision, not two independent
+  // settings: together they leave a single canonical form of each URL —the one
+  // ending in "/"— and make the disk have the same shape as the URLs
+  // (/sobre-mi/ ↔ dist/sobre-mi/index.html). That's what makes it possible to
+  // verify the site by looking at files instead of serving it, and it's what
+  // has to be replicated on the CDN so it doesn't serve a second form of each
+  // URL. If one of the two is touched, the check (#3) and Cloudflare (#5) need
+  // reviewing.
   trailingSlash: "always",
   build: {
     format: "directory",
   },
 
-  // Astro 7 estrenó 'jsx' como valor por defecto, que aplica las reglas de
-  // espacios en blanco de JSX y se come el espacio entre dos elementos inline
-  // separados por un salto de línea (<em>uno</em>⏎<em>dos</em> → "unodos").
-  // El formateador parte esas líneas por su cuenta, así que el fallo se
-  // introduce solo, y no rompe el build: sale como un error visual que alguien
-  // tiene que cazar leyendo la página. Con true no hace falta sembrar {" "} a
-  // mano; el precio es renunciar a las reglas de JSX, que aquí no hacen falta.
+  // Astro 7 introduced 'jsx' as the default value, which applies JSX's
+  // whitespace rules and eats the space between two inline elements separated
+  // by a line break (<em>one</em>⏎<em>two</em> → "onetwo").
+  // The formatter splits those lines on its own, so the bug introduces itself,
+  // and it doesn't break the build: it shows up as a visual error someone has
+  // to catch by reading the page. With true there's no need to sprinkle {" "}
+  // by hand; the price is giving up JSX's rules, which aren't needed here.
   compressHTML: true,
 
   integrations: [sitemap()],
 
   image: {
-    // Las dos opciones van juntas a la fuerza: responsiveStyles no hace nada
-    // si no hay un layout ("constrained", "full-width" o "fixed"), ni en la
-    // configuración ni en la prop del componente. Encenderla sola —como está
-    // en la web de referencia— deja un ajuste inerte que parece activo.
-    // "constrained" es el que corresponde a un sitio de escaparate: la imagen
-    // se adapta a su hueco sin pasar de su tamaño original, que es justo lo
-    // que evita el servir imágenes enormes a pantallas pequeñas.
+    // The two options necessarily go together: responsiveStyles does nothing
+    // without a layout ("constrained", "full-width" or "fixed"), either in the
+    // config or in the component prop. Turning it on alone —as the reference
+    // site does— leaves an inert setting that looks active.
+    // "constrained" is the right one for a showcase site: the image adapts to
+    // its slot without exceeding its original size, which is exactly what
+    // avoids serving huge images to small screens.
     layout: "constrained",
     responsiveStyles: true,
   },

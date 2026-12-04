@@ -1,158 +1,161 @@
 /**
- * El JSON-LD del sitio: la ficha que le dice a Google qué es esto.
+ * The site's JSON-LD: the record that tells Google what this is.
  *
- * Vive aquí y no en `BaseLayout.astro` porque es lógica con reglas —qué campos
- * admite cada tipo de entidad, qué se calla cuando falta un dato— y en la
- * plantilla quedaba como treinta líneas de objeto literal entre las etiquetas
- * del `<head>`. El layout solo imprime lo que esto devuelva.
+ * It lives here and not in `BaseLayout.astro` because it's logic with rules
+ * —which fields each entity type accepts, what gets left out when a piece of
+ * data is missing— and in the template it ended up as thirty lines of object
+ * literal between the `<head>` tags. The layout just prints what this returns.
  *
- * ## Las dos reglas que hacen que esto valga para cualquier web
+ * ## The two rules that make this work for any site
  *
- * **Un solo `@id`, el mismo en todas las páginas.** Es lo que le dice a Google
- * que las veinte páginas hablan de **un** negocio y no de veinte. Si se omite
- * —o si se compone con la URL de cada página, que es el descuido fácil— se
- * publican tantas entidades como páginas, y ninguna acumula la autoridad de las
- * demás. No es un detalle de implementación: es el motivo de que esto sea una
- * función del sitio y no de la página.
+ * **A single `@id`, the same on every page.** It's what tells Google that the
+ * twenty pages are about **one** business and not twenty. If it's omitted —or
+ * composed from each page's URL, which is the easy slip— as many entities as
+ * pages get published, and none of them accumulates the authority of the
+ * others. It isn't an implementation detail: it's why this is a site-level
+ * function and not a page-level one.
  *
- * **Un campo que no se sabe no se emite.** Un JSON-LD con campos vacíos es peor
- * que no tenerlo: `"telephone": ""` no es «no tengo teléfono», es una respuesta
- * mal dada, y los validadores la marcan. El mecanismo es `JSON.stringify`, que
- * **descarta las propiedades `undefined`** — así que los campos sueltos se
- * asignan directamente y desaparecen solos. Lo que no se puede dejar a eso son
- * los objetos y las listas anidados: `{ streetAddress: undefined }` sobrevive
- * como `{}`, y `[undefined]` como `[null]`. Esos se construyen aparte y se
- * omiten enteros, que es lo que hacen `direccionPostal()` y los filtros de más
- * abajo.
+ * **A field that isn't known isn't emitted.** A JSON-LD with empty fields is
+ * worse than none: `"telephone": ""` doesn't mean "I have no phone", it's a
+ * badly given answer, and validators flag it. The mechanism is
+ * `JSON.stringify`, which **drops `undefined` properties** — so loose fields
+ * are assigned directly and disappear on their own. What can't be left to that
+ * are nested objects and lists: `{ streetAddress: undefined }` survives as
+ * `{}`, and `[undefined]` as `[null]`. Those are built separately and omitted
+ * whole, which is what `addressSchema()` and the filters further down do.
  */
-import { CONTACTO, HORARIO, REDES, SITE, SITE_URL, TIPO_ENTIDAD, hrefTelefono } from "./config";
+import { CONTACT, ENTITY_TYPE, OPENING_HOURS, SITE, SITE_URL, SOCIAL, phoneHref } from "./config";
 
 /**
- * Si el tipo elegido es un **lugar** a ojos de schema.org.
+ * Whether the chosen type is a **place** in schema.org's eyes.
  *
- * `Person` no lo es, y ahí está la razón de que esto exista: coordenadas, mapa,
- * horario de apertura y zona de servicio son propiedades de un sitio físico o
- * de una organización, no de una persona. Emitírselas a una `Person` no da un
- * error visible —Google ignora lo que no encaja— pero publica una ficha que
- * afirma cosas que su tipo no admite, y eso es exactamente lo que un validador
- * reprocha.
+ * `Person` isn't, and that's the reason this exists: coordinates, map, opening
+ * hours and service area are properties of a physical place or of an
+ * organization, not of a person. Emitting them for a `Person` gives no visible
+ * error —Google ignores what doesn't fit— but it publishes a record that
+ * asserts things its type doesn't allow, and that's exactly what a validator
+ * complains about.
  *
- * Así que se filtran **aunque estén rellenas** en `CONTACTO` y `HORARIO`. Es
- * deliberado y es el caso real: quien cambia `TIPO_ENTIDAD` a `Person` después
- * de haber rellenado el config no tiene por qué acordarse de ir a vaciar tres
- * campos que ya no aplican.
+ * So they're filtered out **even if they're filled in** in `CONTACT` and
+ * `OPENING_HOURS`. It's deliberate and it's the real-world case: whoever
+ * switches `ENTITY_TYPE` to `Person` after filling in the config has no reason
+ * to remember to go and empty three fields that no longer apply.
  */
-const esLugar = TIPO_ENTIDAD !== "Person";
+const isPlace = ENTITY_TYPE !== "Person";
 
 /**
- * El `PostalAddress`, o `undefined` si no hay calle.
+ * The `PostalAddress`, or `undefined` if there's no street.
  *
- * Pide `direccion` y no se conforma con el CP y la ciudad por la misma razón
- * que `domicilioPostal()` en el config: media dirección no es una dirección.
+ * It requires `address` and doesn't settle for the postal code and city for
+ * the same reason as `postalAddress()` in the config: half an address isn't an
+ * address.
  *
- * **Es el único campo de lugar que no pasa por `esLugar`**, y la excepción
- * tiene dos mitades. La de schema.org: `address` es de las pocas propiedades de
- * sitio que una `Person` sí admite, así que filtrarla no arreglaría ninguna
- * ficha inválida. Y la que de verdad decide: la dirección **ya está publicada**
- * en el pie y en los legales en cuanto se rellena `CONTACTO.direccion`
- * (`Footer.astro`), así que callarla aquí no protegería nada — sería esconder
- * de Google un dato que está a la vista en todas las páginas. La decisión de no
- * publicar el domicilio se toma donde se puede tomar: dejando ese campo sin
- * rellenar, que es como viene.
+ * **It's the only place field that doesn't go through `isPlace`**, and the
+ * exception has two halves. The schema.org one: `address` is one of the few
+ * place properties a `Person` does accept, so filtering it wouldn't fix any
+ * invalid record. And the one that really decides: the address **is already
+ * published** in the footer and the legal pages as soon as `CONTACT.address`
+ * is filled in (`Footer.astro`), so leaving it out here wouldn't protect
+ * anything — it would be hiding from Google something that's visible on every
+ * page. The decision not to publish the address is made where it can be made:
+ * by leaving that field empty, which is how it ships.
  */
-function direccionPostal() {
-  if (!CONTACTO.direccion) return undefined;
+function addressSchema() {
+  if (!CONTACT.address) return undefined;
   return {
     "@type": "PostalAddress",
-    streetAddress: CONTACTO.direccion,
-    postalCode: CONTACTO.cp,
-    addressLocality: SITE.ciudad,
-    // El país no está en el config porque la plantilla es para autónomos
-    // españoles (es la decisión de la capa legal, en docs/contexto/legales.md).
-    // Una web de otro país cambia esta línea, y entonces también sus legales.
+    streetAddress: CONTACT.address,
+    postalCode: CONTACT.postalCode,
+    addressLocality: SITE.city,
+    // The country isn't in the config because the template is for Spanish
+    // self-employed people (that's the legal layer's decision, in
+    // docs/context/legal.md). A site in another country changes this line, and
+    // then its legal pages too.
     addressCountry: "ES",
   };
 }
 
 /**
- * Los horarios en la forma que espera schema.org.
+ * The opening hours in the shape schema.org expects.
  *
- * Es el único sitio donde `HORARIO` se lee, y devuelve `undefined` —no `[]`—
- * porque una lista vacía **sí sobrevive** a `JSON.stringify` y se publicaría
- * como `"openingHoursSpecification": []`, que es afirmar que el negocio no abre
- * ningún día. Ver la cabecera: con las listas no basta el truco de `undefined`.
+ * It's the only place `OPENING_HOURS` is read, and it returns `undefined` —not
+ * `[]`— because an empty list **does survive** `JSON.stringify` and would be
+ * published as `"openingHoursSpecification": []`, which asserts the business
+ * doesn't open on any day. See the header: with lists the `undefined` trick
+ * isn't enough.
  */
-function horarios() {
-  if (!esLugar || HORARIO.length === 0) return undefined;
-  return HORARIO.map((tramo) => ({
+function openingHours() {
+  if (!isPlace || OPENING_HOURS.length === 0) return undefined;
+  return OPENING_HOURS.map((slot) => ({
     "@type": "OpeningHoursSpecification",
-    dayOfWeek: tramo.dias,
-    opens: tramo.abre,
-    closes: tramo.cierra,
+    dayOfWeek: slot.days,
+    opens: slot.opens,
+    closes: slot.closes,
   }));
 }
 
 /**
- * Los perfiles públicos, para el `sameAs`.
+ * The public profiles, for `sameAs`.
  *
- * El filtro no es defensivo: `REDES` es un `Record` cuyos valores pueden ser
- * `undefined` porque las redes se entregan comentadas, y una red a medio
- * rellenar saldría como `"sameAs": [null]`. Y la lista vacía se convierte en
- * `undefined` por lo mismo que en `horarios()`.
+ * The filter isn't defensive: `SOCIAL` is a `Record` whose values can be
+ * `undefined` because the networks ship commented out, and a half-filled one
+ * would come out as `"sameAs": [null]`. And the empty list becomes `undefined`
+ * for the same reason as in `openingHours()`.
  */
-function perfiles() {
-  const urls = Object.values(REDES).filter((url): url is string => Boolean(url));
+function profiles() {
+  const urls = Object.values(SOCIAL).filter((url): url is string => Boolean(url));
   return urls.length > 0 ? urls : undefined;
 }
 
 /**
- * El JSON-LD listo para imprimir dentro de un `<script type="application/ld+json">`.
+ * The JSON-LD ready to print inside a `<script type="application/ld+json">`.
  *
- * Devuelve una cadena y no el objeto a propósito: el escapado de `<` es parte
- * de emitirlo con seguridad, y dejarlo en manos de quien lo imprima es dejar
- * abierto el único agujero que esto tiene. Un `<` dentro de un valor —el
- * `</script>` de un texto pegado en `SITE.descripcion`— cerraría la etiqueta
- * antes de tiempo y el resto del JSON se interpretaría como HTML.
+ * It returns a string and not the object on purpose: escaping `<` is part of
+ * emitting it safely, and leaving that to whoever prints it leaves open the one
+ * hole this has. A `<` inside a value —the `</script>` of some text pasted
+ * into `SITE.description`— would close the tag early and the rest of the JSON
+ * would be parsed as HTML.
  *
- * @param imagen URL absoluta de la imagen de la ficha (la misma del Open
- * Graph). Sin ella el campo no se emite, igual que los demás.
+ * @param image Absolute URL of the record's image (the same as the Open
+ * Graph one). Without it the field isn't emitted, like the rest.
  */
-export function datosEstructurados(imagen?: string): string {
-  const entidad = {
+export function structuredData(image?: string): string {
+  const entity = {
     "@context": "https://schema.org",
-    "@type": TIPO_ENTIDAD,
-    // Absoluto y constante: ver la cabecera. El fragmento `#entidad` lo
-    // distingue de la URL de la portada, que es una página y no el negocio.
+    "@type": ENTITY_TYPE,
+    // Absolute and constant: see the header. The `#entidad` fragment tells it
+    // apart from the home page URL, which is a page and not the business.
     "@id": `${SITE_URL}/#entidad`,
-    name: SITE.nombre,
-    // Solo si de verdad es otro nombre. Repetirlo le dice a Google que el
-    // negocio se conoce también por... exactamente lo mismo.
-    alternateName: SITE.nombreCorto === SITE.nombre ? undefined : SITE.nombreCorto,
-    description: SITE.descripcion,
+    name: SITE.name,
+    // Only if it really is a different name. Repeating it tells Google the
+    // business is also known as... exactly the same thing.
+    alternateName: SITE.shortName === SITE.name ? undefined : SITE.shortName,
+    description: SITE.description,
     url: `${SITE_URL}/`,
-    image: imagen,
-    email: CONTACTO.email,
-    // En E.164, que es lo que pide schema.org: el `tel:` ya lo normaliza, y así
-    // el número sigue viviendo en un solo sitio del config.
-    telephone: hrefTelefono()?.replace(/^tel:/, ""),
-    address: direccionPostal(),
+    image,
+    email: CONTACT.email,
+    // In E.164, which is what schema.org asks for: the `tel:` already
+    // normalizes it, and that way the number still lives in one place in the
+    // config.
+    telephone: phoneHref()?.replace(/^tel:/, ""),
+    address: addressSchema(),
     geo:
-      esLugar && CONTACTO.coords
+      isPlace && CONTACT.coords
         ? {
             "@type": "GeoCoordinates",
-            latitude: CONTACTO.coords.lat,
-            longitude: CONTACTO.coords.lng,
+            latitude: CONTACT.coords.lat,
+            longitude: CONTACT.coords.lng,
           }
         : undefined,
-    hasMap: esLugar ? CONTACTO.mapsUrl : undefined,
-    openingHoursSpecification: horarios(),
-    // La zona que se atiende. Va con `esLugar` porque `areaServed` tampoco es
-    // una propiedad de `Person` en schema.org, aunque sea justo el campo que
-    // una persona sin local querría decir («trabajo en Zaragoza»). Para eso,
-    // una `Person` tiene la `description`, que es texto libre.
-    areaServed: esLugar && SITE.ciudad ? { "@type": "City", name: SITE.ciudad } : undefined,
-    sameAs: perfiles(),
+    hasMap: isPlace ? CONTACT.mapsUrl : undefined,
+    openingHoursSpecification: openingHours(),
+    // The area served. It goes with `isPlace` because `areaServed` isn't a
+    // `Person` property in schema.org either, even though it's exactly the
+    // field a person without premises would want to state ("I work in
+    // Zaragoza"). For that, a `Person` has `description`, which is free text.
+    areaServed: isPlace && SITE.city ? { "@type": "City", name: SITE.city } : undefined,
+    sameAs: profiles(),
   };
 
-  return JSON.stringify(entidad).replace(/</g, "\\u003c");
+  return JSON.stringify(entity).replace(/</g, "\\u003c");
 }

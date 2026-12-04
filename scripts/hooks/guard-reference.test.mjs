@@ -1,12 +1,13 @@
 // @ts-check
 /**
- * El freno de la referencia, probado por su seam: el JSON que Claude Code le
- * pasa por la entrada estándar y el código con el que sale (2 bloquea, 0 deja
- * pasar). El porqué del hook, en su cabecera y en la sección `ANDAMIO
- * TEMPORAL` de `AGENTS.md`; se borra con ella al estrenar la plantilla.
+ * The reference brake, tested through its seam: the JSON Claude Code passes it
+ * on standard input and the code it exits with (2 blocks, 0 lets through). The
+ * why of the hook is in its header and in the `TEMPORARY SCAFFOLDING` section of
+ * `AGENTS.md`; it is deleted along with that section when starting a new site
+ * from the template.
  *
- * La referencia es un directorio inventado: el hook solo compara texto, así
- * que no hace falta que exista, y ninguna prueba escribe en él.
+ * The reference is a made-up directory: the hook only compares text, so it
+ * doesn't need to exist, and no test writes to it.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -15,53 +16,54 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-const HOOK = join(import.meta.dirname, "guard-referencia.sh");
-const REF = "/srv/referencia-de-prueba/web";
+const HOOK = join(import.meta.dirname, "guard-reference.sh");
+const REF = "/srv/test-reference/web";
 
 /**
- * Corre el hook con `comando` como el Bash que el agente quiere ejecutar.
- * `env` sustituye por completo a `PORTFOLIO_REF_PATH` y `CLAUDE_PROJECT_DIR`:
- * lo que no se pase, no existe, para que el entorno de quien corre las pruebas
- * no cambie el resultado.
- * @param {string} comando
+ * Runs the hook with `command` as the Bash the agent wants to run.
+ * `env` fully replaces `PORTFOLIO_REF_PATH` and `CLAUDE_PROJECT_DIR`: whatever
+ * isn't passed doesn't exist, so the environment of whoever runs the tests
+ * can't change the result.
+ * @param {string} command
  * @param {{ PORTFOLIO_REF_PATH?: string, CLAUDE_PROJECT_DIR?: string }} env
  */
-function hook(comando, env) {
+function hook(command, env) {
   const { PORTFOLIO_REF_PATH: _ref, CLAUDE_PROJECT_DIR: _dir, ...base } = process.env;
   const r = spawnSync(HOOK, {
-    input: JSON.stringify({ tool_input: { command: comando } }),
+    input: JSON.stringify({ tool_input: { command } }),
     env: { ...base, ...env },
     encoding: "utf8",
   });
   return r.status;
 }
 
-const conRef = { PORTFOLIO_REF_PATH: REF };
+const withRef = { PORTFOLIO_REF_PATH: REF };
 
-void test("bloquea una escritura sobre la ruta de la referencia", () => {
-  assert.equal(hook(`rm -rf ${REF}/dist`, conRef), 2);
+void test("blocks a write to the reference path", () => {
+  assert.equal(hook(`rm -rf ${REF}/dist`, withRef), 2);
 });
 
-void test("deja pasar una lectura de la referencia", () => {
-  assert.equal(hook(`cat ${REF}/package.json`, conRef), 0);
+void test("lets a read of the reference through", () => {
+  assert.equal(hook(`cat ${REF}/package.json`, withRef), 0);
 });
 
-void test("bloquea una escritura que nombra la referencia por su variable", () => {
-  // Es la forma en que la nombran los documentos, así que es la que escribe
-  // un agente: el texto del comando no contiene la ruta, solo la variable.
-  assert.equal(hook('touch "$PORTFOLIO_REF_PATH/x"', conRef), 2);
-  assert.equal(hook("git -C ${PORTFOLIO_REF_PATH} commit -m x", conRef), 2);
+void test("blocks a write that names the reference by its variable", () => {
+  // It's how the docs name it, so it's what an agent writes: the command text
+  // doesn't contain the path, only the variable.
+  assert.equal(hook('touch "$PORTFOLIO_REF_PATH/x"', withRef), 2);
+  assert.equal(hook("git -C ${PORTFOLIO_REF_PATH} commit -m x", withRef), 2);
 });
 
-void test("deja pasar una lectura que nombra la referencia por su variable", () => {
-  assert.equal(hook('ls "$PORTFOLIO_REF_PATH/src"', conRef), 0);
+void test("lets through a read that names the reference by its variable", () => {
+  assert.equal(hook('ls "$PORTFOLIO_REF_PATH/src"', withRef), 0);
 });
 
 /**
- * Un directorio temporal que se borra al acabar, se pase o no la prueba.
+ * A temporary directory that is deleted at the end, whether the test passes or
+ * not.
  * @param {(dir: string) => void} fn
  */
-function enTemporal(fn) {
+function inTempDir(fn) {
   const dir = mkdtempSync(join(tmpdir(), "guard-"));
   try {
     fn(dir);
@@ -70,46 +72,47 @@ function enTemporal(fn) {
   }
 }
 
-/** @param {string} proyecto */
-function escribeLocal(proyecto) {
-  mkdirSync(join(proyecto, ".claude"), { recursive: true });
+/** @param {string} project */
+function writeLocalSettings(project) {
+  mkdirSync(join(project, ".claude"), { recursive: true });
   writeFileSync(
-    join(proyecto, ".claude", "settings.local.json"),
+    join(project, ".claude", "settings.local.json"),
     JSON.stringify({ env: { PORTFOLIO_REF_PATH: REF } }),
   );
 }
 
-void test("sin ruta configurada no hay nada que proteger y todo pasa", () => {
-  enTemporal((vacio) => {
-    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: vacio }), 0);
+void test("with no path configured there is nothing to protect and everything passes", () => {
+  inTempDir((empty) => {
+    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: empty }), 0);
   });
 });
 
-void test("sin la variable, lee la ruta del settings.local.json del proyecto", () => {
-  enTemporal((proyecto) => {
-    escribeLocal(proyecto);
-    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: proyecto }), 2);
-    assert.equal(hook(`cat ${REF}/package.json`, { CLAUDE_PROJECT_DIR: proyecto }), 0);
+void test("without the variable, reads the path from the project's settings.local.json", () => {
+  inTempDir((project) => {
+    writeLocalSettings(project);
+    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: project }), 2);
+    assert.equal(hook(`cat ${REF}/package.json`, { CLAUDE_PROJECT_DIR: project }), 0);
   });
 });
 
-void test("desde un worktree, lee el settings.local.json de la copia principal", () => {
-  // Es donde se extrae —cada ticket va en un worktree— y donde el fichero
-  // local no está: es de la copia principal y git no lo lleva al worktree.
-  enTemporal((dir) => {
-    const principal = join(dir, "principal");
-    const arbol = join(principal, ".claude", "worktrees", "ticket");
+void test("from a worktree, reads the main checkout's settings.local.json", () => {
+  // It's where extraction happens —every ticket goes in a worktree— and where
+  // the local file isn't: it belongs to the main checkout and git doesn't
+  // carry it into the worktree.
+  inTempDir((dir) => {
+    const main = join(dir, "main");
+    const worktree = join(main, ".claude", "worktrees", "ticket");
     const git = (/** @type {string[]} */ ...args) =>
-      spawnSync("git", ["-c", "user.name=prueba", "-c", "user.email=prueba@ejemplo.com", ...args], {
-        cwd: principal,
+      spawnSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], {
+        cwd: main,
         encoding: "utf8",
       });
-    mkdirSync(principal);
+    mkdirSync(main);
     git("init", "-q");
-    git("commit", "-q", "--allow-empty", "-m", "inicio");
-    assert.equal(git("worktree", "add", "-q", arbol).status, 0);
-    escribeLocal(principal);
+    git("commit", "-q", "--allow-empty", "-m", "init");
+    assert.equal(git("worktree", "add", "-q", worktree).status, 0);
+    writeLocalSettings(main);
 
-    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: arbol }), 2);
+    assert.equal(hook(`rm -rf ${REF}/dist`, { CLAUDE_PROJECT_DIR: worktree }), 2);
   });
 });

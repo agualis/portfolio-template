@@ -1,91 +1,92 @@
 ---
 /*
- * Pie: contacto, redes, rutas secundarias y aviso de copyright.
+ * Footer: contact, social profiles, secondary routes and copyright notice.
  *
- * Todo sale de config.ts, y todo es condicional. Esa es la parte que importa:
- * la plantilla no sabe si el sitio tiene teléfono, local físico o Instagram, y
- * un pie que imprime el rótulo «Dirección» sobre un hueco vacío queda peor que
- * uno que simplemente no lo trae. La regla aquí es que un dato que falta no
- * deja rastro.
+ * Everything comes from config.ts, and everything is conditional. That's the
+ * part that matters: the template doesn't know whether the site has a phone,
+ * physical premises or Instagram, and a footer that prints the label
+ * "Dirección" over an empty gap looks worse than one that simply doesn't have
+ * it. The rule here is that a missing piece of data leaves no trace.
  */
-import EnlaceExterno from "./EnlaceExterno.astro";
-import { CONTACTO, NAV, REDES, RUTAS_EXTRA, SITE, hrefTelefono, localidadPostal } from "../config";
+import ExternalLink from "./ExternalLink.astro";
+import { CONTACT, EXTRA_ROUTES, NAV, SITE, SOCIAL, phoneHref, postalLocality } from "../config";
 
-const anio = new Date().getFullYear();
-// `telefonoHref` y no `telefono`: lo que guarda es el `tel:`, y el número
-// legible vive en `CONTACTO.telefono`. Los dos se usan en la misma línea.
-const telefonoHref = hrefTelefono();
+const year = new Date().getFullYear();
+// `telHref` and not `phone`: what it holds is the `tel:` link, and the
+// readable number lives in `CONTACT.phone`. Both are used on the same line.
+const telHref = phoneHref();
 
-// En plano de verdad: los hijos de NAV se intercalan tras su padre en vez de
-// quedarse fuera. Son justo las páginas más profundas —las que cuesta más
-// encontrar desde el menú— y dejarlas sin enlazar vacía el único motivo por el
-// que el pie repite la navegación.
-const paginas = NAV.flatMap((item) => [item, ...(item.hijos ?? [])]);
+// Truly flat: NAV's children are interleaved after their parent instead of
+// being left out. They're precisely the deepest pages —the hardest to find
+// from the menu— and leaving them unlinked defeats the only reason the footer
+// repeats the navigation.
+const pages = NAV.flatMap((item) => [item, ...(item.children ?? [])]);
 
-// Las redes se recorren en vez de escribirse una a una, para que añadir una sea
-// una línea en config.ts y no un bloque de HTML aquí. Se filtran las que están
-// declaradas pero sin URL (comentadas o a medio rellenar).
-const redes = Object.entries(REDES).filter((entrada): entrada is [string, string] =>
-  Boolean(entrada[1]),
+// The networks are iterated instead of written one by one, so adding one is a
+// line in config.ts and not a block of HTML here. The ones declared without a
+// URL (commented out or half filled in) are filtered out.
+const socialLinks = Object.entries(SOCIAL).filter((entry): entry is [string, string] =>
+  Boolean(entry[1]),
 );
 
-// El CP sin calle no dice nada útil, y la ciudad sola tampoco es una dirección
-// postal: la segunda línea solo tiene sentido si hay una primera. La compone
-// config.ts porque los legales la necesitan igual, en otro formato.
-const hayDireccion = Boolean(CONTACTO.direccion);
-const lineaLocalidad = localidadPostal();
+// The postal code without a street says nothing useful, and the city alone
+// isn't a postal address either: the second line only makes sense if there's a
+// first one. config.ts composes it because the legal pages need it too, in
+// another format.
+const hasAddress = Boolean(CONTACT.address);
+const localityLine = postalLocality();
 ---
 
-<footer class="pie">
-  <div class="contenedor pie__inner">
-    <div class="pie__bloque">
-      <h2 class="pie__titulo">Contacto</h2>
-      <address class="pie__contacto">
-        <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>
-        {telefonoHref && <a href={telefonoHref}>{CONTACTO.telefono}</a>}
-        {hayDireccion && (
+<footer class="footer">
+  <div class="container footer__inner">
+    <div class="footer__block">
+      <h2 class="footer__title">Contacto</h2>
+      <address class="footer__contact">
+        <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+        {telHref && <a href={telHref}>{CONTACT.phone}</a>}
+        {hasAddress && (
           <span>
-            {CONTACTO.direccion}
-            {lineaLocalidad && (
+            {CONTACT.address}
+            {localityLine && (
               <>
                 <br />
-                {lineaLocalidad}
+                {localityLine}
               </>
             )}
           </span>
         )}
-        {CONTACTO.mapsUrl && <EnlaceExterno href={CONTACTO.mapsUrl}>Cómo llegar</EnlaceExterno>}
+        {CONTACT.mapsUrl && <ExternalLink href={CONTACT.mapsUrl}>Cómo llegar</ExternalLink>}
       </address>
     </div>
 
-    {redes.length > 0 && (
-      <div class="pie__bloque">
-        <h2 class="pie__titulo">Redes</h2>
-        <ul class="pie__lista">
-          {redes.map(([nombre, url]) => (
+    {socialLinks.length > 0 && (
+      <div class="footer__block">
+        <h2 class="footer__title">Redes</h2>
+        <ul class="footer__list">
+          {socialLinks.map(([name, url]) => (
             <li>
-              {/* La clave de config.ts en minúsculas es la etiqueta; la
-                    mayúscula la pone el CSS, para no escribir el nombre de la
-                    red una segunda vez. */}
-              <EnlaceExterno href={url}>
-                <span class="pie__red">{nombre}</span>
-              </EnlaceExterno>
+              {/* The lowercase key from config.ts is the label; the CSS
+                    capitalizes it, so the network's name isn't written a
+                    second time. */}
+              <ExternalLink href={url}>
+                <span class="footer__social">{name}</span>
+              </ExternalLink>
             </li>
           ))}
         </ul>
       </div>
     )}
 
-    <nav class="pie__bloque" aria-label="Mapa del sitio">
-      <h2 class="pie__titulo">{SITE.nombreCorto}</h2>
-      <ul class="pie__lista">
+    <nav class="footer__block" aria-label="Mapa del sitio">
+      <h2 class="footer__title">{SITE.shortName}</h2>
+      <ul class="footer__list">
         {
-          /* Sin jerarquía y con los hijos incluidos: es la última oportunidad
-             de encontrar una página para quien ha bajado hasta el final sin dar
-             con ella en el menú. */
-          paginas.map((pagina) => (
+          /* No hierarchy and with the children included: it's the last chance
+             to find a page for someone who has scrolled all the way down
+             without finding it in the menu. */
+          pages.map((page) => (
             <li>
-              <a href={pagina.href}>{pagina.texto}</a>
+              <a href={page.href}>{page.text}</a>
             </li>
           ))
         }
@@ -93,16 +94,16 @@ const lineaLocalidad = localidadPostal();
     </nav>
   </div>
 
-  <div class="pie__abajo">
-    <div class="contenedor pie__abajo-inner">
+  <div class="footer__bottom">
+    <div class="container footer__bottom-inner">
       <p>
-        © {anio} {SITE.nombre}
+        © {year} {SITE.name}
       </p>
-      {RUTAS_EXTRA.length > 0 && (
-        <ul class="pie__legal">
-          {RUTAS_EXTRA.map((ruta) => (
+      {EXTRA_ROUTES.length > 0 && (
+        <ul class="footer__legal">
+          {EXTRA_ROUTES.map((route) => (
             <li>
-              <a href={ruta.href}>{ruta.texto}</a>
+              <a href={route.href}>{route.text}</a>
             </li>
           ))}
         </ul>
@@ -112,55 +113,55 @@ const lineaLocalidad = localidadPostal();
 </footer>
 
 <style>
-  .pie {
+  .footer {
     margin-top: 3rem;
-    border-top: 1px solid var(--linea);
+    border-top: 1px solid var(--border);
     font-size: 0.9375rem;
   }
-  /* Las columnas se acomodan solas al número de bloques que haya: con redes
-     sin declarar son dos, no un hueco. */
-  .pie__inner {
+  /* The columns adapt on their own to the number of blocks there are: with no
+     social profiles declared there are two, not a gap. */
+  .footer__inner {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
     gap: 2rem;
     padding-block: 2.5rem 2rem;
   }
-  .pie__titulo {
+  .footer__title {
     font-size: 1rem;
     margin-block: 0 0.75rem;
   }
 
-  .pie__contacto,
-  .pie__lista {
+  .footer__contact,
+  .footer__list {
     display: grid;
     gap: 0.25rem;
     justify-items: start;
   }
-  .pie__contacto {
+  .footer__contact {
     font-style: normal;
   }
-  .pie__lista {
+  .footer__list {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  /* Altura de pulsación cómoda en los enlaces apilados del pie, que es donde
-     más se falla al tocar con el pulgar. */
-  .pie__contacto > *,
-  .pie__lista a {
+  /* Comfortable tap height on the footer's stacked links, which is where
+     thumbs miss the most. */
+  .footer__contact > *,
+  .footer__list a {
     display: inline-block;
     padding-block: 0.25rem;
   }
-  .pie__red {
+  .footer__social {
     text-transform: capitalize;
   }
 
-  .pie__abajo {
-    border-top: 1px solid var(--linea);
+  .footer__bottom {
+    border-top: 1px solid var(--border);
     font-size: 0.875rem;
-    color: var(--tinta-suave);
+    color: var(--ink-muted);
   }
-  .pie__abajo-inner {
+  .footer__bottom-inner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -168,10 +169,10 @@ const lineaLocalidad = localidadPostal();
     gap: 0.5rem 1.5rem;
     padding-block: 1rem;
   }
-  .pie__abajo p {
+  .footer__bottom p {
     margin: 0;
   }
-  .pie__legal {
+  .footer__legal {
     list-style: none;
     display: flex;
     flex-wrap: wrap;

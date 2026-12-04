@@ -1,14 +1,14 @@
 ---
 /*
- * Enlace que sale del sitio, con lo que un enlace así necesita siempre.
+ * A link that leaves the site, with what such a link always needs.
  *
- * Existe para que la regla se escriba una vez y no se pueda olvidar en el
- * tercero: `rel="noopener"` (que la página de destino no pueda tocar la
- * nuestra por `window.opener`) y el aviso de que se abre en otra pestaña.
+ * It exists so the rule is written once and can't be forgotten on the third
+ * one: `rel="noopener"` (so the destination page can't touch ours through
+ * `window.opener`) and the notice that it opens in another tab.
  *
- * El aviso va en texto oculto y no en el atributo `title`: los lectores de
- * pantalla no anuncian de forma fiable que un enlace cambia de pestaña, y
- * perder el contexto del sitio sin que nadie te lo haya dicho desorienta.
+ * The notice goes in hidden text and not in the `title` attribute: screen
+ * readers don't reliably announce that a link changes tab, and losing the
+ * site's context without anyone telling you is disorienting.
  */
 interface Props {
   href: string;

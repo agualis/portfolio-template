@@ -1,96 +1,100 @@
 /**
- * La imagen con la que se comparte el sitio cuando una página no trae la suya.
+ * The image the site is shared with when a page doesn't bring its own.
  *
- * ## Por qué esto es un fichero y no un campo de `config.ts`
+ * ## Why this is a file and not a field in `config.ts`
  *
- * Porque **no puede** estar ahí, y conviene saberlo antes de intentar moverlo:
- * `src/config.ts` se importa desde `astro.config.mjs` y desde
- * `scripts/check.mjs`, o sea que lo evalúa Node a secas, sin Astro delante. Un
- * `import og from "./assets/og.jpg"` en ese fichero rompería las dos cosas —
- * Node no sabe importar un `.jpg`— y el fallo saldría en la puerta de calidad,
- * lejos de la causa. Aquí no pasa: de este módulo solo tira `BaseLayout`, que
- * sí corre dentro del build.
+ * Because it **can't** be there, and it's worth knowing before trying to move
+ * it: `src/config.ts` is imported from `astro.config.mjs` and from
+ * `scripts/check.mjs`, which means plain Node evaluates it, with no Astro in
+ * front. An `import og from "./assets/og.jpg"` in that file would break both —
+ * Node can't import a `.jpg`— and the failure would surface in the quality
+ * gate, far from its cause. Here it doesn't happen: only `BaseLayout` pulls
+ * from this module, and that does run inside the build.
  *
- * ## La plantilla nace **sin** imagen, y eso es la decisión
+ * ## The template ships **without** an image, and that's the decision
  *
- * El issue #10 tenía que decidirlo y lo decide así: se entrega el cableado, no
- * la imagen. Dos razones, y la segunda es la que pesa:
+ * Issue #10 had to decide it and decides it like this: the wiring ships, the
+ * image doesn't. Two reasons, and the second is the one that weighs:
  *
- * - La plantilla no trae diseño (AGENTS.md), y una imagen de compartir es
- *   diseño: tipografía, color y un logotipo que todavía no existe.
- * - Una imagen de relleno que alguien se olvida de sustituir **se publica**, y
- *   se publica en el sitio donde más se ve: la tarjeta de WhatsApp y de
- *   LinkedIn, que es lo primero que mira quien recibe el enlace. Es el mismo
- *   criterio que los opcionales de `config.ts`, donde los marcadores van
- *   comentados en vez de rellenos.
+ * - The template carries no design (AGENTS.md), and a share image is design:
+ *   typography, colour and a logo that doesn't exist yet.
+ * - A filler image that someone forgets to replace **gets published**, and it
+ *   gets published where it's most visible: the WhatsApp and LinkedIn card,
+ *   which is the first thing whoever receives the link looks at. It's the same
+ *   criterion as the optional fields in `config.ts`, where the placeholders
+ *   are commented out instead of filled in.
  *
- * Sin imagen, `BaseLayout` **no emite ni `og:image` ni `twitter:card`**, y la
- * tarjeta sale con título y descripción. Eso se ve bien. Lo que se ve mal es un
- * `og:image` apuntando a un fichero que no existe: las redes pintan un hueco
- * roto en vez de ignorar la etiqueta, y por eso no hay un respaldo «por si
- * acaso» (está en docs/contexto/config-y-layout.md desde el #4).
+ * Without an image, `BaseLayout` **emits neither `og:image` nor
+ * `twitter:card`**, and the card shows title and description. That looks fine.
+ * What looks bad is an `og:image` pointing to a file that doesn't exist: social
+ * networks render a broken gap instead of ignoring the tag, and that's why
+ * there's no "just in case" fallback (it's in
+ * docs/context/config-and-layout.md since #4).
  *
- * ## Cómo ponerla
+ * ## How to set it
  *
- * Deja el fichero en `src/assets/` —**no** en `public/`: lo que importa de
- * pasar por `src/` es que la imagen entra en el pipeline de `astro:assets`, se
- * optimiza y sale con hash en el nombre, que es lo que la hace cacheable para
- * siempre por la regla de `/_astro/*` de `public/_headers`— y cambia estas dos
- * líneas:
+ * Put the file in `src/assets/` —**not** in `public/`: what matters about going
+ * through `src/` is that the image enters the `astro:assets` pipeline, gets
+ * optimized and comes out with a hash in its name, which is what makes it
+ * cacheable forever under the `/_astro/*` rule in `public/_headers`— and change
+ * these two lines:
  *
  * ```ts
- * // import ogPorDefecto from "./assets/og.jpg";
- * export const IMAGEN_OG: ImageMetadata | undefined = undefined;
+ * // import defaultOg from "./assets/og.jpg";
+ * export const OG_IMAGE: ImageMetadata | undefined = undefined;
  * ```
  *
- * **Deja la anotación de tipo.** Sin ella el tipo de la constante cambia según
- * haya imagen o no, y la rama de `BaseLayout` que no se cumple pasa a ser
- * código muerto sin que nada avise — el mismo caso que
- * `WEB3FORMS_ACCESS_KEY`, explicado en `config.ts`.
+ * **Keep the type annotation.** Without it the constant's type changes
+ * depending on whether there's an image, and the `BaseLayout` branch that isn't
+ * taken becomes dead code with nothing warning you — the same case as
+ * `WEB3FORMS_ACCESS_KEY`, explained in `config.ts`.
  *
- * La medida de referencia es **1200 × 630**. Si solo hay una imagen más baja,
- * no se recorta ni se amplía: ver `ANCHO_OG`.
+ * The reference size is **1200 × 630**. If all you have is a shorter image,
+ * it's neither cropped nor upscaled: see `OG_WIDTH`.
  */
-// El tipo se importa en vez de usar el `ImageMetadata` global, y no es
-// cosmético: ese global lo declara `.astro/types.d.ts`, que **lo genera el
-// build**. Como `pnpm check` corre `lint` antes de `build`, en un árbol limpio
-// —el CI— el tipo no existe todavía y oxlint para con «'ImageMetadata' is an
-// 'error' type». En local pasa inadvertido porque `.astro/` ya está de un build
-// anterior: es la clase de fallo que solo aparece en CI.
+// The type is imported instead of using the global `ImageMetadata`, and it
+// isn't cosmetic: that global is declared by `.astro/types.d.ts`, which **is
+// generated by the build**. Since `pnpm check` runs `lint` before `build`, on
+// a clean tree —CI— the type doesn't exist yet and oxlint stops with
+// "'ImageMetadata' is an 'error' type". Locally it goes unnoticed because
+// `.astro/` is left over from a previous build: it's the kind of failure that
+// only shows up in CI.
 import type { ImageMetadata } from "astro";
 
-// import ogPorDefecto from "./assets/og.jpg";
-export const IMAGEN_OG: ImageMetadata | undefined = undefined;
+// import defaultOg from "./assets/og.jpg";
+export const OG_IMAGE: ImageMetadata | undefined = undefined;
 
 /**
- * Ancho al que se pide la imagen por defecto. Es **lo único** que se le pide.
+ * Width at which the default image is requested. It's **the only** thing
+ * requested of it.
  *
- * No se pide el alto, y es una decisión heredada de la web de referencia que
- * conviene no redescubrir: si el original no llega a los 630 px de alto
- * «ideales», exigirlos obliga a recortar la imagen o a ampliarla, y ampliar es
- * perder nitidez justo en la única imagen que la gente va a ver antes de entrar
- * en la web. Pidiendo solo el ancho, la proporción se respeta y la tarjeta sale
- * algo más baja: eso las redes lo encajan sin quejarse.
+ * The height isn't requested, and it's a decision inherited from the reference
+ * site that's best not rediscovered: if the original doesn't reach the
+ * "ideal" 630 px height, demanding it forces cropping or upscaling the image,
+ * and upscaling means losing sharpness in exactly the one image people will
+ * see before entering the site. Requesting only the width, the aspect ratio is
+ * kept and the card comes out a bit shorter: social networks handle that
+ * without complaint.
  *
- * Con Astro 7 la parte de ampliar ya no depende de nosotros —su servicio de
- * imágenes **no amplía nunca** (docs/contexto/astro-7.md)—, así que pedir un
- * alto que el original no da ahora recortaría. Misma conclusión, un motivo más.
+ * With Astro 7 the upscaling part no longer depends on us —its image service
+ * **never upscales** (docs/context/astro-7.md)—, so requesting a height the
+ * original doesn't have would now crop. Same conclusion, one more reason.
  */
-export const ANCHO_OG = 1200;
+export const OG_WIDTH = 1200;
 
 /**
- * Formato en el que se emite la imagen de compartir.
+ * Format the share image is emitted in.
  *
- * Es el único sitio del repo donde **no** se quiere el formato moderno. Astro
- * convierte a WebP por defecto, que es lo correcto para una imagen que se
- * pinta en la página; para una tarjeta social es un riesgo asimétrico: lo que
- * se gana son unos kilobytes en una imagen que el visitante no llega a
- * descargar —la piden los servidores de la red social, no el navegador— y lo
- * que se pierde, si el que la lee no entiende WebP, es la tarjeta entera. El
- * fallo además no se ve desde la web: todo correcto en `dist/`, y el enlace sale
- * sin imagen al pegarlo.
+ * It's the only place in the repo where the modern format is **not** wanted.
+ * Astro converts to WebP by default, which is right for an image painted on
+ * the page; for a social card it's an asymmetric risk: what you gain is a few
+ * kilobytes on an image the visitor never downloads —the social network's
+ * servers fetch it, not the browser— and what you lose, if whoever reads it
+ * doesn't understand WebP, is the whole card. The failure also can't be seen
+ * from the site: everything is fine in `dist/`, and the link shows up without
+ * an image when pasted.
  *
- * JPEG lo entiende todo, es lo que llevan hoy las tarjetas de medio internet y
- * aquí el peso no decide nada.
+ * JPEG is understood by everything, it's what half the internet's cards use
+ * today, and here the weight decides nothing.
  */
-export const FORMATO_OG = "jpeg";
+export const OG_FORMAT = "jpeg";

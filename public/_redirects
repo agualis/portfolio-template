@@ -1,42 +1,45 @@
-# Redirecciones. Cómo llega este fichero a Cloudflare, en la cabecera de
+# Redirects. How this file reaches Cloudflare, in the header of
 # wrangler.jsonc.
 #
-# Formato: `<origen> <destino> <código>`, una por línea. Límites documentados:
-# 2.000 redirecciones estáticas y 100 dinámicas, y 1.000 caracteres por línea.
+# Format: `<source> <destination> <code>`, one per line. Documented limits:
+# 2,000 static redirects and 100 dynamic ones, and 1,000 characters per line.
 #
-# Está vacío a propósito: una plantilla no sabe de qué URLs viejas viene la web
-# que nazca de ella. Se llena al migrar un dominio antiguo, y entonces solo
-# hacen falta las URLs cuyo slug NUEVO difiere del viejo o que ya no tienen
-# página propia; las que coinciden resuelven directas y no necesitan regla.
+# It's empty on purpose: a template doesn't know which old URLs the site
+# created from it comes from. It's filled in when migrating an old domain, and
+# then only the URLs whose NEW slug differs from the old one, or that no longer
+# have their own page, are needed; the ones that match resolve directly and
+# need no rule.
 #
 #   /slug-antiguo/        /slug-nuevo/   301
 #   /seccion-retirada/    /              301
 #
-# Los orígenes se escriben **con barra final**, porque el sitio va en
-# `trailingSlash: "always"` y así la URL antigua casa tal y como está indexada,
-# sin depender del redirect de barra final que hace Workers (que es un 307; está
-# explicado en wrangler.jsonc, junto a la opción que lo provoca).
+# Sources are written **with a trailing slash**, because the site uses
+# `trailingSlash: "always"` and that way the old URL matches exactly as it is
+# indexed, without depending on Workers' trailing slash redirect (which is a
+# 307; explained in wrangler.jsonc, next to the option that triggers it).
 
 
-# ── EL GOTCHA: las 301 entre dominios NO van aquí ───────────────────────────
+# ── THE GOTCHA: cross-domain 301s do NOT go here ────────────────────────────
 #
-# **`_redirects` solo enruta por PATH, no por hostname.** La documentación de
-# Cloudflare lo marca explícitamente como no soportado, en la tabla de
-# «Advanced redirects»: *Domain-level redirects → ❌*.
+# **`_redirects` only routes by PATH, not by hostname.** The Cloudflare docs
+# explicitly mark it as unsupported, in the "Advanced redirects" table:
+# *Domain-level redirects → ❌*.
 # https://developers.cloudflare.com/workers/static-assets/redirects/
 #
-# Y el modo de fallar es el malo: una línea que pretenda mandar `ejemplo.com` al
-# canónico `ejemplo.es` no da error, **no hace nada**, y el dominio viejo se
-# queda sirviendo una copia entera del sitio compitiendo con el bueno.
+# And the failure mode is the bad one: a line meant to send `ejemplo.com` to
+# the canonical `ejemplo.es` doesn't error, **it does nothing**, and the old
+# domain keeps serving a full copy of the site competing with the real one.
 #
-# Se resuelven con una **Redirect Rule de zona** en el panel de Cloudflare
-# (Rules → Redirect Rules), que sí ve el hostname. Es configuración del panel:
-# no hay fichero que la versione, así que su existencia se documenta en el ADR
-# de hosting (#12).
+# They're solved with a **zone Redirect Rule** in the Cloudflare dashboard
+# (Rules → Redirect Rules), which does see the hostname. It's dashboard
+# configuration: there's no file that versions it, so its existence is
+# documented in the hosting ADR (#12).
 #
-# Nótese la asimetría con `public/_headers`, que **sí** discrimina por hostname
-# y de ahí vive su regla de `noindex`. Dos ficheros del mismo formato y del
-# mismo directorio con dos alcances distintos: de ahí sale el error.
+# Note the asymmetry with `public/_headers`, which **does** discriminate by
+# hostname, and that's where its `noindex` rule comes from. Two files with the
+# same format in the same directory with two different scopes: that's where
+# the mistake comes from.
 #
-# El resto de lo que hay que saber el día del cutover —y en particular por qué
-# no se tocan los MX ni los nameservers— está en CONTEXT.md, «Cloudflare».
+# Everything else you need to know on cutover day —and in particular why the
+# MX records and nameservers aren't touched— is in docs/context/cloudflare.md,
+# "The domain cutover: what you don't touch".

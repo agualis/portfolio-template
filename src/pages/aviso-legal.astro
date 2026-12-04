@@ -1,65 +1,66 @@
 ---
 /*
- * Aviso legal: la información del artículo 10 de la LSSI-CE.
+ * Legal notice: the information required by article 10 of the LSSI-CE
+ * (Spain's e-commerce law).
  *
- * Ni un dato del titular escrito aquí. Todo sale de `TITULAR` y `CONTACTO` de
- * config.ts, que es lo que hace que los tres legales digan lo mismo: el fallo
- * clásico al copiar textos de otra web es que el NIF se actualiza en uno de los
- * tres y los otros dos siguen mintiendo durante años.
+ * Not a single piece of owner data is written here. Everything comes from
+ * `OWNER` and `CONTACT` in config.ts, which is what makes the three legal pages
+ * say the same thing: the classic failure when copying texts from another site
+ * is that the NIF gets updated in one of the three and the other two keep lying
+ * for years.
  *
- * Qué es esta capa y qué no es —punto de partida técnico, **no asesoramiento
- * legal**—, por qué no hay cookies y el gotcha de espaciado que condiciona cómo
- * se escribe esta prosa: `docs/contexto/legales.md`.
+ * What this layer is and isn't —a technical starting point, **not legal
+ * advice**—, why there are no cookies, and the spacing gotcha that shapes how
+ * this prose is written: `docs/context/legal.md`.
  */
-import PaginaLegal from "../layouts/PaginaLegal.astro";
-import { CONTACTO, SITE, SITE_URL, TITULAR, domicilioPostal } from "../config";
+import LegalPage from "../layouts/LegalPage.astro";
+import { CONTACT, OWNER, SITE, SITE_URL, postalAddress } from "../config";
 
-// El domicilio es opcional en esta plantilla (quien trabaja desde casa no
-// quiere publicarlo): sin dirección, la cláusula entera desaparece y no se
-// imprime «domicilio en undefined».
-const domicilio = domicilioPostal();
+// The address is optional in this template (someone working from home doesn't
+// want to publish it): without an address, the whole clause disappears and
+// "domicilio en undefined" isn't printed.
+const address = postalAddress();
 
-// `nombreComercial` viene igualado a `SITE.nombre` por defecto, que muchas
-// veces es ya el nombre fiscal. Repetirlo —«X, que opera bajo el nombre
-// comercial X»— no informa de nada: solo se menciona si de verdad difiere.
-const nombreComercial =
-  TITULAR.nombreComercial === TITULAR.nombre ? undefined : TITULAR.nombreComercial;
+// `tradeName` defaults to `SITE.name`, which is often already the legal name.
+// Repeating it —"X, que opera bajo el nombre comercial X"— says nothing: it's
+// only mentioned if it really differs.
+const tradeName = OWNER.tradeName === OWNER.name ? undefined : OWNER.tradeName;
 
-// La cláusula identificativa entera, puntuación incluida, en una sola
-// expresión: en la plantilla, el salto de línea que el formateador mete entre
-// una condicional y la coma siguiente se publica como espacio («Apellido , que
-// opera…»). El porqué completo y cómo comprobarlo, en docs/contexto/legales.md.
-const identificacion = [
-  `El titular de este sitio web es ${TITULAR.nombre}`,
-  nombreComercial ? `, que opera bajo el nombre comercial «${nombreComercial}»` : "",
-  `, con NIF ${TITULAR.nif}`,
-  domicilio ? ` y domicilio en ${domicilio}` : "",
+// The whole identification clause, punctuation included, in a single
+// expression: in the template, the line break the formatter inserts between a
+// conditional and the following comma is published as a space ("Apellido ,
+// que opera…"). The full why and how to check it, in docs/context/legal.md.
+const identification = [
+  `El titular de este sitio web es ${OWNER.name}`,
+  tradeName ? `, que opera bajo el nombre comercial «${tradeName}»` : "",
+  `, con NIF ${OWNER.taxId}`,
+  address ? ` y domicilio en ${address}` : "",
   ".",
 ].join("");
 ---
 
-<PaginaLegal
-  titulo="Aviso legal"
-  descripcion={`Aviso legal de ${SITE.nombre}: datos identificativos del titular, condiciones de uso y propiedad intelectual del sitio web.`}
+<LegalPage
+  title="Aviso legal"
+  description={`Aviso legal de ${SITE.name}: datos identificativos del titular, condiciones de uso y propiedad intelectual del sitio web.`}
 >
   <h2>1. Datos identificativos</h2>
   <p>
     En cumplimiento del deber de información recogido en el artículo 10 de la Ley 34/2002, de 11 de
     julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se
-    informa de los siguientes datos. {identificacion}
+    informa de los siguientes datos. {identification}
   </p>
   <p>
     La dirección de contacto del titular es
-    <a href={`mailto:${CONTACTO.email}`}>{CONTACTO.email}</a>, a la que puedes dirigir cualquier
+    <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>, a la que puedes dirigir cualquier
     comunicación relativa a este sitio web.
   </p>
 
   <h2>2. Objeto y ámbito de aplicación</h2>
   <p>
     Este aviso legal regula el uso del sitio web {SITE_URL} (en adelante, «el sitio web»), que
-    {TITULAR.nombre} pone a disposición de las personas usuarias para informar sobre su actividad y
-    sus servicios. El acceso y el uso del sitio web atribuyen la condición de persona usuaria e
-    implican la aceptación de las condiciones recogidas en este documento.
+    {OWNER.name} pone a disposición de las personas usuarias para informar sobre su actividad y sus
+    servicios. El acceso y el uso del sitio web atribuyen la condición de persona usuaria e implican
+    la aceptación de las condiciones recogidas en este documento.
   </p>
 
   <h2>3. Condiciones de uso</h2>
@@ -100,4 +101,4 @@ const identificacion = [
     <a href="/cookies/">política de cookies</a>, las dos enlazadas también desde el pie de cada
     página.
   </p>
-</PaginaLegal>
+</LegalPage>

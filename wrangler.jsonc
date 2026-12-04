@@ -1,61 +1,63 @@
-// Despliegue en Cloudflare. Lo publica `wrangler deploy` desde el CI (#6), sin
-// opciones en la línea de comandos: el destino y el comportamiento viven aquí.
+// Deployment to Cloudflare. It's published by `wrangler deploy` from CI (#6),
+// with no command-line options: the destination and the behaviour live here.
 //
-// **Aquí no hay Worker.** No hay `main` ni código que se ejecute por petición:
-// esto es un sitio estático servido por "Workers static assets". Se entra por
-// Workers y no por Pages porque Cloudflare **fusionó Pages dentro de Workers**:
-// `wrangler pages deploy` ya no hace lo que dice —lo anuncia por consola
-// («Delegating to the latest version of Cloudflare Pages, now part of
-// Cloudflare Workers»)— y solo el flag `--force` sigue ejecutando el Pages
-// clásico. Así que se entra directamente por el camino nuevo y no se usa
-// `--force`. El razonamiento completo está en el ADR-0004, en docs/adr/.
+// **There's no Worker here.** No `main` and no code running per request: this
+// is a static site served by "Workers static assets". It goes through Workers
+// and not Pages because Cloudflare **merged Pages into Workers**:
+// `wrangler pages deploy` no longer does what it says —it announces so on the
+// console ("Delegating to the latest version of Cloudflare Pages, now part of
+// Cloudflare Workers")— and only the `--force` flag still runs classic Pages.
+// So the site goes straight down the new path and `--force` isn't used. The
+// full reasoning is in ADR-0004, in docs/adr/.
 //
-// Lo que hacía dudar de ese camino, resuelto: **`public/_redirects` y
-// `public/_headers` funcionan de forma nativa en Workers static assets**, los
-// dos, igual que en Pages. Se copian literal de `public/` a `dist/` en el build
-// y Cloudflare los interpreta desde ahí; no hay que declararlos en este fichero
-// ni tocarlos. Qué hace cada uno y sus límites, en su propia cabecera.
+// What made that path look doubtful, resolved: **`public/_redirects` and
+// `public/_headers` work natively in Workers static assets**, both of them,
+// just like in Pages. They're copied verbatim from `public/` to `dist/` at
+// build time and Cloudflare interprets them from there; they don't need to be
+// declared in this file or touched. What each one does and its limits, in its
+// own header.
 {
-  // PLACEHOLDER. Se renombra al estrenar la plantilla (#11), junto con el
-  // `name` de package.json.
+  // PLACEHOLDER. Renamed when starting a new site from the template (#11),
+  // together with the `name` in package.json.
   //
-  // El valor está escrito para que moleste: si se despliega sin renombrar, el
-  // sitio sale publicado en `plantilla-sin-renombrar.<subdominio>.workers.dev`
-  // y se ve en la primera línea de la salida del CI. Un nombre verosímil
-  // —`portfolio`, `mi-web`— pasaría desapercibido, y el nombre del Worker es lo
-  // que no se puede cambiar después sin crear otro proyecto.
+  // The value is written to be annoying: if it's deployed without renaming,
+  // the site gets published at `plantilla-sin-renombrar.<subdomain>.workers.dev`
+  // and it shows on the first line of the CI output. A plausible name
+  // —`portfolio`, `my-site`— would go unnoticed, and the Worker name is what
+  // can't be changed later without creating another project.
   "name": "plantilla-sin-renombrar",
 
-  // Fija el comportamiento del runtime a la fecha en que se verificó esta
-  // config. Subirlo es una decisión, no mantenimiento rutinario.
+  // Pins the runtime behaviour to the date this config was verified. Bumping
+  // it is a decision, not routine maintenance.
   "compatibility_date": "2026-12-03",
 
   "assets": {
-    // Lo único que ata el Worker a la salida del build. Es el equivalente al
-    // `pages_build_output_dir` que llevaba la config de Pages, por si alguien
-    // llega con esa referencia; aquí va dentro de `assets` y no en la raíz.
+    // The only thing tying the Worker to the build output. It's the equivalent
+    // of the `pages_build_output_dir` the Pages config had, in case someone
+    // arrives with that reference; here it goes inside `assets` and not at the
+    // root.
     "directory": "./dist",
 
-    // El sitio se construye con `trailingSlash: "always"` y
-    // `build.format: "directory"` (astro.config.mjs), así que la URL canónica
-    // siempre acaba en "/". Esto es la otra mitad de esa decisión, la del lado
-    // del CDN: redirige /contacto → /contacto/ en vez de servir lo mismo en las
-    // dos URLs, que es lo que haría el "auto-trailing-slash" por defecto. Son
-    // una sola decisión en tres sitios (ADR-0001); si se cambia una, se revisan
-    // las tres.
+    // The site is built with `trailingSlash: "always"` and
+    // `build.format: "directory"` (astro.config.mjs), so the canonical URL
+    // always ends in "/". This is the other half of that decision, the CDN
+    // side: it redirects /contacto → /contacto/ instead of serving the same
+    // thing at both URLs, which is what the default "auto-trailing-slash"
+    // would do. They're a single decision in three places (ADR-0001); if one
+    // changes, all three get reviewed.
     //
-    // Letra pequeña que conviene saber antes de apoyarse en esto: ese redirect
-    // sale como **307**, no como 301. Está en la tabla de la documentación de
-    // Cloudflare y no hay opción para cambiarlo:
+    // Fine print worth knowing before relying on this: that redirect comes out
+    // as a **307**, not a 301. It's in the table in the Cloudflare docs and
+    // there's no option to change it:
     // https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/
-    // Por eso los orígenes de `_redirects` se escriben con barra final, y así
-    // las URLs con SEO real se sirven con el código que dice su regla.
+    // That's why the sources in `_redirects` are written with a trailing
+    // slash, so URLs with real SEO are served with the code their rule says.
     "html_handling": "force-trailing-slash",
 
-    // Busca un `dist/404.html`, que es exactamente lo que Astro emite desde
-    // `src/pages/404.astro` (ver la cabecera de esa página). Sin esta línea
-    // Workers devuelve su propia página de error genérica y la del proyecto se
-    // queda sin servir.
+    // Looks for a `dist/404.html`, which is exactly what Astro emits from
+    // `src/pages/404.astro` (see that page's header). Without this line
+    // Workers returns its own generic error page and the project's is never
+    // served.
     "not_found_handling": "404-page",
   },
 }

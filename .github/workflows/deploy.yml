@@ -1,35 +1,38 @@
-# Publica el sitio en Cloudflare con cada push a `main`. En la plantilla misma,
-# no: ahí solo corre la puerta de regresión (el porqué, junto a los pasos).
+# Publishes the site to Cloudflare on every push to `main`. Not in the template
+# itself, though: there only the regression gate runs (the why is next to the
+# steps).
 #
-# La idea entera del fichero es una: **`pnpm check:release` es la puerta**. Si
-# falla, el job muere ahí y no se publica nada. Corre la variante `--release`
-# —cobertura completa de rutas, avisos convertidos en fallos— y no `pnpm check`,
-# porque esta es la puerta de publicación y no la del commit; la tabla de qué
-# exige cada una está en AGENTS.md.
+# The whole idea of the file is one: **`pnpm check:release` is the gate**. If
+# it fails, the job dies there and nothing gets published. It runs the
+# `--release` variant —full route coverage, warnings turned into failures— and
+# not `pnpm check`, because this is the publication gate and not the commit
+# one; the table of what each one requires is in AGENTS.md.
 #
-# Los dos secretos que necesita (`CLOUDFLARE_API_TOKEN` y
-# `CLOUDFLARE_ACCOUNT_ID`), con los permisos exactos del token y de dónde se
-# saca cada uno, están documentados en el README. Es el paso que más fricción da
-# al estrenar la plantilla y no se deduce de este YAML.
-name: Despliegue
+# The two secrets it needs (`CLOUDFLARE_API_TOKEN` and
+# `CLOUDFLARE_ACCOUNT_ID`), with the token's exact permissions and where to get
+# each one, are documented in the README. It's the step with the most friction
+# when starting a new site from the template, and it can't be deduced from this
+# YAML.
+name: Deploy
 
 on:
   push:
     branches: [main]
-  # Para republicar sin tener que inventar un commit: un cambio en el panel de
-  # Cloudflare, o un despliegue que se canceló a medias.
+  # To republish without having to make up a commit: a change in the
+  # Cloudflare dashboard, or a deploy that was cancelled halfway.
   workflow_dispatch:
 
-# Dos pushes seguidos no se pisan desplegando a la vez. El grupo es fijo y no
-# lleva `github.ref` a propósito: solo hay una rama que despliega, y lo que se
-# quiere es que el deploy en vuelo se cancele cuando llega uno más nuevo.
+# Two pushes in a row don't step on each other deploying at the same time. The
+# group is fixed and doesn't include `github.ref` on purpose: only one branch
+# deploys, and what's wanted is for the in-flight deploy to be cancelled when a
+# newer one arrives.
 concurrency:
   group: deploy
   cancel-in-progress: true
 
-# Mínimo privilegio explícito. El job no escribe nada en el repo: solo lee el
-# código y habla con Cloudflare. Sin esta línea hereda lo que tenga configurado
-# el repositorio, que por defecto puede ser de escritura.
+# Explicit least privilege. The job writes nothing to the repo: it only reads
+# the code and talks to Cloudflare. Without this line it inherits whatever the
+# repository has configured, which by default may be write access.
 permissions:
   contents: read
 
@@ -39,22 +42,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # pnpm va ANTES de setup-node y no es cosmético: el `cache: pnpm` del paso
-      # siguiente necesita el binario en el PATH para preguntarle dónde está el
-      # store. Al revés, el cacheo falla.
+      # pnpm goes BEFORE setup-node and it isn't cosmetic: the `cache: pnpm` of
+      # the next step needs the binary on the PATH to ask it where the store
+      # is. The other way round, caching fails.
       #
-      # Sin `version:` a propósito: la versión sale del campo `packageManager`
-      # de package.json, que es la misma que usa cualquiera en local. Fijarla
-      # aquí además crea dos fuentes de verdad, y la acción aborta si discrepan.
+      # No `version:` on purpose: the version comes from the `packageManager`
+      # field in package.json, which is the same one anyone uses locally.
+      # Pinning it here as well creates two sources of truth, and the action
+      # aborts if they disagree.
       - uses: pnpm/action-setup@v6
 
-      # `cache: pnpm` va explícito porque desde setup-node v6 el cacheo
-      # automático solo cubre npm. Sin esta línea no hay error: se pierde la
-      # caché de pnpm **en silencio** y el CI sigue en verde, solo más lento.
-      # Un fallo que no avisa es la peor clase.
+      # `cache: pnpm` is explicit because since setup-node v6 automatic caching
+      # only covers npm. Without this line there's no error: the pnpm cache is
+      # lost **silently** and CI stays green, just slower. A failure that
+      # doesn't warn is the worst kind.
       #
-      # La versión de Node sale de `.nvmrc` y no se escribe aquí, por lo mismo
-      # que la de pnpm: una sola fuente de verdad.
+      # The Node version comes from `.nvmrc` and isn't written here, for the
+      # same reason as pnpm's: a single source of truth.
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -62,56 +66,58 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # En la plantilla misma no se publica, y estos tres `if` son lo que lo
-      # decide. La plantilla no es una web: no tiene secretos de Cloudflare, y
-      # `check:release` no puede pasar en ella **por construcción**, porque es
-      # precisamente el repo que no ha sustituido sus marcadores (el icono, #35).
-      # Sin esto `main` estaba en rojo permanente, y un rojo permanente es como
-      # se aprende a ignorar una puerta (#49).
+      # The template itself doesn't publish, and these three `if`s are what
+      # decide it. The template isn't a website: it has no Cloudflare secrets,
+      # and `check:release` can't pass in it **by construction**, because it is
+      # precisely the repo that hasn't replaced its placeholders (the icon,
+      # #35). Without this `main` was permanently red, and a permanent red is
+      # how people learn to ignore a gate (#49).
       #
-      # `is_template` y no el nombre del Worker, porque se apaga solo: un repo
-      # creado con «Use this template» NO es plantilla, así que hereda estos
-      # pasos funcionando y no hay nada que borrar al estrenarla.
+      # `is_template` and not the Worker name, because it switches itself off:
+      # a repo created with "Use this template" is NOT a template, so it
+      # inherits these steps working and there's nothing to delete when
+      # starting the new site.
       #
-      # Los `if` van en los PASOS y no en el job. Sobre todo para que la
-      # plantilla no se quede sin señal: en vez de la puerta de publicación,
-      # que no puede pasar, corre la de regresión sobre el `main` ya fusionado.
-      # Y por si algún día este workflow pasa a ser check requerido: un job
-      # saltado se reporta como «skipped» y las reglas de rama lo cuentan como
-      # aprobado (lo mismo que el `if` de Dependabot en pull-request.yml). El
-      # detalle, en docs/contexto/ci.md.
-      - name: Puerta de regresión (la plantilla no publica)
+      # The `if`s go on the STEPS and not on the job. Mainly so the template
+      # isn't left without a signal: instead of the publication gate, which
+      # can't pass, it runs the regression gate on the already-merged `main`.
+      # And in case this workflow ever becomes a required check: a skipped job
+      # is reported as "skipped" and branch rules count it as passing (same as
+      # the Dependabot `if` in pull-request.yml). The details, in
+      # docs/context/ci.md.
+      - name: Regression gate (the template doesn't publish)
         if: github.event.repository.is_template == true
         run: |
-          echo "::notice::Este repo es la plantilla: corre pnpm check y no se publica nada."
+          echo "::notice::This repo is the template: running pnpm check and publishing nothing."
           pnpm check
 
-      # La puerta, y el único paso cuyo sitio en el fichero es parte del
-      # contrato: va ANTES del despliegue y sin `continue-on-error`, así que su
-      # exit 1 mata el job con wrangler sin estrenar. Quien añada ahí un
-      # `continue-on-error` deja de tener una puerta.
-      - name: Puerta de publicación
+      # The gate, and the only step whose place in the file is part of the
+      # contract: it goes BEFORE the deploy and without `continue-on-error`, so
+      # its exit 1 kills the job before wrangler ever runs. Whoever adds a
+      # `continue-on-error` there no longer has a gate.
+      - name: Publication gate
         if: github.event.repository.is_template != true
         run: pnpm check:release
 
-      # Sitio estático sobre "Workers static assets", no sobre Pages. El
-      # comando no lleva ninguna opción a propósito: el destino, el 404 y el
-      # tratamiento de la barra final viven en `wrangler.jsonc`, que es el
-      # único sitio donde hay que mirar para saber qué se publica y cómo.
+      # Static site on "Workers static assets", not on Pages. The command has no
+      # options on purpose: the destination, the 404 and the trailing slash
+      # handling live in `wrangler.jsonc`, which is the only place to look to
+      # know what gets published and how.
       #
-      # `pnpm exec` y no `npx --yes wrangler@4`, por lo mismo que pnpm sale de
-      # `packageManager` y Node de `.nvmrc`: la versión se escribe una vez —en
-      # `devDependencies`, exacta— y aquí se usa la que se escribió. Con `@4`,
-      # la herramienta que publica se resolvía en cada ejecución a lo último del
-      # major. El porqué y lo que cuesta, medido, en docs/contexto/ci.md.
+      # `pnpm exec` and not `npx --yes wrangler@4`, for the same reason pnpm
+      # comes from `packageManager` and Node from `.nvmrc`: the version is
+      # written once —in `devDependencies`, exact— and here the written one is
+      # used. With `@4`, the publishing tool resolved on every run to the latest
+      # of the major. The why and what it costs, measured, in
+      # docs/context/ci.md.
       #
-      # La primera línea de la salida de este paso dice el nombre del Worker:
-      # si sigue siendo `plantilla-sin-renombrar`, es que nadie hizo el ritual
-      # de arranque y el sitio acaba de publicarse con ese nombre. En la
-      # plantilla misma no llega a pasar, ni dándole los secretos: el `if` es
-      # el mismo que el de la puerta de publicación, y los dos van juntos.
-      # Quitar solo este publicaría desde la plantilla sin puerta delante.
-      - name: Publicar en Cloudflare
+      # The first line of this step's output states the Worker name: if it is
+      # still `plantilla-sin-renombrar`, nobody went through the bootstrap ritual
+      # and the site has just been published under that name. In the template
+      # itself it can't happen, not even given the secrets: the `if` is the same
+      # as the publication gate's, and the two go together. Removing only this
+      # one would publish from the template with no gate in front.
+      - name: Publish to Cloudflare
         if: github.event.repository.is_template != true
         run: pnpm exec wrangler deploy
         env:

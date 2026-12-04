@@ -1,64 +1,65 @@
-# Cabeceras de respuesta. Cómo llega este fichero a Cloudflare y por qué se
-# entra por Workers static assets, en la cabecera de wrangler.jsonc.
+# Response headers. How this file reaches Cloudflare, and why the site goes
+# through Workers static assets, in the header of wrangler.jsonc.
 #
-# Formato: una línea con el patrón y debajo, indentadas, las cabeceras. Límite
-# documentado: 100 reglas, 2.000 caracteres por línea.
+# Format: one line with the pattern and, indented below it, the headers.
+# Documented limit: 100 rules, 2,000 characters per line.
 
 
-# ── Cacheado agresivo de los assets con hash ────────────────────────────────
+# ── Aggressive caching of hashed assets ─────────────────────────────────────
 #
-# Los ficheros de /_astro/ llevan hash en el nombre: si cambia el contenido,
-# cambia el nombre. Así que son cacheables para siempre sin riesgo de servir una
-# versión vieja, y es la regla con más efecto por línea de todo el repo. Sin
-# ella, un CDN que sirva con `max-age=0, must-revalidate` obliga al navegador a
-# revalidar cada imagen y cada hoja de estilo en cada visita, y se come un viaje
-# de ida y vuelta antes de poder pintar nada.
+# The files in /_astro/ carry a hash in their name: if the content changes, the
+# name changes. So they can be cached forever with no risk of serving a stale
+# version, and it's the rule with the most effect per line in the whole repo.
+# Without it, a CDN serving with `max-age=0, must-revalidate` forces the
+# browser to revalidate every image and every stylesheet on every visit, and
+# eats a round trip before it can paint anything.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
 
-# ── El host de staging no se indexa ─────────────────────────────────────────
+# ── The staging host isn't indexed ──────────────────────────────────────────
 #
-# El host de `workers.dev` sirve una copia completa del sitio. Si Google la
-# indexa, compite con el dominio real por sus propias palabras. Los `canonical`
-# ya apuntan al canónico (BaseLayout los compone con `SITE_URL`), pero esto lo
-# cierra del todo.
+# The `workers.dev` host serves a full copy of the site. If Google indexes it,
+# it competes with the real domain for its own keywords. The `canonical`s
+# already point to the canonical one (BaseLayout builds them from `SITE_URL`),
+# but this closes it off completely.
 #
-# **Lo que hace que esta regla valga para una plantilla son los dos
-# `:placeholder`**: un patrón de `_headers` puede llevar host absoluto —y es el
-# único de los dos ficheros que discrimina por hostname— pero escribir el host
-# literal exigiría conocer el nombre del proyecto y el subdominio de la cuenta,
-# que una plantilla no sabe. Con los placeholders la regla no tiene nada que
-# rellenar: casa con cualquier `<algo>.<algo>.workers.dev`, porque un
-# `:placeholder` para en el delimitador, que en el host es el punto.
+# **What makes this rule work for a template is the two `:placeholder`s**: a
+# `_headers` pattern can carry an absolute host —and it's the only one of the
+# two files that discriminates by hostname— but writing the literal host would
+# require knowing the project name and the account subdomain, which a template
+# doesn't know. With the placeholders the rule has nothing to fill in: it
+# matches any `<something>.<something>.workers.dev`, because a `:placeholder`
+# stops at the delimiter, which in the host is the dot.
 #
-# Es la receta de la documentación de Cloudflare, no un invento nuestro
-# («Prevent your workers.dev URLs showing in search results»):
+# It's the recipe from the Cloudflare docs, not something we made up
+# ("Prevent your workers.dev URLs showing in search results"):
 # https://developers.cloudflare.com/workers/static-assets/headers/
 #
-# Y lo importante: el `.workers.dev` del patrón es literal, así que **la regla
-# no sigue al dominio real en el cutover**. Esa es la razón de que se escriba
-# con host y no como `/*`: con `/*`, el día que el dominio bueno apunte aquí se
-# publicaría con `noindex` — un sitio invisible en Google que no rompe nada y
-# que nadie ve hasta que alguien pregunta por qué no sale.
+# And the important bit: the `.workers.dev` in the pattern is literal, so **the
+# rule doesn't follow the real domain at cutover**. That's the reason it's
+# written with a host and not as `/*`: with `/*`, the day the real domain
+# points here it would be published with `noindex` — a site invisible on
+# Google that breaks nothing and that nobody notices until someone asks why it
+# doesn't show up.
 #
-# Límite conocido, por si algún día no casa: son dos etiquetas antes de
-# `.workers.dev`, que es la forma del host de despliegue y la del ejemplo de
-# Cloudflare. Un host con una etiqueta más se queda fuera.
+# Known limit, in case it ever doesn't match: it's two labels before
+# `.workers.dev`, which is the shape of the deploy host and of Cloudflare's
+# example. A host with one more label is left out.
 https://:proyecto.:subdominio.workers.dev/*
   X-Robots-Tag: noindex
 
 
-# ── Plantilla comentada ─────────────────────────────────────────────────────
+# ── Commented-out template ──────────────────────────────────────────────────
 #
-# Va comentada y no con un valor de ejemplo por lo mismo que los opcionales de
-# src/config.ts: un marcador olvidado acaba publicado, y uno comentado
-# simplemente no existe.
+# It's commented out and not given an example value for the same reason as the
+# optional values in src/config.ts: a forgotten placeholder ends up published,
+# and a commented-out one simply doesn't exist.
 #
-# Si la web acaba sirviendo sus propias fuentes, no pueden ser `immutable` como
-# /_astro/*: no llevan hash en el nombre, así que al actualizar una el nombre
-# sería el mismo y los navegadores servirían la vieja durante un año. Un mes es
-# el término medio habitual.
+# If the site ends up serving its own fonts, they can't be `immutable` like
+# /_astro/*: they don't carry a hash in their name, so when one is updated the
+# name would stay the same and browsers would serve the old one for a year. A
+# month is the usual middle ground.
 #
 # /fuentes/*
 #   Cache-Control: public, max-age=2592000

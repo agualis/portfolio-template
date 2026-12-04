@@ -1,20 +1,20 @@
 ---
 /*
- * Portada: la única ruta de contenido que trae la plantilla — las otras cinco
- * (los tres legales, el contacto y el 404) son cableado, no contenido.
+ * Home page: the only content route the template ships — the other five (the
+ * three legal pages, contact and the 404) are wiring, not content.
  *
- * No es contenido, es la prueba de que el layout funciona y el punto por el que
- * se empieza a escribir. Su texto se sustituye entero al estrenar la plantilla
- * (#11); lo que conviene conservar es la forma: título por prop, nada de datos
- * del sitio escritos aquí.
+ * It isn't content, it's the proof that the layout works and the place where
+ * writing starts. Its text is replaced entirely when starting a new site from
+ * the template (#11); what's worth keeping is the shape: title via prop, no
+ * site data written here.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE } from "../config";
 ---
 
-<BaseLayout titulo="Inicio">
-  <h1>{SITE.nombre}</h1>
-  <p>{SITE.descripcion}</p>
+<BaseLayout title="Inicio">
+  <h1>{SITE.name}</h1>
+  <p>{SITE.description}</p>
   <p>
     Plantilla recién estrenada. Los datos del sitio —nombre, contacto, navegación y titular— salen
     de <code>src/config.ts</code>: cámbialos ahí y se propagan a la cabecera, al pie y a las

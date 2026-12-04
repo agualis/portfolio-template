@@ -1,38 +1,40 @@
 /*
- * `/robots.txt` — endpoint, no fichero estático en `public/`.
+ * `/robots.txt` — an endpoint, not a static file in `public/`.
  *
- * La diferencia no es de estilo: la línea `Sitemap:` tiene que llevar el
- * dominio **absoluto**, y un fichero en `public/` obligaría a escribirlo ahí a
- * mano. Eso es el dominio del sitio por segunda vez, que es un bug según
- * AGENTS.md — y de los que no avisan: al estrenar la plantilla se rellena
- * `SITE_URL` y el robots se queda señalando el sitemap de `ejemplo.com`.
+ * The difference isn't one of style: the `Sitemap:` line has to carry the
+ * **absolute** domain, and a file in `public/` would force writing it there by
+ * hand. That's the site's domain a second time, which is a bug according to
+ * AGENTS.md — and one of the kind that doesn't warn you: when starting a new
+ * site from the template `SITE_URL` gets filled in and robots is left pointing
+ * at `ejemplo.com`'s sitemap.
  *
- * Es `text/plain` a propósito y no la cabecera que Astro pondría por la
- * extensión: sin ella algunos rastreadores no lo parsean.
+ * It's `text/plain` on purpose and not the header Astro would set from the
+ * extension: without it some crawlers don't parse it.
  *
- * ## Dos cosas que conviene saber antes de tocarlo
+ * ## Two things worth knowing before touching it
  *
- * **Se sirve sin barra final** —`/robots.txt`, nunca `/robots.txt/`— aunque el
- * resto del sitio vaya en `trailingSlash: "always"`. Es el comportamiento de
- * Astro 7 para los endpoints con extensión en el nombre, y es independiente de
- * esa opción (docs/contexto/astro-7.md). La excepción no se queda en Astro: el
- * CDN también tiene que servirla sin forzar la barra, y eso se comprueba con
- * `curl` contra el despliegue, no en `dist/` (docs/contexto/seo.md).
+ * **It's served without a trailing slash** —`/robots.txt`, never
+ * `/robots.txt/`— even though the rest of the site runs on
+ * `trailingSlash: "always"`. That's Astro 7's behaviour for endpoints with an
+ * extension in their name, and it's independent of that option
+ * (docs/context/astro-7.md). The exception doesn't stop at Astro: the CDN also
+ * has to serve it without forcing the slash, and that's checked with `curl`
+ * against the deployment, not in `dist/` (docs/context/seo.md).
  *
- * **Abre el sitio entero a los rastreadores**, y el `noindex` del host de
- * staging no sale de aquí: es una cabecera `X-Robots-Tag` en `public/_headers`.
- * No se puede resolver en este fichero porque un robots.txt no distingue el
- * host desde el que se sirve, y un `Disallow: /` aquí dejaría también el
- * dominio real fuera de Google.
+ * **It opens the whole site to crawlers**, and the staging host's `noindex`
+ * doesn't come from here: it's an `X-Robots-Tag` header in `public/_headers`.
+ * It can't be solved in this file because a robots.txt can't tell which host
+ * it's served from, and a `Disallow: /` here would also keep the real domain
+ * out of Google.
  */
 import type { APIRoute } from "astro";
 import { SITE_URL } from "../config";
 
 export const GET: APIRoute = () => {
-  // `sitemap-index.xml` y no `sitemap.xml`: es el nombre que emite
-  // `@astrojs/sitemap`. El otro es el error clásico, y falla en silencio — por
-  // eso `scripts/check.mjs` comprueba que esta URL exista de verdad en `dist/`.
-  const cuerpo = [
+  // `sitemap-index.xml` and not `sitemap.xml`: it's the name `@astrojs/sitemap`
+  // emits. The other one is the classic mistake, and it fails silently — that's
+  // why `scripts/check.mjs` checks that this URL really exists in `dist/`.
+  const content = [
     "User-agent: *",
     "Allow: /",
     "",
@@ -40,7 +42,7 @@ export const GET: APIRoute = () => {
     "",
   ].join("\n");
 
-  return new Response(cuerpo, {
+  return new Response(content, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 };

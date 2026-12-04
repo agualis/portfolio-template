@@ -1,54 +1,57 @@
 ---
 /*
- * Armazón compartido por las tres páginas legales.
+ * Shared frame for the three legal pages.
  *
- * ADVERTENCIA para quien estrene la plantilla, y no es una formalidad: los tres
- * textos que cuelgan de aquí son un punto de partida técnico, **no asesoramiento
- * legal**. Van sin revisión jurídica, y que digan la verdad sobre la actividad y
- * el tratamiento de datos reales es responsabilidad de quien publica la web. La
- * versión larga está a la vista en el README, sección «La capa legal».
+ * WARNING for whoever starts a new site from the template, and it isn't a
+ * formality: the three texts hanging from here are a technical starting point,
+ * **not legal advice**. They have had no legal review, and making them tell the
+ * truth about the real activity and data processing is the responsibility of
+ * whoever publishes the site. The long version is in plain sight in the README,
+ * section "The legal layer".
  *
- * Existe por una razón de mantenimiento, no de estética: aviso legal,
- * privacidad y cookies tienen la misma forma —un `h1`, prosa con `h2`
- * numerados— y la referencia repetía el mismo bloque de `<style>` en los tres
- * ficheros. Tres copias de un CSS que nadie va a recordar sincronizar.
+ * It exists for a maintenance reason, not an aesthetic one: legal notice,
+ * privacy and cookies have the same shape —an `h1`, prose with numbered
+ * `h2`s— and the reference project repeated the same `<style>` block in all
+ * three files. Three copies of some CSS nobody is going to remember to keep in
+ * sync.
  *
- * Es un envoltorio fino sobre BaseLayout a propósito: no añade metadatos
- * propios ni decide el `noindex`. Los legales **sí se indexan** —son parte de
- * la información obligatoria del sitio y Google los espera—, así que aquí no
- * hay nada que excluir.
+ * It's a thin wrapper over BaseLayout on purpose: it adds no metadata of its
+ * own and doesn't decide on `noindex`. The legal pages **are indexed** —they're
+ * part of the site's mandatory information and Google expects them—, so
+ * there's nothing to exclude here.
  *
- * No imprime ningún aviso de «esto no es asesoramiento legal»: esa advertencia
- * es para quien estrena la plantilla y vive en el README, no en la web
- * publicada, que sería decirle al visitante que el texto puede no ser válido.
+ * It doesn't print any "this isn't legal advice" notice: that warning is for
+ * whoever starts a new site from the template and lives in the README, not on
+ * the published site, where it would be telling the visitor the text may not
+ * be valid.
  */
 import BaseLayout from "./BaseLayout.astro";
 
 interface Props {
-  /** Título de la página: compone el `<title>` y se pinta como `h1`. */
-  titulo: string;
-  /** `meta description` propia. Estas páginas siempre traen una. */
-  descripcion: string;
+  /** Page title: it makes up the `<title>` and is rendered as the `h1`. */
+  title: string;
+  /** Page-specific `meta description`. These pages always bring one. */
+  description: string;
 }
 
-const { titulo, descripcion } = Astro.props;
+const { title, description } = Astro.props;
 ---
 
-<BaseLayout titulo={titulo} descripcion={descripcion}>
+<BaseLayout title={title} description={description}>
   <article class="legal">
-    <h1>{titulo}</h1>
+    <h1>{title}</h1>
     <slot />
   </article>
 </BaseLayout>
 
 <style>
-  /* La medida de línea ya la pone global.css sobre `main :where(p, li)`; lo que
-     falta aquí es solo el aire entre apartados, que es lo que hace legible un
-     texto largo de secciones cortas. */
+  /* The line length is already set by global.css on `main :where(p, li)`;
+     all that's missing here is the breathing room between sections, which is
+     what makes a long text of short sections readable. */
   .legal h2 {
     margin-top: 2rem;
   }
   .legal p {
-    color: var(--tinta-suave);
+    color: var(--ink-muted);
   }
 </style>
