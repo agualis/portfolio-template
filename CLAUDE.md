@@ -18,10 +18,12 @@ muchos miles de tokens y ningún trabajo necesita todos los temas a la vez. Abre
 
 ## `pasito-web` es de solo lectura
 
-El proyecto de referencia del que se extrae casi todo está en
-`/Users/cacaguate/pasito/web`. **No se escribe nunca en él**: publica la web de
+El proyecto de referencia del que se extrae casi todo es `pasito-web`; su copia
+local está en `$PORTFOLIO_REF_PATH`, que cada máquina define en su
+`.claude/settings.local.json`. **No se escribe nunca en él**: publica la web de
 un cliente real en cada push a `main`. Se lee, y lo que se extraiga se escribe
-en este repo. Detalle y mapa de ficheros en [`AGENTS.md`](AGENTS.md).
+en este repo. Detalle, configuración y mapa de ficheros en
+[`AGENTS.md`](AGENTS.md).
 
 ## Implementar un ticket → worktree
 

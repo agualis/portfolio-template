@@ -104,6 +104,10 @@ cada web estrenada, pidiendo a gritos que alguien lo ejecute por segunda vez.
   nada falla: la web se publica con la ruta del ordenador de otra persona en su
   documentación. Es el punto más débil de esta decisión, y la razón de que esa
   casilla vaya primera y con el porqué escrito.
+  *Pagada en parte con el #50*: la ruta ya no vive en ningún fichero
+  versionado y `pnpm check` falla si vuelve a entrar, así que saltarse la
+  casilla deja un andamio sobrante, no la ruta de nadie. El detalle, en la
+  adenda del [ADR-0012](0012-repo-publico-con-licencia-mit.md).
 - **El recorrido completo del README por alguien que no ha visto el repo está
   sin medir.** Lo que se ha comprobado es cada afirmación verificable por
   separado (los `grep`, los enlaces, las anclas, que `pnpm check` sale verde sin

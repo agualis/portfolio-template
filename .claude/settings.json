@@ -41,7 +41,7 @@
       "Bash(gh label list)",
       "Bash(gh label list *)",
       "Bash(gh repo view *)",
-      "Bash(gh api repos/agualis/portfolio-template/*)",
+      "Bash(gh api repos/{owner}/{repo}/*)",
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff *)",
@@ -53,13 +53,7 @@
       "mcp__plugin_playwright_playwright__browser_snapshot",
       "mcp__plugin_playwright_playwright__browser_find"
     ],
-    "deny": [
-      "Artifact",
-      "ArtifactComments",
-      "ArtifactData",
-      "Edit(//Users/cacaguate/pasito/web/**)"
-    ],
-    "additionalDirectories": ["/Users/cacaguate/pasito/web", "/private/tmp"]
+    "deny": ["Artifact", "ArtifactComments", "ArtifactData"]
   },
   "worktree": {
     "symlinkDirectories": ["node_modules"],
