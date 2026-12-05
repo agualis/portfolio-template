@@ -51,7 +51,8 @@ because Astro's floor is exactly `>=22.23.4`. 22 sits right on the line — one
 patch less and it wouldn't do.
 
 The same page yields a data point that isn't about Node and bites just the
-same: the image ships **pnpm 9.10.0** by default and this repo is on 10.28.1.
+same: the image ships **pnpm 9.10.0** by default and this repo pins a newer
+major.
 What wins is the `packageManager` field in `package.json`, because Corepack
 looks at it before the image. That field **isn't decorative**: it's what
 prevents the hosting from building with a different package manager from the

@@ -141,7 +141,10 @@ And what you need installed:
   `nvm use` is enough. The floor the repo accepts is Node 22.23.4 (`engines` in
   [`package.json`](package.json)).
 - **pnpm**, pinned by `packageManager`. With Corepack enabled
-  (`corepack enable`) you don't have to install it by hand.
+  (`corepack enable`) you don't have to install it by hand. If you already
+  have pnpm installed globally it has to be **12 or later**: a pnpm 10 tries to
+  switch itself to the pinned version and fails
+  ([`docs/context/ci.md`](docs/context/ci.md)).
 - A **Cloudflare account**, to
   [publish](#publishing-the-two-ci-secrets) —and for
   [analytics](#cookieless-analytics), if you want it—. You don't need it until
