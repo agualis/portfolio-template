@@ -142,8 +142,9 @@ And what you need installed:
   [`package.json`](package.json)).
 - **pnpm**, pinned by `packageManager`. With Corepack enabled
   (`corepack enable`) you don't have to install it by hand. If you already
-  have pnpm installed globally it has to be **12 or later**: a pnpm 10 tries to
-  switch itself to the pinned version and fails
+  have pnpm installed globally it has to be on **the same major as
+  `packageManager`**: an older one tries to switch itself to the pinned
+  version and can fail
   ([`docs/context/ci.md`](docs/context/ci.md)).
 - A **Cloudflare account**, to
   [publish](#publishing-the-two-ci-secrets) —and for

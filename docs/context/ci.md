@@ -500,8 +500,9 @@ publish`, `audit`, git dependencies, `.npmrc` settings, the `pnpm` field of
 
 - **Requirements.** pnpm 11 needs Node ≥ 22.13, and pnpm 12 ships as a native
   executable: its npm package is a launcher whose postinstall drops in
-  `@pnpm/exe.<platform>`. `.nvmrc`'s 24 is enough, and `pnpm/action-setup@v6`
-  supports 12 and reads it from `packageManager` as before.
+  `@pnpm/exe.<platform>`. The Node in `.nvmrc` is above that, and
+  `pnpm/action-setup@v6` supports 12 and reads it from `packageManager` as
+  before.
 - **Settings live only in `pnpm-workspace.yaml`.** It didn't exist and now
   does, for the build scripts (above, in the wrangler section). It has no
   `packages:` list: it's a settings file, not a workspace. pnpm 12 **fails**
@@ -534,7 +535,11 @@ with the lockfile.** The check is against the clock, so the same red run goes
 green once the version is a day old: re-running the job the next day is a
 valid fix. Dependabot's *version* updates don't hit it, because on github.com
 they already wait 3 days after a release (a default `cooldown` that applies
-even without configuring one). Its **security** updates don't wait: one for a
+even without configuring one: GitHub's *Dependabot options reference*,
+`cooldown` section, enabled on github.com by the docs' feature flag
+`dependabot-cooldown-default-days`). The same page says the cooldown is
+*"only available for version updates, not security updates"*, so its
+**security** updates don't wait: one for a
 version published that same day will come in red, and the way out is the same
 re-run.
 
@@ -549,8 +554,8 @@ without complaint).
 
 ### If CI fails and the gate is green locally
 
-There's a known case and it has its own section: CI clones the repo clean and
-`pnpm lint` runs **before** `pnpm build`, so the types the build generates
+There are two known cases. The first has its own section: CI clones the repo
+clean and `pnpm lint` runs **before** `pnpm build`, so the types the build generates
 don't exist yet. Locally they're there, from a previous build, and the gate
 passes. It's described —with how to reproduce it— in
 [`static-gate.md`](static-gate.md), "`pnpm check` locally isn't `pnpm check`
