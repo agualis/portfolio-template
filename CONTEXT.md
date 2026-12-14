@@ -9,10 +9,10 @@ this index.
 
 **This file is an index, not the memory.** Each topic lives in its own file
 under [`docs/context/`](docs/context/). Read the one you need, not all of them:
-in full, this is about 41,000 tokens spread over **ten** topics, and no job
+in full, this is about 43,000 tokens spread over **eleven** topics, and no job
 needs more than one or two.
 
-That figure was measured, not estimated (#59): the earlier "about 20,000" was
+That figure was measured, not estimated (#59, measured again in #64): the earlier "about 20,000" was
 a guess from the byte count and was off by half. It's the difference in input
 tokens reported by `claude -p --output-format json` for a one-line prompt with
 and without every `docs/context/*.md` appended, on Claude Opus 5.5, in
@@ -34,6 +34,7 @@ only in the documentation.
 | `src/config.ts`, `BaseLayout.astro`, `Header`/`Footer`, page metadata, the site icon | [`config-and-layout.md`](docs/context/config-and-layout.md) — the single source of truth and what the layout deliberately doesn't include |
 | `.oxlintrc.json`, `.oxfmtrc.json`, the lint/format/types/test scripts, or the insides of `pnpm check` | [`static-gate.md`](docs/context/static-gate.md) — what was measured when setting it up, each layer's blind spots and why the tests sit where they do |
 | `scripts/check.mjs`, its tests, the declared routes, internal links or the domain check | [`dist-check.md`](docs/context/dist-check.md) — why the seam is `dist/`, what it can't see, and how it is tested |
+| `scripts/screenshot.mjs`, or checking a design, a layout or a menu by looking at the built site | [`screenshots.md`](docs/context/screenshots.md) — `pnpm screenshot` at desktop and phone width, and the ways the usual screenshot routes lie |
 | `wrangler.jsonc`, `public/_headers`, `public/_redirects`, `404.astro`, the domain or the deploy | [`cloudflare.md`](docs/context/cloudflare.md) — including two claims that didn't hold up when checked |
 | `robots.txt.ts`, the sitemap, the JSON-LD, Open Graph or the share image | [`seo.md`](docs/context/seo.md) — the failures that break nothing and just drop you from Google, and what was measured with `curl` against the Workers runtime |
 | `.github/workflows/`, `.github/dependabot.yml`, `pnpm-workspace.yaml` or the pnpm version: which gate runs where, the deploy secrets, the ticket-reference guard, the rules protecting `main` or dependency updates | [`ci.md`](docs/context/ci.md) — the two failures CI commits silently, the blind spot the gate can't cover, and what a bump can switch off without turning red |

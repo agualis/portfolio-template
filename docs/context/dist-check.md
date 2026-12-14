@@ -207,6 +207,43 @@ stays green. And it's also the only one that runs on a push to the template's
 [`ci.md`](ci.md)), because with this brake its `main` was red by
 construction.
 
+#### A provisional icon is a reminder, not a pending item (#64)
+
+The first site built from the template had a real icon on the way —the
+client's logo existed only as a JPEG— and a deploy blocked by this brake. The
+way out was cropping the logo into the SVG and deleting the marker, and that
+deleted the only trace that the icon was temporary: the gate went green and
+stayed green with no way of knowing something was left to do.
+
+So there's a second marker, `ICON PROVISIONAL`, and a third list in the
+result next to `failures` and `warnings`: **`reminders`**. A reminder is printed
+by both gates and fails neither, because it doesn't describe unfinished
+bootstrap but a temporary choice someone made knowingly. It doesn't go through
+`notePending` for that reason: in `--release` it would become a failure, and
+the release is exactly what a provisional icon must not stop.
+
+If both markers are in the file —someone tagged the placeholder as provisional
+instead of replacing it— the template's wins and the release still fails.
+Seeded both ways: switching off the provisional branch turns its test red.
+
+### Check 11: links to another site open in another tab (#64)
+
+The convention already had a component, `ExternalLink.astro`, and the first
+site still shipped its social icons as plain `<a>` that left the page. The
+reason was the component: it took only `href`, and an icon-only link needs an
+`aria-label`, so the icons were written by hand. Two fixes, because each one
+alone leaves the hole open: the component now passes every attribute through,
+and the check fails on any `<a>` in `dist/` whose `href` is an absolute or
+protocol-relative URL to a host other than `SITE_URL`'s without
+`target="_blank"` and a `rel` containing `noopener` (or `noreferrer`, which
+implies it).
+
+It's a failure in both gates and not a pending item: an external link in the
+same tab is a defect the visitor sees, not unfinished bootstrap. `mailto:` and
+`tel:` don't match the URL shape and stay out, as do the site's own absolute
+URLs. The tests of check 3 seed their external links through a `newTab()`
+helper for that reason, so they keep failing only on their own defect.
+
 ### It used to be verified by hand, and that was the problem (#39)
 
 Until #39, every check in the script was verified by hand by seeding its

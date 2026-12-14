@@ -45,6 +45,36 @@ with three links as with twelve. The first site that needs a collapsible menu
 adds it once it knows its real menu, which is when that *breakpoint* can be
 calculated.
 
+## The first approved design goes into the chrome, not into one page (#64)
+
+A site's design usually arrives as **one** page —the home— and that's where
+the trap is. On the first site built from the template, the home got its own
+header and footer inside its component, and the layout grew a prop to skip
+the shared ones on that page. Every other page kept the template's bare
+chrome, and the client saw the difference before anyone else did: the same
+site with two menus, one of them looking like it was from another decade.
+
+The rule, for whoever turns the first approved design into code:
+
+- **Header, footer, palette and fonts are the site's, not the page's.** They go
+  into `Header.astro`, `Footer.astro`, `global.css` and the layout's imports,
+  so every route gets them on the same commit. The home keeps only what is
+  really its own: the hero, the featured work.
+- **The layout has no switch to skip the chrome.** A page that needs a
+  different width gets a prop for **that** (full-bleed `main`), and the header
+  and footer are still rendered. A second header inside a page is the symptom.
+- **The menu marks where you are.** The section the current route belongs to,
+  and `aria-current="page"` only on the exact page: on a work page inside a
+  portfolio category, "Portfolio" is the active section and no link is the
+  current page.
+- **Check it on an inner page**, not on the home: a category or a legal page
+  is where a page-scoped design shows. `pnpm screenshot` takes both widths in
+  one go ([`screenshots.md`](screenshots.md)).
+
+When that site needed submenus, they stayed without JavaScript: the children
+open on `:hover` and `:focus-within` under `@media (hover: hover)` with a
+desktop width, and on phones the menu is a centred row with no dropdown.
+
 ## The layout doesn't set `og:image` by default
 
 The reference project uses its homepage illustration as the fallback image

@@ -15,6 +15,7 @@
  *       nobody has declared (that is, a typo), a URL pointing to a host that
  *       should be ours and isn't, an `og:image` pointing to a file that
  *       doesn't exist, a space before a punctuation mark in the served text,
+ *       a link to another site that doesn't open in a new tab with `noopener`,
  *       and the three ways of silently breaking SEO —missing sitemap,
  *       `robots.txt` missing or pointing to a sitemap that isn't there, and a
  *       sitemap that publishes URLs in a form the site doesn't serve—. What is
@@ -26,6 +27,9 @@
  *       All of the above, plus it requires **every** route declared in `NAV`
  *       and `EXTRA_ROUTES` to exist in `dist/`. Warnings become failures, so
  *       here the unreplaced template icon stops the release.
+ *
+ *   Both modes also print **reminders**, which never fail: a temporary
+ *   choice made on purpose, like an icon marked `ICON PROVISIONAL`.
  *
  * The split is the point, not an implementation detail: a site under
  * construction can't be measured with the yardstick of a published one.
@@ -133,6 +137,13 @@ const TYPO_THRESHOLD = 2;
  * tells the reader to look for it: changing it means changing all three.
  */
 const TEMPLATE_ICON_MARKER = "ICON NOT REPLACED";
+
+/**
+ * Marker a site puts in an icon it ships **on purpose** as temporary. Check
+ * 10 reports it as a reminder and never fails on it; the README section "The
+ * site icon" is where a site learns to write it.
+ */
+const PROVISIONAL_ICON_MARKER = "ICON PROVISIONAL";
 
 /**
  * `SITE_URL` is the value touched by the most hands in the whole repo, so its
@@ -305,6 +316,7 @@ const visibleText = (html) =>
  * @typedef {object} Result
  * @property {string[]} failures Fail the gate in both modes.
  * @property {string[]} warnings Pending bootstrap work: only fails in `--release`. In `release` this list is always empty, because its messages have moved to `failures`.
+ * @property {string[]} reminders Temporary choices made on purpose (a provisional icon): printed in both modes, never fail.
  * @property {number} pages How many `.html` files were walked. Goes in the success report.
  */
 
@@ -325,6 +337,8 @@ export function checkDist({ dist, release = false }) {
   const failures = /** @type {string[]} */ ([]);
   /** Pending bootstrap work: only fails in `--release`. */
   const warnings = /** @type {string[]} */ ([]);
+  /** Known temporary choices: printed by both gates, never fail. */
+  const reminders = /** @type {string[]} */ ([]);
   /** @param {string} message */
   const fail = (message) => failures.push(message);
   /** @param {string} message */
@@ -409,7 +423,7 @@ export function checkDist({ dist, release = false }) {
   /** @param {string} path */
   const relativeToDist = (path) => path.slice(dist.length + 1);
 
-  // --- The five checks that read a page --------------------------------------
+  // --- The six checks that read a page ----------------------------------------
 
   /**
    * Internal links: a typo fails, a declared route stays quiet.
@@ -568,7 +582,43 @@ export function checkDist({ dist, release = false }) {
     }
   };
 
-  // --- 2, 3, 4, 5 and 6: a single pass over the pages -----------------------
+  /**
+   * A link to another site opens in another tab, and with `noopener`.
+   *
+   * It's a template convention and not a taste of the moment: the visitor of a
+   * showcase site who clicks the Instagram icon shouldn't lose the site. The
+   * convention already had a component, `ExternalLink.astro`, and the first
+   * site built from the template still shipped its social icons as plain
+   * `<a>` (#64): the component didn't accept `aria-label`, which an icon-only
+   * link needs, so the icon was written by hand. Nothing failed, because
+   * nothing looked. Now something does, and it looks at the only place where
+   * the defect exists whatever produced it: the emitted `<a>`.
+   *
+   * What counts as external is an absolute `http(s)` or protocol-relative URL
+   * to a host that isn't the site's. `mailto:` and `tel:` hand off to another
+   * application and stay out, as do the site's own absolute URLs. `noreferrer`
+   * is accepted in place of `noopener` because it implies it.
+   *
+   * @param {string} html
+   * @param {string} where
+   */
+  const checkExternalLinks = (html, where) => {
+    for (const [tag] of html.matchAll(/<a\s[^>]*>/gi)) {
+      const [href] = attributeValues(tag, ["href"]);
+      if (!href || !/^(?:https?:)?\/\//i.test(href)) continue;
+      const host = hostAndPort(href)?.host;
+      if (!host || host === siteHost) continue;
+      const [target] = attributeValues(tag, ["target"]);
+      const [rel = ""] = attributeValues(tag, ["rel"]);
+      if (target !== "_blank" || !/\bnoopener\b|\bnoreferrer\b/i.test(rel)) {
+        fail(
+          `External link that doesn't open in a new tab with rel="noopener" (use ExternalLink.astro): ${href} (in ${where})`,
+        );
+      }
+    }
+  };
+
+  // --- 2, 3, 4, 5, 6 and 11: a single pass over the pages -------------------
   // Each file is read once. Four loops with their own `readFileSync` were the
   // same walk written four times, and the temptation to add a fifth, which
   // came in #25.
@@ -580,6 +630,7 @@ export function checkDist({ dist, release = false }) {
     checkSelfReferences(html, where);
     checkShareImage(html, where);
     checkPunctuationSpacing(html, where);
+    checkExternalLinks(html, where);
   }
 
   // --- 7. Sitemap: emitted and pointing to our domain ------------------------
@@ -698,12 +749,24 @@ export function checkDist({ dist, release = false }) {
   // an icon, by deleting the file and the line in `BaseLayout`. If it deletes
   // only one of the two, the internal links check catches it, and also says on
   // which page the broken `<link>` was left.
+  //
+  // A site can also ship a **provisional** icon on purpose —cropped from a
+  // raster logo while the vector one arrives—, and that one must not stop the
+  // deploy. Before #64 the only way to say so was deleting the template
+  // marker, which also deleted every trace that the icon was temporary. The
+  // second marker keeps the trace without the brake: it's a reminder, printed
+  // in both gates, that never fails.
   const icon = join(dist, "favicon.svg");
-  if (existsSync(icon) && readFileSync(icon, "utf8").includes(TEMPLATE_ICON_MARKER)) {
+  const iconSource = existsSync(icon) ? readFileSync(icon, "utf8") : "";
+  if (iconSource.includes(TEMPLATE_ICON_MARKER)) {
     notePending('The icon is still the template\'s (public/favicon.svg) → README, "The site icon"');
+  } else if (iconSource.includes(PROVISIONAL_ICON_MARKER)) {
+    reminders.push(
+      'The icon is provisional (public/favicon.svg): replace it when the final one arrives → README, "The site icon"',
+    );
   }
 
-  return { failures, warnings, pages: pages.length };
+  return { failures, warnings, reminders, pages: pages.length };
 }
 
 // --- The command-line shell -------------------------------------------------
@@ -740,8 +803,12 @@ if (isMainProgram()) {
     process.exit(1);
   }
 
-  const { failures, warnings, pages } = checkDist({ dist: DIST, release: RELEASE });
+  const { failures, warnings, reminders, pages } = checkDist({ dist: DIST, release: RELEASE });
 
+  if (reminders.length) {
+    console.log(`\nℹ ${reminders.length} reminder(s) — temporary on purpose; they never block:`);
+    for (const reminder of reminders) console.log("  · " + reminder);
+  }
   if (warnings.length) {
     console.log(
       `\nℹ ${warnings.length} pending item(s) — they don't block the commit; required by \`pnpm check:release\`:`,
@@ -756,6 +823,6 @@ if (isMainProgram()) {
   }
   const gate = RELEASE ? "release: full coverage" : "regression";
   console.log(
-    `\n✓ OK [${gate}] — ${pages} page(s); links, domain, share image, punctuation spacing, sitemap and robots.txt all correct.`,
+    `\n✓ OK [${gate}] — ${pages} page(s); links, external links, domain, share image, punctuation spacing, sitemap and robots.txt all correct.`,
   );
 }

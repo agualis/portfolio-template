@@ -83,9 +83,21 @@ const SITEMAP_INDEX = "sitemap-index.xml";
 const SITEMAP_PAGES = "sitemap-0.xml";
 const OG_IMAGE = "/og.png";
 
+/**
+ * A link to another site written the way check 11 requires, so the tests of
+ * other checks that need an external link seed only their own defect.
+ *
+ * @param {string} href
+ * @param {string} text
+ */
+const newTab = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+
 /** The marker `check.mjs` looks for inside the template icon. */
 const TEMPLATE_ICON = '<svg viewBox="0 0 32 32"><!-- ICON NOT REPLACED --></svg>';
 const REPLACED_ICON = '<svg viewBox="0 0 32 32"><circle r="16" /></svg>';
+/** An icon a site ships on purpose as temporary. */
+const PROVISIONAL_ICON =
+  '<svg viewBox="0 0 32 32"><!-- ICON PROVISIONAL --><circle r="16" /></svg>';
 
 /**
  * The file `dist/` has to contain to serve a route, in the form Astro emits
@@ -225,6 +237,7 @@ const onlyFailure = (result) => {
 const nothingToReport = (result) => {
   assert.deepEqual(result.failures, [], "no failure was expected");
   assert.deepEqual(result.warnings, [], "no warning was expected");
+  assert.deepEqual(result.reminders, [], "no reminder was expected");
 };
 
 // --- The harness, before trusting it ----------------------------------------
@@ -279,7 +292,7 @@ void test("2. links: links to routes that do exist say nothing", (t) => {
         body:
           `<a href="/">Inicio</a><a href="${SEEDED_ROUTE}">Una página</a>` +
           `<a href="/robots.txt">robots</a><a href="#contenido">Saltar</a>` +
-          `<a href="https://www.instagram.com/alguien/">Instagram</a>`,
+          newTab("https://www.instagram.com/alguien/", "Instagram"),
       }),
     }),
   );
@@ -324,7 +337,7 @@ void test("3. domain: URLs that should be ours and aren't fail", (t) => {
   ];
   for (const [url, expected] of suspicious) {
     const result = check(t, {
-      "index.html": page({ body: `<a href="${url}">Un enlace</a>` }),
+      "index.html": page({ body: newTab(url, "Un enlace") }),
     });
     assert.match(onlyFailure(result), expected, `didn't catch ${url}`);
   }
@@ -337,7 +350,7 @@ void test("3. domain: a foreign host with a name of its own passes without a wor
     check(t, {
       "index.html": page({
         body:
-          '<a href="https://www.instagram.com/alguien/">Instagram</a>' +
+          newTab("https://www.instagram.com/alguien/", "Instagram") +
           `<a href="${SITE_URL}${SEEDED_ROUTE}">Nosotros, en absoluto</a>`,
       }),
     }),
@@ -558,6 +571,54 @@ void test("10. icon: replaced says nothing, and deleted neither", (t) => {
   // A site can decide not to have an icon. If it deletes the file and leaves
   // the `<link>`, the internal links check catches it, not this one.
   nothingToReport(check(t, { "favicon.svg": null }));
+});
+
+void test("10. icon: a provisional one is a reminder in both gates and never fails", (t) => {
+  for (const release of [false, true]) {
+    const result = check(t, { "favicon.svg": PROVISIONAL_ICON }, { release });
+    assert.deepEqual(result.failures, [], `release: ${release}`);
+    assert.deepEqual(result.warnings, [], `release: ${release}`);
+    assert.equal(result.reminders.length, 1);
+    assert.match(result.reminders[0], /The icon is provisional/);
+  }
+});
+
+void test("10. icon: with both markers, the template's wins and still stops the release", (t) => {
+  // Someone marked the placeholder as provisional instead of replacing it:
+  // that must not switch off the brake.
+  const both = { "favicon.svg": TEMPLATE_ICON.replace("-->", "· ICON PROVISIONAL -->") };
+  const result = check(t, both, { release: true });
+  assert.match(result.failures.join(""), /The icon is still the template's/);
+  assert.deepEqual(result.reminders, []);
+});
+
+// --- 11. External links -----------------------------------------------------
+
+void test("11. external links: one that opens in the same tab, or without noopener, fails", (t) => {
+  const url = `https://${FOREIGN_HOST}/`;
+  for (const body of [
+    `<a href="${url}">Mismo tab</a>`,
+    `<a href="${url}" target="_blank">Sin rel</a>`,
+    `<a href="${url}" rel="noopener">Sin target</a>`,
+    `<a href="//${FOREIGN_HOST}/" target="_blank" rel="nofollow">Rel equivocado</a>`,
+  ]) {
+    const result = check(t, { "index.html": page({ body }) });
+    assert.match(onlyFailure(result), /doesn't open in a new tab/, `didn't catch ${body}`);
+  }
+});
+
+void test("11. external links: new tab with noopener or noreferrer, own URLs, mailto and tel say nothing", (t) => {
+  nothingToReport(
+    check(t, {
+      "index.html": page({
+        body:
+          newTab(`https://${FOREIGN_HOST}/`, "Con noopener") +
+          `<a target="_blank" rel="noreferrer nofollow" href="https://${FOREIGN_HOST}/b">Con noreferrer</a>` +
+          `<a href="${SITE_URL}${SEEDED_ROUTE}">Nuestra, en absoluto</a>` +
+          '<a href="mailto:hola@ejemplo.com">Correo</a><a href="tel:+34600000000">Teléfono</a>',
+      }),
+    }),
+  );
 });
 
 // --- The contract between the two gates -------------------------------------

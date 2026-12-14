@@ -3,21 +3,31 @@
  * A link that leaves the site, with what such a link always needs.
  *
  * It exists so the rule is written once and can't be forgotten on the third
- * one: `rel="noopener"` (so the destination page can't touch ours through
- * `window.opener`) and the notice that it opens in another tab.
+ * one: `target="_blank"`, `rel="noopener"` (so the destination page can't
+ * touch ours through `window.opener`) and the notice that it opens in another
+ * tab. `scripts/check.mjs` fails on any external `<a>` in `dist/` without the
+ * first two, so a link written by hand doesn't get through either (#64).
  *
  * The notice goes in hidden text and not in the `title` attribute: screen
  * readers don't reliably announce that a link changes tab, and losing the
  * site's context without anyone telling you is disorienting.
+ *
+ * Every other `<a>` attribute passes through, because the first site built
+ * from the template needed them: a social icon is a link with no text, so it
+ * carries its name in `aria-label`, and the component that didn't accept one
+ * was skipped for a plain `<a>` that opened in the same tab. With an
+ * `aria-label` the notice is appended to it, since the label replaces the
+ * link's content —hidden text included— for a screen reader.
  */
-interface Props {
-  href: string;
-}
+import type { HTMLAttributes } from "astro/types";
 
-const { href } = Astro.props;
+type Props = Omit<HTMLAttributes<"a">, "target" | "rel"> & { href: string };
+
+const NOTICE = "(se abre en otra pestaña)";
+const { href, "aria-label": label, ...rest } = Astro.props;
 ---
 
-<a href={href} target="_blank" rel="noopener">
+<a href={href} target="_blank" rel="noopener" aria-label={label && `${label} ${NOTICE}`} {...rest}>
   <slot />
-  <span class="sr-only"> (se abre en otra pestaña)</span>
+  {!label && <span class="sr-only"> {NOTICE}</span>}
 </a>
