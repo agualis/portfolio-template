@@ -273,6 +273,19 @@ Replacing the file takes the marker with it, which is the usual case. If
 instead of replacing it you edit it —changing its colour to try it out—, delete
 that comment yourself: it's what the gate reads, not the drawing.
 
+**If the icon you ship is temporary** —cropped from the client's raster logo
+while the vector one arrives—, say so inside it with a comment that contains
+`ICON PROVISIONAL`, and replace the template's file as usual:
+
+```svg
+<!-- ICON PROVISIONAL · cropped from the raster logo; replace with the vector one. -->
+<svg …>…</svg>
+```
+
+Both gates print it as a **reminder** and neither fails on it, so the deploy
+goes through and the pending replacement stays visible on every run. Leave the
+issue that asked for the icon open until the final one is in.
+
 **If your site isn't going to have an icon**, delete the file **and** the
 `<link rel="icon" …>` line in the layout. Both: with only one of the two,
 `pnpm check` fails on every page for linking to a route that doesn't exist.

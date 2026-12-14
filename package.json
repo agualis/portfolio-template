@@ -16,6 +16,7 @@
     "check": "pnpm check:pre && node scripts/check.mjs",
     "check:pre": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
     "check:release": "pnpm check:pre && node scripts/check.mjs --release",
+    "screenshot": "node scripts/screenshot.mjs",
     "astro": "astro"
   },
   "dependencies": {
