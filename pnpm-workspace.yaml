@@ -1,0 +1,16 @@
+# pnpm settings. Not a workspace: there is no `packages:` list, this is a
+# single-package repo. Since pnpm 11 this file is the only place pnpm reads its
+# settings from (not `.npmrc`, not the `pnpm` field of package.json), and an
+# unknown key fails the command. What the jump to pnpm 12 changed, in
+# docs/context/ci.md.
+#
+# pnpm may also write here by itself: a `minimumReleaseAgeExclude` list when an
+# install takes a version published less than a day ago. Commit it with the
+# lockfile, or `pnpm install --frozen-lockfile` fails in CI.
+
+# Install scripts that may run. Both denied on purpose: nothing needs them, and
+# a build script not listed here fails the install. The measurement, in the
+# wrangler section of docs/context/ci.md.
+allowBuilds:
+  esbuild: false
+  workerd: false

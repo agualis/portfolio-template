@@ -137,8 +137,9 @@ in pnpm's case it isn't just hygiene:
   strong reason to omit it: **if both are declared and they disagree, the
   action aborts** (its PR #122 added that to avoid
   `ERR_PNPM_BAD_PM_VERSION`). Pasito has `version: 10` because its
-  `packageManager` is compatible; here, with `pnpm@10.28.1` pinned, writing it
-  would be creating the disagreement by hand.
+  `packageManager` is compatible; here, with an exact version pinned, writing
+  it would be creating the disagreement by hand — and the next bump would have
+  to remember the YAML too.
 - **wrangler** comes from `devDependencies`, with the **exact** version, and
   the deploy step uses it via `pnpm exec wrangler deploy`. It has its own
   section, because choosing where to pin it has a price.
@@ -202,8 +203,13 @@ Two things worth knowing before touching this:
   the way out is going back to `npx` with the exact version in `deploy.yml`
   —accepting that it then has to be bumped by hand— or moving wrangler into a
   separate workspace package.
-- **pnpm 10 blocks the install scripts of `workerd` and `esbuild`**, and warns
-  about it on every install. There's nothing to approve: it was verified that
+- **The install scripts of `workerd` and `esbuild` are blocked**, and since
+  #62 that is written down: they're denied in `pnpm-workspace.yaml`
+  (`allowBuilds: false`). pnpm 10 blocked them on its own and only warned;
+  pnpm 11 and later **fail the install** (`ERR_PNPM_IGNORED_BUILDS`) for any
+  build script the file doesn't mention, allowed or denied. So a new
+  dependency with a postinstall turns the gate red until someone decides about
+  it, which is the point. There's nothing to approve: it was verified that
   with them blocked, `wrangler --version`, `wrangler deploy --dry-run` (reads
   `wrangler.jsonc` and the 18 files in `dist/`) and `wrangler dev` all work
   the same —the last being the one that brings up the real runtime, and it
@@ -232,9 +238,13 @@ there you have to choose between the long subject and a configured
 `commit-message`—.
 
 A note from the same search, in case it comes up in a warning: there's a new
-action, `pnpm/setup`, but it **requires pnpm v11+** and this repo is on 10.
-Its own README says *"You can continue using `pnpm/action-setup` with
-`actions/setup-node`"*, so there's nothing to migrate.
+action, `pnpm/setup`, which installs pnpm's native binary and can install Node
+in the same step. It **requires pnpm v11+**, so since #62 it's an option here,
+and it still wasn't taken: `action-setup`'s README says it *"supports pnpm v12
+and earlier"* and *"You can continue using `pnpm/action-setup` with
+`actions/setup-node`"*, and swapping it would mean dropping `setup-node` and
+its `cache: pnpm` from both gates. That is a ticket of its own, not part of a
+version bump.
 
 ### Dependabot: two groups, and the guard exempted by author
 
@@ -481,11 +491,76 @@ Actions schema: a misspelled `uses:` or an invented key pass. What would
 validate it is `actionlint`, which isn't installed; if the workflows grow,
 that's the next step.
 
+### pnpm 12: what the jump from 10 changed (#62)
+
+Both majors' breaking changes were read (11's and 12's, not only 12's). Most
+of them touch features this repo doesn't use (global installs, `pnpm
+publish`, `audit`, git dependencies, `.npmrc` settings, the `pnpm` field of
+`package.json`). What did matter:
+
+- **Requirements.** pnpm 11 needs Node ≥ 22.13, and pnpm 12 ships as a native
+  executable: its npm package is a launcher whose postinstall drops in
+  `@pnpm/exe.<platform>`. The Node in `.nvmrc` is above that, and
+  `pnpm/action-setup@v6` supports 12 and reads it from `packageManager` as
+  before.
+- **Settings live only in `pnpm-workspace.yaml`.** It didn't exist and now
+  does, for the build scripts (above, in the wrangler section). It has no
+  `packages:` list: it's a settings file, not a workspace. pnpm 12 **fails**
+  a command if that file has a key it doesn't recognise, so a typo there goes
+  red instead of being ignored.
+- **The lockfile keeps `lockfileVersion: '9.0'`**, but pnpm 12 puts a first
+  YAML document in front of it with `packageManagerDependencies`: pnpm itself
+  and its sixteen `@pnpm/exe.*`, one per platform, with their integrity hash.
+  That's the whole diff of the bump (+177 lines, none removed). A clean
+  `pnpm install --frozen-lockfile` accepts it. It was **not** regenerated from
+  scratch on purpose: that would move every dependency within its range,
+  which is Dependabot's job and not a version bump's.
+- **Dependabot supports it.** `dependabot-core` lists pnpm 12 in its
+  `SUPPORTED_VERSIONS`, and its image already ships a 12.
+
+**A version less than a day old fails CI.** pnpm 11 turned on
+`minimumReleaseAge` at 1440 minutes by default. In non-strict mode, the
+default, a local `pnpm install` that can't find an older version in range
+installs the new one anyway, and **writes** it to `minimumReleaseAgeExclude`
+in `pnpm-workspace.yaml`. Measured with pnpm 12.27.0 sixteen hours after its
+release:
+
+| Lockfile with the fresh version, and… | `pnpm install --frozen-lockfile` |
+|---|---|
+| the `minimumReleaseAgeExclude` pnpm wrote | passes |
+| without it (only `package.json` and the lockfile committed) | **exit 1**: *"The lockfile contains entries that the active policies reject"* |
+
+So the rule is: **if a local install changes `pnpm-workspace.yaml`, commit it
+with the lockfile.** The check is against the clock, so the same red run goes
+green once the version is a day old: re-running the job the next day is a
+valid fix. Dependabot's *version* updates don't hit it, because on github.com
+they already wait 3 days after a release (a default `cooldown` that applies
+even without configuring one: GitHub's *Dependabot options reference*,
+`cooldown` section, enabled on github.com by the docs' feature flag
+`dependabot-cooldown-default-days`). The same page says the cooldown is
+*"only available for version updates, not security updates"*, so its
+**security** updates don't wait: one for a
+version published that same day will come in red, and the way out is the same
+re-run.
+
+**Locally, pnpm 10 can't switch itself to 12.** A global pnpm 10 reads
+`packageManager` and downloads 12, but without running its postinstall, so
+the native binary never gets installed. On macOS it then dies with
+`Failed to switch pnpm to v12.26.0` (`spawnSync … ENOEXEC`). Linux wasn't
+tried. Two ways that were verified: Corepack (`corepack enable`, which is
+what the README suggests; it downloads the native binary itself), or a
+global pnpm that is already 12 (a 12.25.1 switched itself to 12.26.0
+without complaint).
+
 ### If CI fails and the gate is green locally
 
-There's a known case and it has its own section: CI clones the repo clean and
-`pnpm lint` runs **before** `pnpm build`, so the types the build generates
+There are two known cases. The first has its own section: CI clones the repo
+clean and `pnpm lint` runs **before** `pnpm build`, so the types the build generates
 don't exist yet. Locally they're there, from a previous build, and the gate
 passes. It's described —with how to reproduce it— in
 [`static-gate.md`](static-gate.md), "`pnpm check` locally isn't `pnpm check`
 in CI".
+
+The other one is a dependency less than a day old, when `pnpm install` fails
+before the gate even runs: see "A version less than a day old fails CI", in
+the pnpm 12 section above.
